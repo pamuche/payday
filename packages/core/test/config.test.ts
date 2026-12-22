@@ -214,6 +214,17 @@ describe("modules", () => {
       issuesOf({ ...base, modules: { nebenkosten: { enabled: true } } }),
     ).toContain("modules.nebenkosten: needs module mietverwaltung");
   });
+  it("a needed module must be enabled at least as early", () => {
+    const later = { mietverwaltung: { enabled: true, valid_from: "2027-01-01" } };
+    expect(issuesOf({ ...base, modules: { ...later, nebenkosten: { enabled: true, valid_from: "2026-01-01" } } })).toContain(
+      "modules.nebenkosten: needs module mietverwaltung, which is only enabled from 2027-01-01",
+    );
+    expect(issuesOf({ ...base, modules: { ...later, nebenkosten: { enabled: true } } })).toContain(
+      "modules.nebenkosten: needs module mietverwaltung, which is only enabled from 2027-01-01",
+    );
+    expect(issuesOf({ ...base, modules: { ...later, nebenkosten: { enabled: true, valid_from: "2027-01-01" } } })).toEqual([]);
+    expect(issuesOf({ ...base, modules: { mietverwaltung: { enabled: true }, nebenkosten: { enabled: true, valid_from: "2026-07-01" } } })).toEqual([]);
+  });
   it("unknown modules are refused", () => {
     expect(
       issuesOf({ ...base, modules: { lohn: { enabled: true } } }),

@@ -326,8 +326,13 @@ function readModules(
   }
   for (const [id, s] of Object.entries(out)) {
     if (!s.enabled) continue;
-    for (const dep of catalog.get(id)?.requires ?? [])
-      if (!out[dep]?.enabled) bad(`modules.${id}`, `needs module ${dep}`);
+    for (const dep of catalog.get(id)?.requires ?? []) {
+      const d = out[dep];
+      if (!d?.enabled) bad(`modules.${id}`, `needs module ${dep}`);
+      // The dependency must be on whenever this module is: a missing valid_from means "always".
+      else if (d.validFrom && (!s.validFrom || d.validFrom > s.validFrom))
+        bad(`modules.${id}`, `needs module ${dep}, which is only enabled from ${d.validFrom}`);
+    }
   }
   return out;
 }

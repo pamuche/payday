@@ -85,7 +85,7 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | VAT over time | VAT off → Soll monthly → Ist quarterly: the right setting applies on each date |
 | tax code file | `de-ust` by default; a company can switch to another file from a date; unknown files and a file while VAT is off are refused |
 | invalid VAT | missing method, bad filing period, change not at a period start, settings while disabled, Sondervorauszahlung rules, entries out of order, VAT missing entirely |
-| modules | Nebenkosten needs Mietverwaltung; unknown modules refused; a module switched on later is off before its date |
+| modules | Nebenkosten needs Mietverwaltung, enabled at least as early (by `valid_from`); unknown modules refused; a module switched on later is off before its date |
 | other settings | unknown legal form/chart/size class/setting, bad GoBD mode, locale, fiscal year start |
 | banks | duplicate ids, IBAN check digits, ledger account must exist in the chart, unknown connector |
 
