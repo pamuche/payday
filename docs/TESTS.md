@@ -179,6 +179,43 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | same placeholders | e.g. `{{version}}` appears in every translation |
 | nothing empty | no empty translation |
 
+### Bookkeeping engine — `tests/ledger/`
+
+These tests use the real charts and tax code files from `packages/data`, so they live outside `packages/core`. Every test runs **once per installed chart**: the invented test chart always, SKR04 when installed (`pnpm data:skr04`). Accounts are found by role, never by number. Expected amounts are calculated by hand.
+
+**[posting.test.ts](../tests/ledger/posting.test.ts)** — checking entries and VAT
+
+| Test | Protects |
+|---|---|
+| balanced entry | a correct entry is accepted and assigned to its fiscal year |
+| every entry balances (property) | random split lines with random tax codes always give debit = credit |
+| refused entries | unbalanced, one line, zero or negative amounts, unknown or inactive account, invalid date, closed fiscal year, locked period, date before the short first year; all issues are reported at once |
+| fiscal year July–June | an entry in February lands in fiscal year 2025/26 |
+| VAT, hand-calculated | 119,00 gross → 100,00 + 19,00; 107,00 → 100,00 + 7,00; 9,99 → 8,39 + 1,60; net mode; 16 % on 1.8.2020; § 13b reverse charge net 1.000,00 → 190,00 input and output; EU acquisition; gross amount refused for reverse charge; exempt codes recorded without tax lines |
+| automatic tax accounts | an auto account splits the tax; an explicit "no tax" switches it off |
+| unknown code, no rate | refused |
+| VAT disabled | amounts booked gross, no tax lines, explicit tax codes refused; VAT switched on mid-year applies only from its date |
+| line references | contact, contract, object and cost category stay on the line |
+
+**[gobd.test.ts](../tests/ledger/gobd.test.ts)** — Storno, GoBD rules, hash chain
+
+| Test | Protects |
+|---|---|
+| Storno | mirrors every line including tax lines, links to the original, brings every account back to zero; can't reverse twice; refused into a locked period |
+| GoBD strict | posted entries can't be changed or deleted |
+| GoBD relaxed | entries posted in relaxed mode can be changed, except in closed years and locked periods; entries posted in strict mode stay immutable after switching; edits are still checked for double entry |
+| numbering and chain | gaps allowed only in relaxed mode; only strict entries carry a hash; switching to relaxed is refused while the current year is closed |
+| hash chain | an untouched chain verifies; a changed amount, text, date or number is found at the right entry; a deleted entry or a re-hashed forgery breaks the link; the chain starts when the company switches to strict |
+
+**[modules.test.ts](../tests/ledger/modules.test.ts)** — module interface and contacts
+
+| Test | Protects |
+|---|---|
+| registry | duplicate ids, unknown dependencies, cycles and bad versions are refused; the catalog drives the company config check |
+| offered features | only enabled modules offer rule actions and closing steps; missing chart roles are reported |
+| posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
+| contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
+
 ### Lint guards — `tests/lint/`
 
 **[guards.test.ts](../tests/lint/guards.test.ts)** — checks that the code rules really work
@@ -188,6 +225,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | core rejects bad code | decimal money, `Math.round`, `parseFloat`, `Date.now`, `new Date`, file/network access and database drivers in `packages/core` fail lint ([bad example](../tests/lint-fixtures/core/bad.ts)) |
 | core accepts the Money API | the correct way passes ([good example](../tests/lint-fixtures/core/good.ts)) |
 | module boundaries | modules may not use the database driver or another package's internals ([bad example](../tests/lint-fixtures/module/bad.ts)) |
+| no account numbers in code | `packages/core/src` and `modules/` contain no quoted 3–5 digit numbers; special accounts are found by role |
 
 ### Browser tests — `tests/e2e/`
 

@@ -461,3 +461,25 @@ export function exportChart(chart: Chart): ChartFiles {
     files["taxonomy-map.yaml"] = toYaml({ ranges: chart.taxonomyMap });
   return files;
 }
+
+/** The chart as the ledger core sees it (accounts by number, roles). */
+export function toLedgerChart(
+  chart: Chart,
+): import("@payday/core").LedgerChart {
+  return {
+    accounts: new Map(
+      chart.accounts.map((a) => [
+        a.number,
+        {
+          number: a.number,
+          name: a.name,
+          type: a.type,
+          auto: a.auto,
+          active: a.active,
+          ...(a.taxCode ? { taxCode: a.taxCode } : {}),
+        },
+      ]),
+    ),
+    roles: chart.roles,
+  };
+}
