@@ -431,6 +431,109 @@ for (const h of harnesses) {
       });
     });
 
+    describe("batch editing (C15)", () => {
+      const kasse = role("kasse");
+      const count = async (co: string) => (await ledger.listEntries(co)).length;
+      const lines = (e: StoredEntry | undefined) => e!.lines.map((l) => `${l.side} ${l.account} ${l.amount.cents}`);
+
+      it("strict: preview changes nothing; apply = Storno + corrected entry for each, categories carried over", async () => {
+        const e1 = await ledger.post(strict, entry("2026-07-01"));
+        const e2 = await ledger.post(strict, entry("2026-07-02", "50,00"));
+        await ledger.setCategories(strict, e1.id, { bereich: "Vertrieb" });
+        const n = await count(strict);
+        const change = { replaceAccounts: [{ from: bank, to: kasse }], text: "Bar bezahlt" };
+
+        const preview = await ledger.previewBatch(strict, [e1.id, e2.id], change);
+        expect(preview.ok).toBe(true);
+        expect(preview.batchId).toBeUndefined();
+        expect(preview.items.map((i) => i.action)).toEqual(["storno_and_new", "storno_and_new"]);
+        expect(await count(strict)).toBe(n);
+
+        const applied = await ledger.applyBatch(strict, [e1.id, e2.id], change);
+        expect(applied.ok).toBe(true);
+        // the preview showed the same numbers that were then used
+        expect(applied.items.map((i) => [i.reversal?.number, i.created?.number])).toEqual(preview.items.map((i) => [i.reversal?.number, i.created?.number]));
+        expect(await count(strict)).toBe(n + 4);
+        const new1 = await ledger.getEntry(strict, applied.items[0]!.created!.id);
+        expect(new1!.text).toBe("Bar bezahlt");
+        expect(new1!.lines.map((l) => l.account)).toContain(kasse);
+        expect(new1!.lines.map((l) => l.account)).not.toContain(bank);
+        // same lines, only the bank account replaced by the cash account
+        expect(lines(new1)).toEqual(e1.lines.map((l) => `${l.side} ${l.account === bank ? kasse : l.account} ${l.amount.cents}`));
+        expect((await ledger.categories(strict, [new1!.id])).get(new1!.id)).toEqual({ bereich: "Vertrieb" });
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+
+        // undo: corrected again by the same rules, the books are as before
+        const undo = await ledger.undoBatch(strict, applied.batchId!);
+        expect(undo.items.map((i) => i.action)).toEqual(["storno_and_new", "storno_and_new"]);
+        expect(await count(strict)).toBe(n + 8);
+        const back = await ledger.getEntry(strict, undo.items[1]!.created!.id); // items run in reverse order
+        expect(lines(back)).toEqual(lines(e1));
+        expect(back!.text).toBe(e1.text);
+        expect((await ledger.categories(strict, [back!.id])).get(back!.id)).toEqual({ bereich: "Vertrieb" });
+        await expect(ledger.undoBatch(strict, applied.batchId!)).rejects.toThrow(/already undone/);
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+        const batches = await ledger.listBatches(strict);
+        expect(batches[0]).toMatchObject({ undoes: applied.batchId, items: 2 });
+        expect(batches[1]).toMatchObject({ id: applied.batchId, undoneBy: undo.batchId });
+      });
+
+      it("strict: a category-only batch never touches the posted record", async () => {
+        const e = await ledger.post(strict, entry("2026-07-05"));
+        const n = await count(strict);
+        const r = await ledger.applyBatch(strict, [e.id], { categories: { projekt: "Neubau" } });
+        expect(r.items[0]!.action).toBe("categories");
+        expect(await count(strict)).toBe(n);
+        expect(await ledger.getEntry(strict, e.id)).toEqual(e);
+        expect((await ledger.categories(strict, [e.id])).get(e.id)).toEqual({ projekt: "Neubau" });
+      });
+
+      it("all or nothing: one booking that can't be changed stops the whole batch", async () => {
+        const ok = await ledger.post(strict, entry("2026-07-06"));
+        const reversed = await ledger.post(strict, entry("2026-07-07"));
+        await ledger.reverse(strict, reversed.id, { date: "2026-07-07" });
+        const n = await count(strict);
+        const preview = await ledger.previewBatch(strict, [ok.id, reversed.id], { text: "X" });
+        expect(preview.ok).toBe(false);
+        expect(preview.items[1]!.issues[0]!.message).toMatch(/reversed/);
+        await expect(ledger.applyBatch(strict, [ok.id, reversed.id], { text: "X" })).rejects.toThrow(LedgerError);
+        expect(await count(strict)).toBe(n);
+        await expect(ledger.applyBatch(strict, [ok.id], { replaceAccounts: [{ from: bank, to: "nope" }] })).rejects.toThrow(LedgerError);
+        expect(await count(strict)).toBe(n);
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+      });
+
+      it("relaxed: changed in place, number kept; undo restores it", async () => {
+        const e = await ledger.post(relaxed, entry("2026-07-10"));
+        const n = await count(relaxed);
+        const r = await ledger.applyBatch(relaxed, [e.id], { date: "2026-07-11", replaceAccounts: [{ from: bank, to: kasse }] });
+        expect(r.items[0]!.action).toBe("in_place");
+        expect(await count(relaxed)).toBe(n);
+        const changed = await ledger.getEntry(relaxed, e.id);
+        expect(changed!.number).toBe(e.number);
+        expect(changed!.date).toBe("2026-07-11");
+        await ledger.undoBatch(relaxed, r.batchId!);
+        const restored = await ledger.getEntry(relaxed, e.id);
+        expect([restored!.date, lines(restored)]).toEqual([e.date, lines(e)]);
+      });
+
+      it("drafts are changed in place", async () => {
+        const d = entry("2026-07-12");
+        await ledger.saveDraft(strict, d);
+        const r = await ledger.applyBatch(strict, [d.id], { text: "Entwurf geändert" });
+        expect(r.items[0]!.action).toBe("in_place");
+        expect((await ledger.listDrafts(strict)).find((x) => x.id === d.id)!.text).toBe("Entwurf geändert");
+      });
+
+      it("another tenant can't preview, apply or undo", async () => {
+        const e = await ledger.post(strict, entry("2026-07-13"));
+        const other = new LedgerService(db, otherTenant, catalog);
+        await expect(other.previewBatch(strict, [e.id], { text: "X" })).rejects.toThrow(/not accessible/);
+        await expect(other.applyBatch(strict, [e.id], { text: "X" })).rejects.toThrow(/not accessible/);
+        await expect(other.listBatches(strict)).rejects.toThrow(/not accessible/);
+      });
+    });
+
     describe("tenant isolation", () => {
       it("another tenant can't read or post in this company", async () => {
         const other = new LedgerService(db, otherTenant, catalog);

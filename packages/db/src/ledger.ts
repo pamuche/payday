@@ -17,6 +17,13 @@ import {
   type Hasher,
   type IsoDate,
   checkCategoryValues,
+  applyBatchChange,
+  batchAction,
+  categoriesChange,
+  draftFromPosted,
+  sameRecord,
+  type BatchAction,
+  type BatchChange,
   type ConfigIssue,
   type DraftLine,
   type JournalLine,
@@ -34,6 +41,42 @@ import {
 import type { Chart, TaxCodeSet } from "@payday/data";
 import type { Db, TenantContext } from "./db.js";
 import { newId, systemEnv, TenantRepo, type Env } from "./repo.js";
+
+/** One booking in a batch preview or result. Lines are the final journal lines (amounts in cents). */
+export interface BatchItemResult {
+  entryId: string;
+  status: "draft" | "posted";
+  number?: number;
+  fiscalYear?: string;
+  action: BatchAction;
+  before: { date: IsoDate; text: string; lines: JournalLine[] | DraftLine[] };
+  after: { date: IsoDate; text: string; lines: JournalLine[] | DraftLine[] };
+  categoriesBefore: Record<string, string>;
+  categoriesAfter: Record<string, string>;
+  reversal?: { id: string; number: number };
+  created?: { id: string; number: number };
+  /** Why this booking can't be changed; any issue stops the whole batch. */
+  issues: LedgerIssue[];
+}
+
+export interface BatchResult {
+  ok: boolean;
+  batchId?: string;
+  items: BatchItemResult[];
+}
+
+interface BatchSpec {
+  entryId: string;
+  target: (before: EntryDraft) => EntryDraft;
+  categories: (before: Record<string, string>) => Record<string, string>;
+}
+
+/** Thrown inside the transaction to roll a preview back. */
+class PreviewRollback extends Error {
+  constructor(readonly result: BatchResult) {
+    super("preview");
+  }
+}
 
 export const sha256: Hasher = (s) =>
   createHash("sha256").update(s).digest("hex");
@@ -410,15 +453,19 @@ export class LedgerService {
     return this.tx(companyId, async (db) => {
       await this.lockLedger(db, companyId);
       const ctx = await this.loadContext(db, companyId);
-      const r = prepareEntry(draft, ctx);
-      if (!r.ok)
-        throw new LedgerError(
-          `entry refused: ${r.issues.map((i) => i.message).join("; ")}`,
-          r.issues,
-        );
-      await this.upsertDraftRow(db, companyId, draft);
-      return this.writePosted(db, companyId, r.value, ctx);
+      return this.postIn(db, companyId, draft, ctx);
     });
+  }
+
+  private async postIn(db: Db, companyId: string, draft: EntryDraft, ctx: PostingContext): Promise<StoredEntry> {
+    const r = prepareEntry(draft, ctx);
+    if (!r.ok)
+      throw new LedgerError(
+        `entry refused: ${r.issues.map((i) => i.message).join("; ")}`,
+        r.issues,
+      );
+    await this.upsertDraftRow(db, companyId, draft);
+    return this.writePosted(db, companyId, r.value, ctx);
   }
 
   /** Storno of a posted entry, posted as a new entry that links to the original. */
@@ -430,44 +477,54 @@ export class LedgerService {
     return this.tx(companyId, async (db) => {
       await this.lockLedger(db, companyId);
       const ctx = await this.loadContext(db, companyId);
-      const original = await this.readEntry(db, companyId, entryId);
-      if (!original || original.status !== "posted")
-        throw new LedgerError("only posted entries can be reversed");
-      const [done] = await db.all<Row>(
-        "SELECT id FROM journal_entry WHERE reverses = ? AND status = 'posted'",
-        [entryId],
-      );
-      const r = reverseEntry(
-        original,
-        {
-          id: opts.id ?? newId(this.env),
-          date: opts.date,
-          alreadyReversed: !!done,
-          ...(opts.text ? { text: opts.text } : {}),
-        },
-        ctx,
-      );
-      if (!r.ok)
-        throw new LedgerError(
-          `Storno refused: ${r.issues.map((i) => i.message).join("; ")}`,
-          r.issues,
-        );
-      await db.run(
-        `INSERT INTO journal_entry (id, tenant_id, company_id, status, entry_date, text, reverses, document_ids, created_at, updated_at, origin_device)
-         VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          r.value.id,
-          this.ctx.tenantId,
-          companyId,
-          r.value.date,
-          r.value.text,
-          entryId,
-          JSON.stringify(r.value.documentIds),
-          ...this.meta(),
-        ],
-      );
-      return this.writePosted(db, companyId, r.value, ctx);
+      return this.reverseIn(db, companyId, entryId, opts, ctx);
     });
+  }
+
+  private async reverseIn(
+    db: Db,
+    companyId: string,
+    entryId: string,
+    opts: { id?: string; date: IsoDate; text?: string },
+    ctx: PostingContext,
+  ): Promise<StoredEntry> {
+    const original = await this.readEntry(db, companyId, entryId);
+    if (!original || original.status !== "posted")
+      throw new LedgerError("only posted entries can be reversed");
+    const [done] = await db.all<Row>(
+      "SELECT id FROM journal_entry WHERE reverses = ? AND status = 'posted'",
+      [entryId],
+    );
+    const r = reverseEntry(
+      original,
+      {
+        id: opts.id ?? newId(this.env),
+        date: opts.date,
+        alreadyReversed: !!done,
+        ...(opts.text ? { text: opts.text } : {}),
+      },
+      ctx,
+    );
+    if (!r.ok)
+      throw new LedgerError(
+        `Storno refused: ${r.issues.map((i) => i.message).join("; ")}`,
+        r.issues,
+      );
+    await db.run(
+      `INSERT INTO journal_entry (id, tenant_id, company_id, status, entry_date, text, reverses, document_ids, created_at, updated_at, origin_device)
+       VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        r.value.id,
+        this.ctx.tenantId,
+        companyId,
+        r.value.date,
+        r.value.text,
+        entryId,
+        JSON.stringify(r.value.documentIds),
+        ...this.meta(),
+      ],
+    );
+    return this.writePosted(db, companyId, r.value, ctx);
   }
 
   /** Serialises postings per company (Postgres row lock; SQLite has one writer anyway). */
@@ -611,6 +668,12 @@ export class LedgerService {
     return this.tx(companyId, async (db) => {
       await this.lockLedger(db, companyId);
       const ctx = await this.loadContext(db, companyId);
+      return this.updateIn(db, companyId, draft, ctx);
+    });
+  }
+
+  private async updateIn(db: Db, companyId: string, draft: EntryDraft, ctx: PostingContext): Promise<StoredEntry> {
+    {
       const old = await this.readEntry(db, companyId, draft.id);
       if (!old || old.status !== "posted")
         throw new LedgerError("entry not found");
@@ -657,7 +720,7 @@ export class LedgerService {
         text: r.value.text,
         lines: r.value.lines,
       };
-    });
+    }
   }
 
   /** GoBD relaxed: delete a posted entry. Its number is never reused (a visible gap). */
@@ -762,6 +825,239 @@ export class LedgerService {
     });
   }
 
+  // ---------------------------------------------------------------- batch editing (C15)
+
+  /**
+   * What a batch would do, computed by running it and rolling the transaction back: the
+   * preview shows exactly what applying shows (actions, numbers, lines, problems).
+   */
+  async previewBatch(companyId: string, entryIds: readonly string[], change: BatchChange): Promise<BatchResult> {
+    try {
+      await this.tx(companyId, async (db) => {
+        const result = await this.runBatch(db, companyId, this.specsFor(entryIds, change), { collect: true, change });
+        throw new PreviewRollback(result);
+      });
+    } catch (e) {
+      if (e instanceof PreviewRollback) return { ok: e.result.ok, items: e.result.items };
+      throw e;
+    }
+    throw new Error("unreachable");
+  }
+
+  /** Applies a batch: all bookings or none (one transaction). */
+  applyBatch(companyId: string, entryIds: readonly string[], change: BatchChange): Promise<BatchResult> {
+    return this.tx(companyId, (db) => this.runBatch(db, companyId, this.specsFor(entryIds, change), { collect: false, change }));
+  }
+
+  /**
+   * Undoes a batch by the same rules: every booking goes back to how it was before the batch
+   * (a posted strict entry that was corrected by Storno + new entry is corrected again).
+   */
+  undoBatch(companyId: string, batchId: string, opts: { preview?: boolean } = {}): Promise<BatchResult> {
+    const run = async (db: Db) => {
+      const [b] = await db.all<Row>("SELECT id, undoes, undone_by FROM batch WHERE id = ? AND company_id = ?", [batchId, companyId]);
+      if (!b) throw new LedgerError("batch not found");
+      if (b.undone_by) throw new LedgerError("this batch was already undone");
+      if (b.undoes) throw new LedgerError("an undo can't be undone; apply a new batch instead");
+      const items = await db.all<Row>(
+        "SELECT entry_id, new_entry_id, action, before FROM batch_item WHERE batch_id = ? ORDER BY position DESC",
+        [batchId],
+      );
+      const specs: BatchSpec[] = items
+        .filter((i) => i.action !== "unchanged")
+        .map((i) => {
+          const before = json(i.before) as { draft: unknown; categories: Record<string, string> };
+          const original = draftFromJson(before.draft);
+          return {
+            entryId: String(i.new_entry_id ?? i.entry_id),
+            target: (cur: EntryDraft) => ({ ...original, id: cur.id }),
+            categories: (cur: Record<string, string>) => {
+              const out: Record<string, string> = {};
+              for (const k of new Set([...Object.keys(cur), ...Object.keys(before.categories)])) out[k] = before.categories[k] ?? "";
+              return out;
+            },
+          };
+        });
+      const result = await this.runBatch(db, companyId, specs, { collect: !!opts.preview, change: { undo: batchId }, undoes: batchId });
+      if (opts.preview) throw new PreviewRollback(result);
+      if (result.batchId) await db.run("UPDATE batch SET undone_by = ?, updated_at = ?, version = version + 1 WHERE id = ?", [result.batchId, this.now(), batchId]);
+      return result;
+    };
+    if (!opts.preview) return this.tx(companyId, run);
+    return this.tx(companyId, run).catch((e: unknown) => {
+      if (e instanceof PreviewRollback) return { ok: e.result.ok, items: e.result.items };
+      throw e;
+    });
+  }
+
+  /** Batches of a company, newest first, with their item count. */
+  listBatches(companyId: string): Promise<{ id: string; createdAt: string; change: unknown; undoes?: string; undoneBy?: string; items: number }[]> {
+    return this.tx(companyId, async (db) => {
+      const rows = await db.all<Row>(
+        `SELECT b.id, b.created_at, b.change, b.undoes, b.undone_by, (SELECT count(*) FROM batch_item i WHERE i.batch_id = b.id) AS n
+         FROM batch b WHERE b.company_id = ? ORDER BY b.created_at DESC, b.id DESC`,
+        [companyId],
+      );
+      return rows.map((r) => ({
+        id: String(r.id),
+        createdAt: String(r.created_at),
+        change: json(r.change),
+        ...(r.undoes ? { undoes: String(r.undoes) } : {}),
+        ...(r.undone_by ? { undoneBy: String(r.undone_by) } : {}),
+        items: Number(r.n),
+      }));
+    });
+  }
+
+  private specsFor(entryIds: readonly string[], change: BatchChange): BatchSpec[] {
+    return [...new Set(entryIds)].map((entryId) => ({
+      entryId,
+      target: (before) => applyBatchChange(before, change),
+      categories: (before) => categoriesChange(before, change),
+    }));
+  }
+
+  private async runBatch(
+    db: Db,
+    companyId: string,
+    specs: BatchSpec[],
+    opts: { collect: boolean; change: unknown; undoes?: string },
+  ): Promise<BatchResult> {
+    if (specs.length === 0) throw new LedgerError("no bookings selected");
+    await this.lockLedger(db, companyId);
+    const ctx = await this.loadContext(db, companyId);
+    const policy = {
+      mode: ctx.config.gobdMode,
+      ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
+      ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
+    };
+    const batchId = newId(this.env);
+    await db.run(
+      `INSERT INTO batch (id, tenant_id, company_id, change, undoes, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [batchId, this.ctx.tenantId, companyId, JSON.stringify(opts.change), opts.undoes ?? null, ...this.meta()],
+    );
+    const items: BatchItemResult[] = [];
+    for (const [position, spec] of specs.entries()) {
+      const item = await this.runBatchItem(db, companyId, spec, ctx, policy).catch((e: unknown) => {
+        if (!(e instanceof LedgerError) || !opts.collect) throw e;
+        return { failed: e };
+      });
+      if ("failed" in item) {
+        items.push({
+          entryId: spec.entryId,
+          status: "posted",
+          action: "unchanged",
+          before: { date: "" as IsoDate, text: "", lines: [] },
+          after: { date: "" as IsoDate, text: "", lines: [] },
+          categoriesBefore: {},
+          categoriesAfter: {},
+          issues: item.failed.issues.length ? item.failed.issues : [{ code: "batch", message: item.failed.message }],
+        });
+        continue;
+      }
+      items.push(item.result);
+      await db.run(
+        `INSERT INTO batch_item (id, tenant_id, company_id, batch_id, position, entry_id, action, reversal_id, new_entry_id, before, created_at, updated_at, origin_device)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newId(this.env),
+          this.ctx.tenantId,
+          companyId,
+          batchId,
+          position,
+          spec.entryId,
+          item.result.action,
+          item.result.reversal?.id ?? null,
+          item.result.created?.id ?? null,
+          JSON.stringify({ draft: draftToJson(item.before), categories: item.result.categoriesBefore }),
+          ...this.meta(),
+        ],
+      );
+    }
+    const ok = items.every((i) => i.issues.length === 0);
+    if (!ok && !opts.collect) throw new LedgerError("batch refused", items.flatMap((i) => i.issues));
+    await this.repo.logChange(db, companyId, "batch", batchId, 1, "insert");
+    await this.repo.appendAuditIn(db, {
+      companyId,
+      action: opts.undoes ? "undo_batch" : "batch",
+      entity: "batch",
+      entityId: batchId,
+      data: {
+        change: opts.change,
+        items: items.map((i) => ({ entry: i.entryId, number: i.number ?? null, action: i.action, reversal: i.reversal?.number ?? null, created: i.created?.number ?? null })),
+      },
+    });
+    return { ok, batchId, items };
+  }
+
+  private async runBatchItem(
+    db: Db,
+    companyId: string,
+    spec: BatchSpec,
+    ctx: PostingContext,
+    policy: { mode: CompanyConfig["gobdMode"]; closedYears?: ReadonlySet<IsoDate>; lockedUntil?: IsoDate },
+  ): Promise<{ result: BatchItemResult; before: EntryDraft }> {
+    const [row] = await db.all<Row>("SELECT status, draft, reverses FROM journal_entry WHERE id = ? AND company_id = ?", [spec.entryId, companyId]);
+    if (!row || (row.status !== "draft" && row.status !== "posted")) throw new LedgerError(`booking ${spec.entryId} not found`);
+    const catsBefore = Object.fromEntries(
+      (
+        await db.all<{ category: string; value: string }>("SELECT category, value FROM entry_category WHERE entry_id = ? AND company_id = ?", [spec.entryId, companyId])
+      ).map((r) => [String(r.category), String(r.value)]),
+    );
+    const posted = row.status === "posted" ? await this.readEntry(db, companyId, spec.entryId) : undefined;
+    const before = posted ? draftFromPosted(posted) : draftFromJson(json(row.draft));
+    const target = spec.target(before);
+    const catChange = spec.categories(catsBefore);
+    const catsChanged = Object.keys(catChange).length > 0;
+    const recordChanged = !sameRecord(before, target);
+    const action = batchAction(posted ? { status: "posted", posted } : { status: "draft" }, recordChanged, catsChanged, policy);
+    const label = posted ? `${posted.fiscalYear.label}/${posted.number}` : "";
+    const result: BatchItemResult = {
+      entryId: spec.entryId,
+      status: posted ? "posted" : "draft",
+      ...(posted ? { number: posted.number, fiscalYear: posted.fiscalYear.label } : {}),
+      action,
+      before: { date: before.date, text: before.text, lines: posted ? posted.lines : before.lines },
+      after: { date: before.date, text: before.text, lines: posted ? posted.lines : before.lines },
+      categoriesBefore: catsBefore,
+      categoriesAfter: catsBefore,
+      issues: [],
+    };
+    if (posted && recordChanged) {
+      const [rev] = await db.all<Row>("SELECT id FROM journal_entry WHERE reverses = ? AND status = 'posted'", [posted.id]);
+      if (posted.reverses || rev)
+        throw new LedgerError(`booking ${label} is reversed or a Storno and can't be changed`, [
+          { code: "batch", message: `booking ${label} is reversed or a Storno and can't be changed` },
+        ]);
+    }
+    let categoriesTarget = spec.entryId;
+    if (action === "in_place") {
+      if (posted) {
+        const updated = await this.updateIn(db, companyId, { ...target, id: posted.id }, ctx);
+        result.after = { date: updated.date, text: updated.text, lines: updated.lines };
+      } else {
+        await this.upsertDraftRow(db, companyId, target);
+        await this.repo.logChange(db, companyId, "journal_entry", target.id, 2, "update");
+        const prepared = prepareEntry(target, ctx);
+        result.after = { date: target.date, text: target.text, lines: prepared.ok ? prepared.value.lines : target.lines };
+      }
+    } else if (action === "storno_and_new") {
+      const p = posted!;
+      const reversal = await this.reverseIn(db, companyId, p.id, { date: p.date, text: `Storno zu Nr. ${label} (Stapeländerung): ${p.text}` }, ctx);
+      const created = await this.postIn(db, companyId, { ...target, id: newId(this.env) }, ctx);
+      result.reversal = { id: reversal.id, number: reversal.number };
+      result.created = { id: created.id, number: created.number };
+      result.after = { date: created.date, text: created.text, lines: created.lines };
+      categoriesTarget = created.id;
+    }
+    // categories: on the new entry after Storno + new (all of them, carried over), else on the booking itself
+    const carry = categoriesTarget !== spec.entryId;
+    const values = carry ? Object.fromEntries(Object.entries({ ...catsBefore, ...catChange }).filter(([, v]) => v)) : catChange;
+    if (Object.keys(values).length) result.categoriesAfter = await this.setCategoriesIn(db, companyId, categoriesTarget, values, ctx.config);
+    else if (carry) result.categoriesAfter = {};
+    return { result, before };
+  }
+
   // ---------------------------------------------------------------- booking categories (C14)
 
   /**
@@ -824,13 +1120,22 @@ export class LedgerService {
    * change log and, with old → new, to the audit log. Returns all values after the change.
    */
   setCategories(companyId: string, entryId: string, values: Readonly<Record<string, string>>): Promise<Record<string, string>> {
-    return this.tx(companyId, async (db) => {
+    return this.tx(companyId, async (db) => this.setCategoriesIn(db, companyId, entryId, values, (await this.loadContext(db, companyId)).config));
+  }
+
+  private async setCategoriesIn(
+    db: Db,
+    companyId: string,
+    entryId: string,
+    values: Readonly<Record<string, string>>,
+    config: CompanyConfig,
+  ): Promise<Record<string, string>> {
+    {
       const [e] = await db.all<{ entry_date: string }>(
         "SELECT entry_date FROM journal_entry WHERE id = ? AND company_id = ? AND status <> 'deleted'",
         [entryId, companyId],
       );
       if (!e) throw new LedgerError("entry not found");
-      const config = (await this.loadContext(db, companyId)).config;
       const issues = checkCategoryValues(config.categories, String(e.entry_date) as IsoDate, values);
       if (issues.length)
         throw new LedgerError(
@@ -886,7 +1191,7 @@ export class LedgerService {
         [entryId, companyId],
       );
       return Object.fromEntries(after.map((r) => [String(r.category), String(r.value)]));
-    });
+    }
   }
 
   private async readEntry(
@@ -963,6 +1268,10 @@ export class LedgerService {
 }
 
 /** A draft as stored (amounts as cent strings) back to an EntryDraft. */
+function draftToJson(d: EntryDraft): unknown {
+  return { ...d, lines: d.lines.map((l) => ({ ...l, amount: l.amount.cents.toString() })) };
+}
+
 function draftFromJson(v: unknown): EntryDraft {
   const d = v as Omit<EntryDraft, "lines"> & { lines: (Omit<DraftLine, "amount"> & { amount: string })[] };
   return { ...d, lines: d.lines.map((l) => ({ ...l, amount: cents(l.amount) })) };

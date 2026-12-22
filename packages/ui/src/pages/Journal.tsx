@@ -9,6 +9,7 @@ import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type 
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import type { CategorySetting } from "@payday/core";
 import { DataTable, type TableColumn } from "../table/DataTable";
+import { BatchEditor, BatchHistory } from "../journal/BatchEditor";
 import { useLayoutStore } from "../table/useLayout";
 
 // Journal (M2): drafts to post or discard, posted entries with search, details and Storno.
@@ -70,9 +71,23 @@ function Journal({ companyId }: { companyId: string }) {
   };
   const entries = useQuery({ queryKey: ["entries", companyId, query], queryFn: () => api.entries(query), enabled: !!fy.data });
   const drafts = useQuery({ queryKey: ["drafts", companyId], queryFn: api.drafts });
-  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["entries", companyId] }), qc.invalidateQueries({ queryKey: ["drafts", companyId] })]);
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["entries", companyId] }),
+      qc.invalidateQueries({ queryKey: ["drafts", companyId] }),
+      qc.invalidateQueries({ queryKey: ["batches", companyId] }),
+    ]);
+  const toggle = (id: string, on: boolean) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
 
   const [open, setOpen] = useState<string>();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [batchOpen, setBatchOpen] = useState(false);
   const [storno, setStorno] = useState<string>();
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string }>();
   const [store, setStore] = useLayoutStore("journal", COLS);
@@ -153,6 +168,7 @@ function Journal({ companyId }: { companyId: string }) {
           <table data-testid="drafts-table" className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-strong text-left text-muted">
+                <th className="w-9 py-1.5" />
                 <th className="py-1.5 font-medium">{t("journal.col.date")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.text")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.accounts")}</th>
@@ -163,6 +179,9 @@ function Journal({ companyId }: { companyId: string }) {
             <tbody>
               {drafts.data!.map((d) => (
                 <tr key={d.id} data-testid={`draft-${d.id}`} className="border-b border-border">
+                  <td className="py-1.5">
+                    <input type="checkbox" data-testid="draft-select" aria-label={t("table.selectRow")} checked={selected.has(d.id)} onChange={(e) => toggle(d.id, e.target.checked)} />
+                  </td>
                   <td className="py-1.5">{d.date}</td>
                   <td className="py-1.5">{d.text}</td>
                   <td className="py-1.5">{[...new Set(d.lines.map((l) => l.account))].map((a) => accountLabel(a, byNo)).join(", ")}</td>
@@ -215,8 +234,39 @@ function Journal({ companyId }: { companyId: string }) {
         )}
         {badAmount && <Notice tone="error">{t("journal.filter.badAmount")}</Notice>}
         {entries.isError && <Notice tone="error">{errorText(entries.error)}</Notice>}
+        <div className="mb-2 flex items-center gap-2 text-sm">
+          <Button data-testid="batch-open" disabled={selected.size === 0} onClick={() => setBatchOpen(true)}>
+            {t("batch.open", { count: selected.size })}
+          </Button>
+          {selected.size > 0 && (
+            <Button variant="ghost" data-testid="batch-clear" onClick={() => setSelected(new Set())}>
+              {t("batch.clear")}
+            </Button>
+          )}
+        </div>
+        {batchOpen && selected.size > 0 && (
+          <div className="mb-3">
+            <BatchEditor
+              companyId={companyId}
+              entryIds={[...selected]}
+              accounts={accounts.data ?? []}
+              byNo={byNo}
+              categories={categories}
+              vat={config.data?.vat.some((v) => v.enabled) ?? true}
+              onClose={() => setBatchOpen(false)}
+              onApplied={async (r) => {
+                setBatchOpen(false);
+                setSelected(new Set());
+                setMessage({ tone: "info", text: t("batch.applied", { count: r.items.length }) });
+                await refresh();
+              }}
+            />
+          </div>
+        )}
         <DataTable
           name="journal"
+          selected={selected}
+          onSelect={setSelected}
           columns={columns}
           rows={rows}
           rowKey={(r) => r.entry.id}
@@ -266,6 +316,14 @@ function Journal({ companyId }: { companyId: string }) {
           </p>
         )}
       </Panel>
+      <BatchHistory
+        companyId={companyId}
+        byNo={byNo}
+        onUndone={async (r) => {
+          setMessage({ tone: "info", text: t("batch.undoneMsg", { count: r.items.length }) });
+          await refresh();
+        }}
+      />
     </div>
   );
 }

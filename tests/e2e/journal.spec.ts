@@ -68,7 +68,7 @@ test("columns can be hidden, moved, sorted and saved as a view; the layout survi
   await book(page, { date: "2026-01-15", amount: "50,00", text: "Erste" });
   await book(page, { date: "2026-01-16", amount: "20,00", text: "Zweite" });
   await journal(page);
-  const headers = page.getByTestId("journal-table").locator("thead th");
+  const headers = page.getByTestId("journal-table").locator("thead th[data-col]"); // without the selection column
 
   await page.getByTestId("journal-columns").click();
   await page.getByTestId("col-toggle-status").uncheck();

@@ -7,3 +7,4 @@ export * from "./party.js";
 export * from "./reports.js";
 export * from "./search.js";
 export * from "./simple.js";
+export * from "./batch.js";

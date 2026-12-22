@@ -11,6 +11,7 @@ import {
   moneyAccounts,
   parseCompanyConfig,
   trialBalance,
+  type BatchChange,
   type ConfigCatalog,
   type DraftLine,
   type EntryDraft,
@@ -185,6 +186,30 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return reply.code(201).send(categories && Object.keys(categories).length ? { ...e, categories } : e);
   });
 
+  // ------------------------------------------------------------ batch editing (C15)
+
+  /** What a batch would do (nothing is saved): action, numbers and lines per booking. */
+  app.post("/api/companies/:companyId/batches/preview", async (req) => {
+    const { entryIds, change } = batchBody(req.body);
+    return ledger(req).previewBatch(company(req), entryIds, change);
+  });
+
+  /** Apply a batch: all bookings or none. */
+  app.post("/api/companies/:companyId/batches", async (req, reply) => {
+    const { entryIds, change } = batchBody(req.body);
+    return reply.code(201).send(await ledger(req).applyBatch(company(req), entryIds, change));
+  });
+
+  app.get("/api/companies/:companyId/batches", async (req) => ledger(req).listBatches(company(req)));
+
+  app.post("/api/companies/:companyId/batches/:id/undo", async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid batch id");
+    const preview = (req.query as { preview?: string }).preview === "1";
+    const r = await ledger(req).undoBatch(company(req), id, { preview });
+    return reply.code(preview ? 200 : 201).send(r);
+  });
+
   // ------------------------------------------------------------ booking categories (C14)
 
   /** Replace the category definitions of the company (only `categories` in the config changes). */
@@ -282,6 +307,40 @@ function matchCategories(values: Record<string, string> | undefined, want: [stri
 function withCategories<T extends { id: string }>(e: T, cats: Map<string, Record<string, string>>): T & { categories?: Record<string, string> } {
   const c = cats.get(e.id);
   return c ? { ...e, categories: c } : e;
+}
+
+/** Body of a batch: the selected bookings and the change. */
+function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
+  const b = (body ?? {}) as { entryIds?: unknown; change?: unknown };
+  if (!Array.isArray(b.entryIds) || b.entryIds.length === 0 || b.entryIds.length > 1000 || !b.entryIds.every((x) => typeof x === "string" && UUID_V7_PATTERN.test(x)))
+    throw new BadRequest("entryIds must be 1–1000 booking ids");
+  const c = (b.change ?? {}) as Record<string, unknown>;
+  if (typeof c !== "object" || Array.isArray(c)) throw new BadRequest("change must be an object");
+  const change: BatchChange = {};
+  for (const k of Object.keys(c))
+    if (!["date", "text", "replaceAccounts", "setTaxCode", "categories"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+  if (c.date !== undefined) {
+    if (!isIsoDate(c.date)) throw new BadRequest("date must be YYYY-MM-DD");
+    change.date = c.date;
+  }
+  if (c.text !== undefined) {
+    if (typeof c.text !== "string") throw new BadRequest("text must be a text");
+    change.text = c.text;
+  }
+  if (c.replaceAccounts !== undefined) {
+    const r = c.replaceAccounts;
+    if (!Array.isArray(r) || !r.every((x) => typeof x?.from === "string" && typeof x?.to === "string"))
+      throw new BadRequest("replaceAccounts must be a list of {from, to}");
+    change.replaceAccounts = r.map((x: { from: string; to: string }) => ({ from: x.from, to: x.to }));
+  }
+  if (c.setTaxCode !== undefined) {
+    const t = c.setTaxCode as { account?: unknown; code?: unknown };
+    if (typeof t?.account !== "string" || !(typeof t.code === "string" || t.code === null))
+      throw new BadRequest("setTaxCode must be {account, code (text or null)}");
+    change.setTaxCode = { account: t.account, code: t.code };
+  }
+  if (c.categories !== undefined) change.categories = categoryValues(c.categories);
+  return { entryIds: b.entryIds as string[], change };
 }
 
 /** A category → value object of strings. */

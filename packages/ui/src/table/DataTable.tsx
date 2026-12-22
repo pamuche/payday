@@ -40,6 +40,9 @@ interface Props<R> {
   onRowClick?: (row: R) => void;
   rowClass?: (row: R) => string;
   empty: ReactNode;
+  /** Row selection (batch editing): a checkbox column before the adjustable columns. */
+  selected?: ReadonlySet<string>;
+  onSelect?: (keys: Set<string>) => void;
 }
 
 export function DataTable<R>(p: Props<R>) {
@@ -107,12 +110,31 @@ export function DataTable<R>(p: Props<R>) {
       <div className="overflow-x-auto">
         <table data-testid={`${p.name}-table`} className="w-full table-fixed border-collapse text-sm">
           <colgroup>
+            {p.onSelect && <col style={{ width: 36 }} />}
             {vis.map((c) => (
               <col key={c.id} style={{ width: layout.widths[c.id] ?? c.width }} />
             ))}
           </colgroup>
           <thead>
             <tr className="border-b border-border-strong text-left text-muted">
+              {p.onSelect && (
+                <th className="py-1.5">
+                  <input
+                    type="checkbox"
+                    data-testid={`${p.name}-select-all`}
+                    aria-label={t("table.selectAll")}
+                    checked={rows.length > 0 && rows.every((r) => p.selected?.has(p.rowKey(r)))}
+                    onChange={(e) => {
+                      const next = new Set(p.selected);
+                      for (const r of rows) {
+                        if (e.target.checked) next.add(p.rowKey(r));
+                        else next.delete(p.rowKey(r));
+                      }
+                      p.onSelect!(next);
+                    }}
+                  />
+                </th>
+              )}
               {vis.map((c) => {
                 const s = layout.sort?.id === c.id ? layout.sort.dir : undefined;
                 return (
@@ -147,7 +169,7 @@ export function DataTable<R>(p: Props<R>) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={vis.length} className="py-4 text-muted">
+                <td colSpan={vis.length + (p.onSelect ? 1 : 0)} className="py-4 text-muted">
                   {p.empty}
                 </td>
               </tr>
@@ -162,6 +184,22 @@ export function DataTable<R>(p: Props<R>) {
                     onClick={() => p.onRowClick?.(r)}
                     className={`border-b border-border ${p.onRowClick ? "cursor-pointer hover:bg-subtle" : ""} ${p.rowClass?.(r) ?? ""}`}
                   >
+                    {p.onSelect && (
+                      <td className="py-1.5" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          data-testid="row-select"
+                          aria-label={t("table.selectRow")}
+                          checked={p.selected?.has(k) ?? false}
+                          onChange={(e) => {
+                            const next = new Set(p.selected);
+                            if (e.target.checked) next.add(k);
+                            else next.delete(k);
+                            p.onSelect!(next);
+                          }}
+                        />
+                      </td>
+                    )}
                     {vis.map((c) => (
                       <td key={c.id} data-col={c.id} className={`truncate py-1.5 pr-3 ${c.align === "right" ? "num text-right" : ""}`}>
                         {c.cell(r)}
@@ -170,7 +208,7 @@ export function DataTable<R>(p: Props<R>) {
                   </tr>
                   {d !== undefined && (
                     <tr className="border-b border-border bg-subtle">
-                      <td colSpan={vis.length} className="p-3">
+                      <td colSpan={vis.length + (p.onSelect ? 1 : 0)} className="p-3">
                         {d}
                       </td>
                     </tr>

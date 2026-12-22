@@ -225,6 +225,49 @@ for (const h of harnesses) {
       expect((await C("PUT", `/entries/${p2.json().id}/categories`, { values: { projekt: 5 } })).statusCode).toBe(400);
     });
 
+    it("batch editing (C15): preview, apply (Storno + new in strict mode), undo; isolation; bad input", async () => {
+      const r0 = await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Stapel GmbH" } });
+      const co = r0.json().id as string;
+      const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) =>
+        api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const kasse = role("kasse");
+      const ids: string[] = [];
+      for (const cents of ["1000", "2000"]) {
+        const p = await C("POST", "/entries", { id: newId(systemEnv), date: "2026-04-01", text: "Zinsen", lines: [line(interest, "debit", cents), line(bank, "credit", cents)] });
+        ids.push(p.json().id);
+      }
+      const body = { entryIds: ids, change: { replaceAccounts: [{ from: bank, to: kasse }] } };
+      const pv = await C("POST", "/batches/preview", body);
+      expect(pv.statusCode, pv.body).toBe(200);
+      expect(pv.json().items.map((i: { action: string }) => i.action)).toEqual(["storno_and_new", "storno_and_new"]);
+      expect((await C("GET", "/entries")).json()).toHaveLength(2);
+
+      const ap = await C("POST", "/batches", body);
+      expect(ap.statusCode, ap.body).toBe(201);
+      expect(ap.json().items[0].created.number).toBe(4); // 1, 2 originals; 3 Storno; 4 corrected
+      expect(ap.json().items[0].after.lines.map((l: { account: string }) => l.account)).toContain(kasse);
+      expect((await C("GET", "/entries")).json()).toHaveLength(6);
+      const batchId = ap.json().batchId as string;
+      expect((await C("GET", "/batches")).json()[0]).toMatchObject({ id: batchId, items: 2 });
+
+      const up = await C("POST", `/batches/${batchId}/undo?preview=1`);
+      expect(up.statusCode).toBe(200);
+      expect((await C("GET", "/entries")).json()).toHaveLength(6);
+      expect((await C("POST", `/batches/${batchId}/undo`)).statusCode).toBe(201);
+      expect((await C("GET", "/entries")).json()).toHaveLength(10);
+      expect((await C("POST", `/batches/${batchId}/undo`)).statusCode).toBe(422);
+
+      // refused batch: nothing changes
+      const bad = await C("POST", "/batches", { entryIds: [ids[0]], change: { text: "X" } }); // already reversed
+      expect(bad.statusCode).toBe(422);
+      expect((await C("GET", "/entries")).json()).toHaveLength(10);
+
+      expect((await api(tenantB, "POST", `/api/companies/${co}/batches`, body)).statusCode).toBe(404);
+      expect((await C("POST", "/batches", { entryIds: [], change: {} })).statusCode).toBe(400);
+      expect((await C("POST", "/batches", { entryIds: ids, change: { amount: 5 } })).statusCode).toBe(400);
+      expect((await C("POST", "/batches", { entryIds: ids, change: { date: "1.4.2026" } })).statusCode).toBe(400);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

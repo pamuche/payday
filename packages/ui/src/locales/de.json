@@ -149,7 +149,9 @@
     "views": "Ansicht wählen",
     "viewName": "Name der Ansicht",
     "saveView": "Ansicht speichern",
-    "deleteView": "Ansicht löschen"
+    "deleteView": "Ansicht löschen",
+    "selectAll": "Alle auswählen",
+    "selectRow": "Auswählen"
   },
   "journal": {
     "title": "Journal",
@@ -257,5 +259,49 @@
     "saved": "Gespeichert.",
     "saveEntry": "Kategorien speichern",
     "savedFor": "Kategorien von Nr. {{no}} gespeichert."
+  },
+  "batch": {
+    "open": "Stapel bearbeiten ({{count}})",
+    "clear": "Auswahl aufheben",
+    "title_one": "Stapelbearbeitung · {{count}} Buchung",
+    "title_other": "Stapelbearbeitung · {{count}} Buchungen",
+    "help": "Nur die eingeschalteten Felder werden geändert. Gebuchte Sätze, die nicht mehr geändert werden dürfen (GoBD), werden automatisch storniert und korrigiert neu gebucht. Kategorien ändern nie den Buchungssatz. Die Vorschau zeigt genau, was passiert; angewendet wird alles oder nichts.",
+    "date": "Datum",
+    "text": "Buchungstext",
+    "replace": "Konto ersetzen (auch Gegenkonto)",
+    "from": "Konto",
+    "to": "wird zu",
+    "replaceAdd": "+ weiteres Konto",
+    "tax": "Steuerschlüssel setzen",
+    "taxAccount": "auf Konto",
+    "taxCode": "Steuer",
+    "categories": "Kategorien",
+    "removeCategory": "{{name}} entfernen",
+    "preview": "Vorschau",
+    "apply_one": "Auf {{count}} Buchung anwenden",
+    "apply_other": "Auf {{count}} Buchungen anwenden",
+    "refused": "Nicht möglich: mindestens eine Buchung kann so nicht geändert werden. Es wird nichts geändert.",
+    "action": "Wird",
+    "before": "Vorher",
+    "after": "Nachher",
+    "draft": "Entwurf",
+    "numbers": "Storno {{storno}}, neu {{created}}",
+    "actions": {
+      "unchanged": "unverändert",
+      "categories": "nur Kategorien",
+      "in_place": "geändert",
+      "storno_and_new": "Storno + Neubuchung"
+    },
+    "applied_one": "Stapel auf {{count}} Buchung angewendet.",
+    "applied_other": "Stapel auf {{count}} Buchungen angewendet.",
+    "history": "Stapeländerungen",
+    "items_one": "{{count}} Buchung",
+    "items_other": "{{count}} Buchungen",
+    "undoOf": "Rückgängig gemacht (Gegenstapel)",
+    "undone": "rückgängig gemacht",
+    "undo": "Rückgängig …",
+    "undoConfirm": "Rückgängig machen",
+    "undoneMsg_one": "Stapel rückgängig gemacht ({{count}} Buchung).",
+    "undoneMsg_other": "Stapel rückgängig gemacht ({{count}} Buchungen)."
   }
 }

@@ -184,6 +184,41 @@ export interface AccountLedgerDto {
   credit: string;
   closing: string;
 }
+export interface BatchChangeDto {
+  date?: string;
+  text?: string;
+  replaceAccounts?: { from: string; to: string }[];
+  setTaxCode?: { account: string; code: string | null };
+  categories?: Record<string, string>;
+}
+export type BatchActionDto = "unchanged" | "categories" | "in_place" | "storno_and_new";
+export interface BatchItemDto {
+  entryId: string;
+  status: "draft" | "posted";
+  number?: number;
+  fiscalYear?: string;
+  action: BatchActionDto;
+  before: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
+  after: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
+  categoriesBefore: Record<string, string>;
+  categoriesAfter: Record<string, string>;
+  reversal?: { id: string; number: number };
+  created?: { id: string; number: number };
+  issues: LedgerIssueDto[];
+}
+export interface BatchResultDto {
+  ok: boolean;
+  batchId?: string;
+  items: BatchItemDto[];
+}
+export interface BatchInfoDto {
+  id: string;
+  createdAt: string;
+  change: unknown;
+  undoes?: string;
+  undoneBy?: string;
+  items: number;
+}
 export interface FiscalYearDto {
   start: string;
   end: string;
@@ -217,6 +252,13 @@ export function ledgerApi(companyId: string) {
     ledger: (account: string, from: string, to: string, cats: Record<string, string> = {}) =>
       api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
     deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
+    previewBatch: (entryIds: string[], change: BatchChangeDto) =>
+      api<BatchResultDto>(c("/batches/preview"), { method: "POST", body: { entryIds, change } }),
+    applyBatch: (entryIds: string[], change: BatchChangeDto) =>
+      api<BatchResultDto>(c("/batches"), { method: "POST", body: { entryIds, change } }),
+    batches: () => api<BatchInfoDto[]>(c("/batches")),
+    undoBatch: (id: string, preview: boolean) =>
+      api<BatchResultDto>(c(`/batches/${id}/undo${preview ? "?preview=1" : ""}`), { method: "POST", body: {} }),
     setCategories: (id: string, values: Record<string, string>) =>
       api<Record<string, string>>(c(`/entries/${id}/categories`), { method: "PUT", body: { values } }),
     setCategoryDefinitions: (categories: unknown[]) =>

@@ -149,7 +149,9 @@
     "views": "Choose view",
     "viewName": "View name",
     "saveView": "Save view",
-    "deleteView": "Delete view"
+    "deleteView": "Delete view",
+    "selectAll": "Select all",
+    "selectRow": "Select"
   },
   "journal": {
     "title": "Journal",
@@ -257,5 +259,49 @@
     "saved": "Saved.",
     "saveEntry": "Save categories",
     "savedFor": "Categories of no. {{no}} saved."
+  },
+  "batch": {
+    "open": "Batch edit ({{count}})",
+    "clear": "Clear selection",
+    "title_one": "Batch edit · {{count}} booking",
+    "title_other": "Batch edit · {{count}} bookings",
+    "help": "Only the switched-on fields change. Posted entries that may no longer be changed (GoBD) are reversed and posted again, corrected. Categories never change the record. The preview shows exactly what happens; everything is applied or nothing.",
+    "date": "Date",
+    "text": "Text",
+    "replace": "Replace account (also counter-account)",
+    "from": "Account",
+    "to": "becomes",
+    "replaceAdd": "+ another account",
+    "tax": "Set tax code",
+    "taxAccount": "on account",
+    "taxCode": "Tax",
+    "categories": "Categories",
+    "removeCategory": "remove {{name}}",
+    "preview": "Preview",
+    "apply_one": "Apply to {{count}} booking",
+    "apply_other": "Apply to {{count}} bookings",
+    "refused": "Not possible: at least one booking can't be changed like this. Nothing is changed.",
+    "action": "Action",
+    "before": "Before",
+    "after": "After",
+    "draft": "Draft",
+    "numbers": "Storno {{storno}}, new {{created}}",
+    "actions": {
+      "unchanged": "unchanged",
+      "categories": "categories only",
+      "in_place": "changed",
+      "storno_and_new": "Storno + new entry"
+    },
+    "applied_one": "Batch applied to {{count}} booking.",
+    "applied_other": "Batch applied to {{count}} bookings.",
+    "history": "Batch changes",
+    "items_one": "{{count}} booking",
+    "items_other": "{{count}} bookings",
+    "undoOf": "Undo (counter batch)",
+    "undone": "undone",
+    "undo": "Undo …",
+    "undoConfirm": "Undo",
+    "undoneMsg_one": "Batch undone ({{count}} booking).",
+    "undoneMsg_other": "Batch undone ({{count}} bookings)."
   }
 }

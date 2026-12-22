@@ -185,6 +185,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | period lock | postings, Storno and changes on or before the lock date are refused |
 | tenant isolation | another tenant can't read, verify or post in the company; a user limited to one company can't use another |
 | booking categories (C14) | definitions are checked with the whole config (a bad one changes nothing); category values on a posted strict-mode entry change without touching the entry, its hash or the chain, and the audit log records old → new; a value outside the list or a category not active on the date is refused; drafts keep their categories when posted, discarding a draft removes them; another tenant can neither read nor set them |
+| batch editing (C15) | strict: the preview changes nothing and shows the numbers that applying then uses; applying gives Storno + corrected entry per booking, categories carried over, chain intact; undo corrects again by the same rules and restores lines, text and categories; a second undo is refused; a category-only batch never touches the record; one booking that can't be changed (reversed) or an unknown account stops the whole batch and nothing changes; relaxed: changed in place with the same number, undo restores it; drafts change in place; another tenant can't use batches |
 | concurrency | 50 entries posted at the same moment get the numbers 1–50 without gaps, and the chain verifies (on Postgres: row lock; on SQLite: queued transactions) |
 | tampering | an amount changed directly in the database with the triggers switched off is found by the chain check at the right entry |
 
@@ -215,6 +216,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
 | tenant isolation | another tenant gets 404 on every company route and cannot post |
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
+| batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
@@ -262,6 +264,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 |---|---|
 | missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
 | full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
+
+**[batchForm.test.ts](../packages/ui/test/batchForm.test.ts)** — the batch panel's form (C15)
+
+| Test | What it protects |
+|---|---|
+| untouched form | changes nothing |
+| sent change | only switched-on fields and complete account pairs; removing a category sends an empty value |
 
 **[categoryForm.test.ts](../packages/ui/test/categoryForm.test.ts)** — the category editor in the settings (C14)
 
@@ -364,6 +373,18 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | property | every simple booking balances after tax expansion and the money account always gets the gross amount |
 | money accounts | configured banks first, then bank and cash by role; no inactive accounts, no duplicates |
 
+**[batch.test.ts](../tests/ledger/batch.test.ts)** — batch editing in the core (C15)
+
+| Test | What it protects |
+|---|---|
+| round trip (property) | a posted entry turned back into a draft posts to exactly the same lines again: every tax code, gross and net, any amount (400 random entries) |
+| rounding edge cases | amounts where gross and net round differently (e.g. 0,03 € at 19 %) keep their exact split |
+| changes | date, text, account replacement and tax code; a category-only change is not a record change |
+| category changes | only values that differ are changed |
+| decision | from GobdPolicy: strict or a chained entry → Storno + new entry; relaxed → in place; a locked period → Storno + new; drafts in place; categories only; unchanged |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/batch.test.ts`
+
 **[categories.test.ts](../tests/ledger/categories.test.ts)** — booking categories in the core (C14)
 
 | Test | What it protects |
@@ -419,6 +440,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | setup → SuSa → Kontoblatt | two bookings (one with VSt19) show in the SuSa with S/H balances; Σ Soll = Σ Haben and the balances add up to 0; for February the January booking is in the EB-Wert; a click opens the account's Kontoblatt for the same period (readable URL); running balance per line; another account via the picker |
 | empty period, quarter | an empty company shows "no entries"; in Q2 a March booking appears only as opening balance; "only accounts with a balance" keeps it |
+
+**[batch.spec.ts](../tests/e2e/batch.spec.ts)** — batch editing in the journal (C15)
+
+| Test | What it protects |
+|---|---|
+| replace account + undo | two selected posted bookings get the Barkasse instead of the Girokonto; the preview shows "Storno + Neubuchung" with the numbers and changes nothing; applying adds Storno and corrected entry for each, the unselected booking stays; undo from the history restores the Girokonto by the same rules |
+| refused batch | a selection with a reversed booking is shown as not possible, can't be applied, and nothing changes |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 
