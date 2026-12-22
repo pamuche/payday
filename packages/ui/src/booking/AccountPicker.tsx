@@ -18,6 +18,7 @@ export function AccountPicker({
   onChange,
   testId,
   invalid,
+  hideLabel,
 }: {
   label: string;
   accounts: readonly Account[];
@@ -25,6 +26,8 @@ export function AccountPicker({
   onChange: (number: string | undefined) => void;
   testId?: string;
   invalid?: boolean;
+  /** In a grid: the label is for screen readers only. */
+  hideLabel?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -46,7 +49,7 @@ export function AccountPicker({
 
   return (
     <div className="relative flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm text-muted">{label}</label>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm text-muted"}>{label}</label>
       <input
         id={id}
         data-testid={testId}

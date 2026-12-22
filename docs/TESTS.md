@@ -261,6 +261,15 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
 | full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
 
+**[expert.test.ts](../packages/ui/test/expert.test.ts)** — expert grid logic (C2)
+
+| Test | What it protects |
+|---|---|
+| split booking | two expense rows against one bank row balance; the lines sent to core are exact cents |
+| row problems | missing account, missing amount and amounts on both sides are reported per row; empty rows are ignored |
+| difference and Ausgleichen | difference = Soll − Haben; Ausgleichen puts it into an empty row on the other side |
+| VAT | without VAT no row gets a tax code; with VAT an automatic account keeps its own code |
+
 **[booking-format.test.ts](../packages/ui/test/booking-format.test.ts)** — booking dialog helpers
 
 | Test | What it protects |
@@ -353,6 +362,14 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | colour palette | a palette chosen in the settings is applied and remembered after reload |
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
+
+**[expert.spec.ts](../tests/e2e/expert.spec.ts)** — booking dialog, expert mode (C2)
+
+| Test | What it protects |
+|---|---|
+| split booking | Wareneinkauf (automatic VSt19) + Zinsen against the Girokonto: sums, "ausgeglichen", preview with the Vorsteuer line, posted as no. 2026/1 |
+| both sides | an amount in Soll and Haben of the same row is reported and blocks posting |
+| mode and no VAT | the chosen mode is remembered after a reload; a company without VAT has no tax column (C17) |
 
 **[booking.spec.ts](../tests/e2e/booking.spec.ts)** — simple booking dialog
 

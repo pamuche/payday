@@ -3,26 +3,60 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { simpleLines, vatAt } from "@payday/core";
-import { ApiError, ledgerApi, type Account, type DraftDto, type LedgerIssueDto, type PostedDto, type PreviewDto, type TaxCode } from "../api/client";
+import { ApiError, ledgerApi, type DraftDto, type LedgerIssueDto, type PostedDto, type TaxCode } from "../api/client";
 import { useCompany } from "../company";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { AccountPicker } from "../booking/AccountPicker";
-import { KINDS_FOR, formatCents, formatRate, newEntryId, parseAmount, rateOn, toLineDto } from "../booking/format";
+import { KINDS_FOR, formatRate, newEntryId, parseAmount, rateOn, toLineDto } from "../booking/format";
+import { Preview } from "../booking/Preview";
+import { ExpertBooking } from "../booking/ExpertBooking";
 
 // Booking dialog, simple mode (C1): money in or out, one counter-account, gross amount.
 // The core builds the lines (simpleLines) and the server's preview shows the tax split.
 
 const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text";
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
+
+type Mode = "simple" | "expert";
+const MODE_KEY = "payday.bookMode";
 
 export function BookPage() {
   const { t } = useTranslation();
   const { current } = useCompany();
+  const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === "expert" ? "expert" : "simple"));
+  const setMode = (m: Mode) => {
+    localStorage.setItem(MODE_KEY, m);
+    setModeState(m);
+  };
   return (
     <>
-      <PageHeader title={t("book.title")} subtitle={current?.name} />
-      {current ? <SimpleBooking key={current.id} companyId={current.id} /> : (
+      <PageHeader
+        title={t("book.title")}
+        subtitle={current?.name}
+        actions={
+          <div role="tablist" aria-label={t("book.mode")} className="flex rounded-sm border border-border-strong p-0.5">
+            {(["simple", "expert"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                data-testid={`mode-${m}`}
+                onClick={() => setMode(m)}
+                className={`min-h-8 rounded-sm px-3 text-sm ${mode === m ? "bg-accent font-semibold text-on-accent" : "hover:bg-subtle"}`}
+              >
+                {t(`book.mode_${m}`)}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      {!current ? (
         <Notice>{t("company.noneYet")} <Link to="/setup">{t("company.new")}</Link></Notice>
+      ) : mode === "simple" ? (
+        <SimpleBooking key={current.id} companyId={current.id} />
+      ) : (
+        <ExpertBooking key={current.id} companyId={current.id} />
       )}
     </>
   );
@@ -223,44 +257,3 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   );
 }
 
-function Preview({ data, pending, byNo, lang, empty }: { data: PreviewDto | undefined; pending: boolean; byNo: Map<string, Account>; lang: "de" | "en"; empty: boolean }) {
-  const { t } = useTranslation();
-  if (empty) return <p className="text-sm text-muted">{t("book.previewEmpty")}</p>;
-  if (!data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
-  if (!data.ok)
-    return (
-      <ul data-testid="book-issues" className="list-disc pl-5 text-sm text-danger">
-        {data.issues.map((i, n) => <li key={n}>{i.message}</li>)}
-      </ul>
-    );
-  const sum = (side: string) => data.value.lines.filter((l) => l.side === side).reduce((a, l) => a + BigInt(l.amount), 0n);
-  return (
-    <table data-testid="book-preview" className={`w-full text-sm ${pending ? "opacity-60" : ""}`}>
-      <thead>
-        <tr className="text-left text-muted">
-          <th className="py-1 font-medium">{t("book.account")}</th>
-          <th className="num py-1 font-medium">{t("book.debit")}</th>
-          <th className="num py-1 font-medium">{t("book.credit")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {data.value.lines.map((l, i) => (
-          <tr key={i} className="border-t border-border">
-            <td className="py-1">
-              <span className="num mr-2 inline-block w-12 text-left text-muted">{l.account}</span>
-              {byNo.get(l.account)?.name}
-              {l.kind === "tax" && <span className="ml-1 text-xs text-muted">({l.taxCode})</span>}
-            </td>
-            <td className="num py-1">{l.side === "debit" ? formatCents(l.amount, lang) : ""}</td>
-            <td className="num py-1">{l.side === "credit" ? formatCents(l.amount, lang) : ""}</td>
-          </tr>
-        ))}
-        <tr className="border-t border-border-strong font-semibold">
-          <td className="py-1">{t("book.sum")}</td>
-          <td className="num py-1">{formatCents(sum("debit"), lang)}</td>
-          <td className="num py-1">{formatCents(sum("credit"), lang)}</td>
-        </tr>
-      </tbody>
-    </table>
-  );
-}
