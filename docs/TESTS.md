@@ -93,7 +93,7 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 
 | Test | Protects |
 |---|---|
-| same keys | the schema and the parser know exactly the same settings, at every level (fiscal year, VAT, VAT features, modules, banks, sync) |
+| same keys | the schema and the parser know exactly the same settings, at every level (fiscal year, VAT, VAT features, modules, banks, sync, categories) |
 | unknown keys | a misspelled or unknown setting is refused at every level, e.g. `vat.filing_periode` or a `pin` in a bank entry |
 | enum values | every choice the settings screen offers is accepted by the file import, anything else is refused; each choice list needs a test case |
 | defaults | the defaults shown in the screen are the parser's defaults |
@@ -184,6 +184,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | closed years | posting and relaxed changes refused (service and database); a closed year can't be reopened |
 | period lock | postings, Storno and changes on or before the lock date are refused |
 | tenant isolation | another tenant can't read, verify or post in the company; a user limited to one company can't use another |
+| booking categories (C14) | definitions are checked with the whole config (a bad one changes nothing); category values on a posted strict-mode entry change without touching the entry, its hash or the chain, and the audit log records old → new; a value outside the list or a category not active on the date is refused; drafts keep their categories when posted, discarding a draft removes them; another tenant can neither read nor set them |
 | concurrency | 50 entries posted at the same moment get the numbers 1–50 without gaps, and the chain verifies (on Postgres: row lock; on SQLite: queued transactions) |
 | tampering | an amount changed directly in the database with the triggers switched off is found by the chain check at the right entry |
 
@@ -213,6 +214,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | drafts | save, update, list and discard; amounts round-trip as cents |
 | posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
 | tenant isolation | another tenant gets 404 on every company route and cannot post |
+| booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
@@ -260,6 +262,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 |---|---|
 | missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
 | full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
+
+**[categoryForm.test.ts](../packages/ui/test/categoryForm.test.ts)** — the category editor in the settings (C14)
+
+| Test | What it protects |
+|---|---|
+| ids from names | umlauts become ae/oe/ue/ss, other characters -, duplicates get -2 |
+| conversion | existing ids are kept (stored values stay linked); one value per line; empty fields are left out |
 
 **[columns.test.ts](../packages/ui/test/columns.test.ts)** — adjustable list columns (C16)
 
@@ -355,6 +364,18 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | property | every simple booking balances after tax expansion and the money account always gets the gross amount |
 | money accounts | configured banks first, then bank and cash by role; no inactive accounts, no duplicates |
 
+**[categories.test.ts](../tests/ledger/categories.test.ts)** — booking categories in the core (C14)
+
+| Test | What it protects |
+|---|---|
+| definitions | lists of allowed values, free text and active dates are read from the config |
+| limits | at most 5 categories; simple, unique ids; values unique and not empty; `active_to` not before `active_from`; unknown keys refused |
+| values on a booking | only allowed values; only categories active on the booking date; unknown categories refused |
+| empty value | removes a category and is always allowed, also for an inactive one |
+| active categories | the categories offered on a date |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/categories.test.ts`
+
 **[reports.test.ts](../tests/ledger/reports.test.ts)** — SuSa, Kontoblatt and journal search (M2)
 
 | Test | Protects |
@@ -398,6 +419,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | setup → SuSa → Kontoblatt | two bookings (one with VSt19) show in the SuSa with S/H balances; Σ Soll = Σ Haben and the balances add up to 0; for February the January booking is in the EB-Wert; a click opens the account's Kontoblatt for the same period (readable URL); running balance per line; another account via the picker |
 | empty period, quarter | an empty company shows "no entries"; in Q2 a March booking appears only as opening balance; "only accounts with a balance" keeps it |
+
+**[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
+
+| Test | What it protects |
+|---|---|
+| whole flow | categories defined in the settings (list and free text) appear in the booking dialog; the journal has a column per category and filters by value; a posted booking's category is changed in its details without Storno and without changing number or status; the SuSa filters by category |
+| limits | a sixth category can't be added; a removed category's column disappears from the journal |
 
 **[journal.spec.ts](../tests/e2e/journal.spec.ts)** — journal screen
 

@@ -8,6 +8,7 @@ import { AccountPicker } from "./AccountPicker";
 import { balanceRows, emptyRow, evaluateGrid, type GridRow, type RowProblem } from "./expert";
 import { formatRate, newEntryId, rateOn, toLineDto } from "./format";
 import { Preview } from "./Preview";
+import { CategoryFields, filledCategories } from "./CategoryFields";
 
 // Booking dialog, expert mode (C2): a free Soll/Haben grid with split bookings.
 // The grid shows the balance of the entered amounts at once; the core's preview shows the
@@ -30,6 +31,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
   const [date, setDate] = useState(today);
   const [text, setText] = useState("");
   const [rows, setRows] = useState<GridRow[]>(startRows);
+  const [cats, setCats] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
@@ -48,9 +50,10 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
     setId(newEntryId());
     setRows(startRows());
     setText("");
+    setCats({});
   };
   const post = useMutation({
-    mutationFn: () => api.post(draft!),
+    mutationFn: () => api.post(withCats(draft!, cats)),
     onSuccess: async (entry) => {
       setDone({ kind: "posted", entry });
       reset();
@@ -58,7 +61,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
     },
   });
   const save = useMutation({
-    mutationFn: () => api.saveDraft(draft!),
+    mutationFn: () => api.saveDraft(withCats(draft!, cats)),
     onSuccess: async () => {
       setDone({ kind: "draft" });
       reset();
@@ -91,6 +94,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
               <input data-testid="expert-text" value={text} onChange={(e) => setText(e.target.value)} className={INPUT} />
             </label>
           </div>
+          <CategoryFields categories={config.data?.categories ?? []} date={date} values={cats} onChange={setCats} testId="expert-cat" />
 
           <div className="overflow-x-auto">
             <table data-testid="expert-grid" className="w-full min-w-[720px] border-collapse text-sm">
@@ -235,4 +239,9 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
       {failure && <Notice tone="error">{failureIssues?.map((i) => i.message).join(" · ") ?? failure.message}</Notice>}
     </div>
   );
+}
+
+function withCats(d: DraftDto, cats: Record<string, string>): DraftDto {
+  const c = filledCategories(cats);
+  return c ? { ...d, categories: c } : d;
 }

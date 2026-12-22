@@ -60,7 +60,7 @@ export function SchemaFields({ fields, values, onChange, issues, options, prefix
             </fieldset>
           );
         }
-        if (f.type.kind === "list" || f.type.kind === "map") return null;
+        if (f.type.kind === "list" || f.type.kind === "map" || f.type.kind === "text_list") return null;
         if (f.type.kind === "bool")
           return (
             <div key={path} className="flex flex-col gap-1">

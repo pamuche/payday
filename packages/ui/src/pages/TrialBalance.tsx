@@ -1,3 +1,4 @@
+import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -44,10 +45,13 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const range: Range | undefined = search.from && search.to ? { from: search.from, to: search.to } : fallback;
   const setRange = (r: Range) => void navigate({ to: "/trial-balance", search: r, replace: true });
   const [onlyBalance, setOnlyBalance] = useState(false);
+  const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
+  const categories = config.data?.categories ?? [];
+  const [catFilter, setCatFilter] = useState<Record<string, string>>({});
 
   const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
-  const susa = useQuery({ queryKey: ["susa", companyId, range], queryFn: () => api.susa(range!.from, range!.to), enabled: !!range });
+  const susa = useQuery({ queryKey: ["susa", companyId, range, catFilter], queryFn: () => api.susa(range!.from, range!.to, catFilter), enabled: !!range });
   const rows = (susa.data?.rows ?? []).filter((r) => !onlyBalance || BigInt(r.closing) !== 0n);
   const num = "num py-1.5 pr-3 text-right";
 
@@ -56,6 +60,11 @@ function TrialBalance({ companyId }: { companyId: string }) {
       title={t("susa.title")}
       actions={<PeriodPicker companyId={companyId} value={range} onChange={setRange} />}
     >
+      {categories.length > 0 && (
+        <div className="mb-3 rounded-sm border border-border p-3">
+          <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+        </div>
+      )}
       <label className="mb-3 flex items-center gap-2 text-sm">
         <input type="checkbox" data-testid="only-balance" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)} />
         {t("susa.onlyBalance")}

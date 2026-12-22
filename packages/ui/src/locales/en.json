@@ -237,5 +237,25 @@
       "credit": "Credit",
       "balance": "Balance"
     }
+  },
+  "categories": {
+    "title": "Categories",
+    "none": "– none –",
+    "settingsTitle": "Booking categories · {{company}}",
+    "help": "Up to 5 categories per company, e.g. project, area or funding. Each booking can carry one value per category. Categories are not part of the posted record and stay editable after posting; every change is logged.",
+    "noneDefined": "No categories yet.",
+    "new": "New category",
+    "name": "Name",
+    "id": "Id: {{id}}",
+    "values": "Allowed values",
+    "valuesHelp": "One value per line. Leave empty for free text.",
+    "activeFrom": "Active from",
+    "activeTo": "Active until",
+    "remove": "Remove",
+    "add": "+ Category (at most {{max}})",
+    "save": "Save categories",
+    "saved": "Saved.",
+    "saveEntry": "Save categories",
+    "savedFor": "Categories of no. {{no}} saved."
   }
 }

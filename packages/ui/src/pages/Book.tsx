@@ -9,6 +9,7 @@ import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { AccountPicker } from "../booking/AccountPicker";
 import { KINDS_FOR, formatRate, newEntryId, parseAmount, rateOn, toLineDto } from "../booking/format";
 import { Preview } from "../booking/Preview";
+import { CategoryFields, filledCategories } from "../booking/CategoryFields";
 import { ExpertBooking } from "../booking/ExpertBooking";
 
 // Booking dialog, simple mode (C1): money in or out, one counter-account, gross amount.
@@ -80,6 +81,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   const [counter, setCounter] = useState<string>();
   const [tax, setTax] = useState("auto"); // "auto" | "none" | code id
   const [text, setText] = useState("");
+  const [cats, setCats] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
   useEffect(() => {
@@ -117,12 +119,13 @@ function SimpleBooking({ companyId }: { companyId: string }) {
 
   function reset() {
     setId(newEntryId());
+    setCats({});
     setAmountText("");
     setCounter(undefined);
     setText("");
   }
   const post = useMutation({
-    mutationFn: () => api.post(draft!),
+    mutationFn: () => api.post(withCats(draft!, cats)),
     onSuccess: async (entry) => {
       setDone({ kind: "posted", entry });
       reset();
@@ -130,7 +133,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
     },
   });
   const save = useMutation({
-    mutationFn: () => api.saveDraft(draft!),
+    mutationFn: () => api.saveDraft(withCats(draft!, cats)),
     onSuccess: async () => {
       setDone({ kind: "draft" });
       reset();
@@ -230,6 +233,8 @@ function SimpleBooking({ companyId }: { companyId: string }) {
             <input data-testid="book-text" value={text} onChange={(e) => setText(e.target.value)} className={INPUT} />
           </label>
 
+          <CategoryFields categories={config.data?.categories ?? []} date={date} values={cats} onChange={setCats} testId="cat" />
+
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" data-testid="book-draft" disabled={!draft || save.isPending} onClick={() => save.mutate()}>
               {t("book.saveDraft")}
@@ -257,3 +262,8 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   );
 }
 
+
+function withCats(d: DraftDto, cats: Record<string, string>): DraftDto {
+  const c = filledCategories(cats);
+  return c ? { ...d, categories: c } : d;
+}

@@ -8,6 +8,7 @@ import {
 } from "../theme/theme";
 import { PageHeader, Panel } from "../components/ui";
 import { CompaniesPanel } from "./Companies";
+import { CategoriesPanel } from "./Categories";
 
 const SWATCHES = [
   "nav",
@@ -25,6 +26,7 @@ export function SettingsPage() {
       <PageHeader title={t("nav.settings")} subtitle={t("settings.subtitle")} />
       <div className="flex max-w-4xl flex-col gap-4">
         <CompaniesPanel />
+        <CategoriesPanel />
         <AppearancePanel />
       </div>
     </>

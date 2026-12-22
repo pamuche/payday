@@ -351,6 +351,86 @@ for (const h of harnesses) {
       });
     });
 
+    describe("booking categories (C14)", () => {
+      const defs = [
+        { id: "projekt", name: "Projekt", values: ["Neubau", "Sanierung"] },
+        { id: "bereich", name: "Bereich" },
+        { id: "foerderung", name: "Förderung", active_from: "2026-06-01" },
+      ];
+      const auditData = async (entryId: string) =>
+        (
+          await db.all<{ data: unknown }>(
+            "SELECT data FROM audit_log WHERE action = 'set_categories' AND entity_id = ? ORDER BY created_at, id",
+            [entryId],
+          )
+        ).map((r) => (typeof r.data === "string" ? JSON.parse(r.data) : r.data));
+
+      beforeAll(async () => {
+        expect(await ledger.setCategoryDefinitions(strict, defs)).toEqual({ ok: true });
+      });
+
+      it("definitions are checked with the whole config; a bad one changes nothing", async () => {
+        const r = await ledger.setCategoryDefinitions(strict, [{ id: "a", name: "A" }, { id: "a", name: "B" }]);
+        expect(r.ok).toBe(false);
+        expect((await ledger.config(strict)).categories.map((c) => c.id)).toEqual(["projekt", "bereich", "foerderung"]);
+      });
+
+      it("values on a posted strict entry change without touching the entry or the hash chain", async () => {
+        const e = await ledger.post(strict, entry("2026-05-10"));
+        const before = await ledger.getEntry(strict, e.id);
+        expect(await ledger.setCategories(strict, e.id, { projekt: "Neubau", bereich: "Vertrieb" })).toEqual({
+          bereich: "Vertrieb",
+          projekt: "Neubau",
+        });
+        expect(await ledger.setCategories(strict, e.id, { projekt: "Sanierung", bereich: "" })).toEqual({ projekt: "Sanierung" });
+        expect(await ledger.getEntry(strict, e.id)).toEqual(before);
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+        expect((await ledger.categories(strict, [e.id])).get(e.id)).toEqual({ projekt: "Sanierung" });
+        expect(await auditData(e.id)).toEqual([
+          {
+            changes: [
+              { category: "projekt", old: null, new: "Neubau" },
+              { category: "bereich", old: null, new: "Vertrieb" },
+            ],
+          },
+          {
+            changes: [
+              { category: "projekt", old: "Neubau", new: "Sanierung" },
+              { category: "bereich", old: "Vertrieb", new: null },
+            ],
+          },
+        ]);
+      });
+
+      it("a value outside the list or a category not active on the booking date is refused", async () => {
+        const e = await ledger.post(strict, entry("2026-05-11"));
+        await expect(ledger.setCategories(strict, e.id, { projekt: "Garten" })).rejects.toThrow(LedgerError);
+        await expect(ledger.setCategories(strict, e.id, { foerderung: "KfW" })).rejects.toThrow(/invalid category/);
+        expect((await ledger.categories(strict, [e.id])).get(e.id)).toBeUndefined();
+      });
+
+      it("drafts carry categories; discarding a draft removes them", async () => {
+        const d = entry("2026-06-02");
+        await ledger.saveDraft(strict, d);
+        await ledger.setCategories(strict, d.id, { foerderung: "KfW" });
+        await ledger.post(strict, d);
+        expect((await ledger.categories(strict, [d.id])).get(d.id)).toEqual({ foerderung: "KfW" });
+        const d2 = entry("2026-06-03");
+        await ledger.saveDraft(strict, d2);
+        await ledger.setCategories(strict, d2.id, { bereich: "X" });
+        await ledger.deleteDraft(strict, d2.id);
+        expect((await ledger.categories(strict)).has(d2.id)).toBe(false);
+      });
+
+      it("another tenant can neither read nor set categories", async () => {
+        const e = await ledger.post(strict, entry("2026-05-12"));
+        const other = new LedgerService(db, otherTenant, catalog);
+        await expect(other.categories(strict)).rejects.toThrow(/not accessible/);
+        await expect(other.setCategories(strict, e.id, { bereich: "X" })).rejects.toThrow(/not accessible/);
+        await expect(other.setCategoryDefinitions(strict, [])).rejects.toThrow(/not accessible/);
+      });
+    });
+
     describe("tenant isolation", () => {
       it("another tenant can't read or post in this company", async () => {
         const other = new LedgerService(db, otherTenant, catalog);

@@ -174,6 +174,57 @@ for (const h of harnesses) {
       expect((await A("GET", "/entries?text=x")).json().filter((e: { text: string }) => e.text === "x")).toEqual([]);
     });
 
+    it("booking categories (C14): definitions, values with a posting, change later, filters", async () => {
+      const r0 = await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Kategorien GmbH" } });
+      const co = r0.json().id as string;
+      const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) =>
+        api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const defs = [
+        { id: "projekt", name: "Projekt", values: ["Neubau", "Sanierung"] },
+        { id: "bereich", name: "Bereich" },
+      ];
+      const d = await C("PUT", "/category-definitions", { categories: defs });
+      expect(d.statusCode, d.body).toBe(200);
+      expect(d.json().map((c: { id: string }) => c.id)).toEqual(["projekt", "bereich"]);
+      expect((await C("GET", "/config")).json().categories).toHaveLength(2);
+      const bad = await C("PUT", "/category-definitions", { categories: [{ id: "x", name: "" }] });
+      expect(bad.statusCode).toBe(422);
+      expect(bad.json().configIssues[0].path).toBe("categories[0].name");
+
+      const booking = (date: string, cents: string) => ({
+        id: newId(systemEnv),
+        date,
+        text: "Zinsen",
+        lines: [line(interest, "debit", cents), line(bank, "credit", cents)],
+      });
+      const p1 = await C("POST", "/entries", { ...booking("2026-03-01", "1000"), categories: { projekt: "Neubau", bereich: "Bau" } });
+      expect(p1.statusCode, p1.body).toBe(201);
+      expect(p1.json().categories).toEqual({ projekt: "Neubau", bereich: "Bau" });
+      const p2 = await C("POST", "/entries", booking("2026-03-02", "500"));
+      // a wrong value is refused before anything is posted
+      const refused = await C("POST", "/entries", { ...booking("2026-03-03", "700"), categories: { projekt: "Garten" } });
+      expect(refused.statusCode).toBe(422);
+      expect((await C("GET", "/entries")).json()).toHaveLength(2);
+
+      // change later, also on posted entries
+      const set = await C("PUT", `/entries/${p2.json().id}/categories`, { values: { projekt: "Sanierung" } });
+      expect(set.json()).toEqual({ projekt: "Sanierung" });
+      const list = (await C("GET", "/entries")).json();
+      expect(list.map((e: { categories?: unknown }) => e.categories)).toEqual([{ bereich: "Bau", projekt: "Neubau" }, { projekt: "Sanierung" }]);
+
+      // filters: journal, SuSa and Kontoblatt
+      expect((await C("GET", "/entries?cat.projekt=Neubau")).json()).toHaveLength(1);
+      const susa = (await C("GET", "/susa?from=2026-01-01&to=2026-12-31&cat.projekt=Sanierung")).json();
+      expect(susa.rows.find((r: { account: string }) => r.account === interest).debit).toBe("500");
+      const kb = (await C("GET", `/accounts/${interest}/ledger?from=2026-01-01&to=2026-12-31&cat.bereich=Bau`)).json();
+      expect(kb.lines).toHaveLength(1);
+
+      // another tenant can't read or set them
+      expect((await api(tenantB, "PUT", `/api/companies/${co}/entries/${p2.json().id}/categories`, { values: { projekt: "Neubau" } })).statusCode).toBe(404);
+      expect((await api(tenantB, "PUT", `/api/companies/${co}/category-definitions`, { categories: [] })).statusCode).toBe(404);
+      expect((await C("PUT", `/entries/${p2.json().id}/categories`, { values: { projekt: 5 } })).statusCode).toBe(400);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

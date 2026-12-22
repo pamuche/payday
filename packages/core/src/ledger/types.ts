@@ -112,6 +112,7 @@ export interface PostedEntry extends PreparedEntry {
 
 export interface LedgerIssue {
   code:
+    | "category"
     | "empty"
     | "amount"
     | "unknown_account"

@@ -237,5 +237,25 @@
       "credit": "Haben",
       "balance": "Saldo"
     }
+  },
+  "categories": {
+    "title": "Kategorien",
+    "none": "– keine –",
+    "settingsTitle": "Buchungskategorien · {{company}}",
+    "help": "Bis zu 5 eigene Kategorien je Firma, z. B. Projekt, Bereich oder Förderung. Jede Buchung kann je Kategorie einen Wert tragen. Kategorien gehören nicht zum festgeschriebenen Buchungssatz und bleiben auch nach dem Buchen änderbar; jede Änderung wird protokolliert.",
+    "noneDefined": "Noch keine Kategorien angelegt.",
+    "new": "Neue Kategorie",
+    "name": "Name",
+    "id": "Kennung: {{id}}",
+    "values": "Erlaubte Werte",
+    "valuesHelp": "Ein Wert pro Zeile. Leer lassen für freien Text.",
+    "activeFrom": "Aktiv ab",
+    "activeTo": "Aktiv bis",
+    "remove": "Entfernen",
+    "add": "+ Kategorie (höchstens {{max}})",
+    "save": "Kategorien speichern",
+    "saved": "Gespeichert.",
+    "saveEntry": "Kategorien speichern",
+    "savedFor": "Kategorien von Nr. {{no}} gespeichert."
   }
 }

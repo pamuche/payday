@@ -35,6 +35,11 @@ export const JOURNAL_COLUMNS: ColumnDef[] = [
   { id: "id", defaultVisible: false, width: 280 },
 ];
 
+/** The journal's columns plus one per booking category (C14), shown by default. */
+export function journalColumns(categories: readonly { id: string }[]): ColumnDef[] {
+  return [...JOURNAL_COLUMNS, ...categories.map((c) => ({ id: `cat.${c.id}`, defaultVisible: true, width: 130 }))];
+}
+
 export function journalRows(entries: PostedDto[]): JournalRow[] {
   const reversedBy = new Map<string, string>();
   for (const e of entries) if (e.reverses) reversedBy.set(e.reverses, e.id);
@@ -90,6 +95,7 @@ export function sortValue(r: JournalRow, id: string): string | number | bigint |
     case "id":
       return e.id;
   }
+  if (id.startsWith("cat.")) return e.categories?.[id.slice(4)];
   return undefined;
 }
 

@@ -6,6 +6,7 @@ import {
   defaultLayout,
   deleteView,
   moveColumn,
+  normalize,
   saveView,
   setVisible,
   setWidth,
@@ -44,7 +45,8 @@ interface Props<R> {
 export function DataTable<R>(p: Props<R>) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
-  const layout = p.store.current;
+  // fitted on every render: columns can appear later (e.g. booking categories once the config is loaded)
+  const layout = normalize(p.store.current, p.columns);
   const set = (l: typeof layout) => p.onStore({ ...p.store, current: l });
   const byId = new Map(p.columns.map((c) => [c.id, c]));
   const vis = visibleColumns(layout).map((id) => byId.get(id)!);

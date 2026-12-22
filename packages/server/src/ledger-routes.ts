@@ -4,6 +4,7 @@ import {
   Money,
   UUID_V7_PATTERN,
   accountLedger,
+  checkCategoryValues,
   fiscalYearOf,
   isIsoDate,
   matchEntry,
@@ -143,11 +144,30 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return r;
   });
 
-  app.get("/api/companies/:companyId/drafts", async (req) => ledger(req).listDrafts(company(req)));
+  app.get("/api/companies/:companyId/drafts", async (req) => {
+    const svc = ledger(req);
+    const drafts = await svc.listDrafts(company(req));
+    const cats = await svc.categories(company(req), drafts.map((d) => d.id));
+    return drafts.map((d) => withCategories(d, cats));
+  });
+
+  /** Categories sent with a draft or posting are checked before anything is saved. */
+  async function checkedCategories(req: FastifyRequest, date: IsoDate): Promise<Record<string, string> | undefined> {
+    const raw = (req.body as { categories?: unknown } | undefined)?.categories;
+    if (raw === undefined) return undefined;
+    const values = categoryValues(raw);
+    const cfg = await ledger(req).config(company(req));
+    const issues = checkCategoryValues(cfg.categories, date, values);
+    if (issues.length)
+      throw new LedgerError("invalid category values", issues.map((i) => ({ code: "category", message: i.message })));
+    return values;
+  }
 
   app.put("/api/companies/:companyId/drafts/:id", async (req) => {
     const d = draftFromBody(req.body, (req.params as { id: string }).id);
+    const cats = await checkedCategories(req, d.date);
     await ledger(req).saveDraft(company(req), d);
+    if (cats) await ledger(req).setCategories(company(req), d.id, cats);
     return { id: d.id };
   });
 
@@ -158,8 +178,28 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   /** Post a draft (new or saved before): the core checks it, the service numbers and chains it. */
   app.post("/api/companies/:companyId/entries", async (req, reply) => {
-    const e = await ledger(req).post(company(req), draftFromBody(req.body));
-    return reply.code(201).send(e);
+    const d = draftFromBody(req.body);
+    const cats = await checkedCategories(req, d.date);
+    const e = await ledger(req).post(company(req), d);
+    const categories = cats ? await ledger(req).setCategories(company(req), e.id, cats) : undefined;
+    return reply.code(201).send(categories && Object.keys(categories).length ? { ...e, categories } : e);
+  });
+
+  // ------------------------------------------------------------ booking categories (C14)
+
+  /** Replace the category definitions of the company (only `categories` in the config changes). */
+  app.put("/api/companies/:companyId/category-definitions", async (req, reply) => {
+    const raw = (req.body as { categories?: unknown } | undefined)?.categories;
+    if (!Array.isArray(raw)) throw new BadRequest("categories must be a list");
+    const r = await ledger(req).setCategoryDefinitions(company(req), raw);
+    if (!r.ok) return reply.code(422).send({ error: "invalid categories", configIssues: r.issues });
+    return (await ledger(req).config(company(req))).categories;
+  });
+
+  /** Set category values of one booking (draft or posted). An empty value removes it. */
+  app.put("/api/companies/:companyId/entries/:id/categories", async (req) => {
+    const values = categoryValues((req.body as { values?: unknown } | undefined)?.values);
+    return ledger(req).setCategories(company(req), (req.params as { id: string }).id, values);
   });
 
   app.post("/api/companies/:companyId/entries/:id/reverse", async (req, reply) => {
@@ -190,8 +230,13 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     if (p.account) q.account = p.account;
     if (p.min) q.minCents = centsParam(p.min, "min");
     if (p.max) q.maxCents = centsParam(p.max, "max");
-    const entries = await ledger(req).listEntries(company(req), fy);
-    return entries.filter((e) => matchEntry(e, q));
+    const svc = ledger(req);
+    const entries = await svc.listEntries(company(req), fy);
+    const cats = await svc.categories(company(req));
+    const want = categoryFilter(p);
+    return entries
+      .filter((e) => matchEntry(e, q) && matchCategories(cats.get(e.id), want))
+      .map((e) => withCategories(e, cats));
   });
 
   /** Summen- und Saldenliste for [from, to] within one fiscal year. */
@@ -214,9 +259,40 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const svc = ledger(req);
     const fy = fiscalYearOf((await svc.config(id)).fiscalYear, from);
     if (to > fy.end) throw new BadRequest(`the period must end within the fiscal year ${fy.label} (${fy.end})`);
-    const entries = (await svc.listEntries(id, fy.start)).filter((e) => e.status === "posted");
+    const want = categoryFilter(req.query as Record<string, string | undefined>);
+    const cats = want.length ? await svc.categories(id) : undefined;
+    const entries = (await svc.listEntries(id, fy.start)).filter(
+      (e) => e.status === "posted" && (!cats || matchCategories(cats.get(e.id), want)),
+    );
     return { entries, period: { from, to } };
   }
+}
+
+/** `cat.<id>=<value>` query parameters: bookings must have every given value. */
+function categoryFilter(q: Record<string, string | undefined>): [string, string][] {
+  return Object.entries(q)
+    .filter((kv): kv is [string, string] => kv[0].startsWith("cat.") && typeof kv[1] === "string" && kv[1] !== "")
+    .map(([k, v]) => [k.slice(4), v]);
+}
+
+function matchCategories(values: Record<string, string> | undefined, want: [string, string][]): boolean {
+  return want.every(([k, v]) => values?.[k] === v);
+}
+
+function withCategories<T extends { id: string }>(e: T, cats: Map<string, Record<string, string>>): T & { categories?: Record<string, string> } {
+  const c = cats.get(e.id);
+  return c ? { ...e, categories: c } : e;
+}
+
+/** A category → value object of strings. */
+function categoryValues(raw: unknown): Record<string, string> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new BadRequest("categories must be an object of texts");
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v !== "string") throw new BadRequest(`category ${k} must be a text`);
+    out[k] = v;
+  }
+  return out;
 }
 
 function dateParam(req: FastifyRequest, name: string, required: true): IsoDate {

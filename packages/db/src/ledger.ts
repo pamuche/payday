@@ -16,6 +16,8 @@ import {
   type EntryDraft,
   type Hasher,
   type IsoDate,
+  checkCategoryValues,
+  type ConfigIssue,
   type DraftLine,
   type JournalLine,
   type LedgerAccount,
@@ -749,12 +751,141 @@ export class LedgerService {
   /** Discard a draft. Posted entries are never touched here. */
   deleteDraft(companyId: string, id: string): Promise<void> {
     return this.tx(companyId, async (db) => {
+      const own = await db.all("SELECT id FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft'", [id, companyId]);
+      if (own.length === 1) await db.run("DELETE FROM entry_category WHERE entry_id = ? AND company_id = ?", [id, companyId]);
       const rows = await db.all(
         "DELETE FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft' RETURNING id",
         [id, companyId],
       );
       if (rows.length !== 1) throw new LedgerError("draft not found");
       await this.repo.logChange(db, companyId, "journal_entry", id, 2, "delete");
+    });
+  }
+
+  // ---------------------------------------------------------------- booking categories (C14)
+
+  /**
+   * Replaces the category definitions in the company config. Only `categories` changes; the
+   * whole config is checked again. Values already stored stay, also for a removed category
+   * or value (they are hidden, and come back if the definition returns).
+   */
+  setCategoryDefinitions(companyId: string, categories: unknown): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
+    return this.tx(companyId, async (db) => {
+      const [c] = await db.all<{ config: unknown; version: number }>(
+        "SELECT config, version FROM company WHERE id = ? AND tenant_id = ?",
+        [companyId, this.ctx.tenantId],
+      );
+      const raw = { ...(json(c!.config) as Record<string, unknown>), categories };
+      const parsed = parseCompanyConfig(raw, this.catalog);
+      if (!parsed.ok) return { ok: false as const, issues: parsed.issues };
+      const rows = await db.all<{ version: number }>(
+        "UPDATE company SET config = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? AND tenant_id = ? RETURNING version",
+        [JSON.stringify(raw), this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId],
+      );
+      await this.repo.logChange(db, companyId, "company", companyId, Number(rows[0]!.version), "update");
+      await this.repo.appendAuditIn(db, {
+        companyId,
+        action: "set_category_definitions",
+        entity: "company",
+        entityId: companyId,
+        data: { categories: parsed.value.categories },
+      });
+      return { ok: true as const };
+    });
+  }
+
+  /**
+   * Category values per entry (entry id → category → value). Categories are stored outside
+   * the journal entry and its hash: reading or changing them never touches the posted record.
+   */
+  categories(companyId: string, entryIds?: readonly string[]): Promise<Map<string, Record<string, string>>> {
+    return this.tx(companyId, async (db) => {
+      const rows = await db.all<{ entry_id: string; category: string; value: string }>(
+        "SELECT entry_id, category, value FROM entry_category WHERE company_id = ? ORDER BY entry_id, category",
+        [companyId],
+      );
+      const wanted = entryIds ? new Set(entryIds) : undefined;
+      const out = new Map<string, Record<string, string>>();
+      for (const r of rows) {
+        const id = String(r.entry_id);
+        if (wanted && !wanted.has(id)) continue;
+        const m = out.get(id) ?? {};
+        m[String(r.category)] = String(r.value);
+        out.set(id, m);
+      }
+      return out;
+    });
+  }
+
+  /**
+   * Sets category values of one booking (draft or posted, in every GoBD mode): a value per
+   * category, an empty value removes it, categories not named stay as they are. Values are
+   * checked against the company config on the booking's date. Each change goes to the
+   * change log and, with old → new, to the audit log. Returns all values after the change.
+   */
+  setCategories(companyId: string, entryId: string, values: Readonly<Record<string, string>>): Promise<Record<string, string>> {
+    return this.tx(companyId, async (db) => {
+      const [e] = await db.all<{ entry_date: string }>(
+        "SELECT entry_date FROM journal_entry WHERE id = ? AND company_id = ? AND status <> 'deleted'",
+        [entryId, companyId],
+      );
+      if (!e) throw new LedgerError("entry not found");
+      const config = (await this.loadContext(db, companyId)).config;
+      const issues = checkCategoryValues(config.categories, String(e.entry_date) as IsoDate, values);
+      if (issues.length)
+        throw new LedgerError(
+          "invalid category values",
+          issues.map((i) => ({ code: "category", message: i.message })),
+        );
+      const existing = new Map(
+        (
+          await db.all<{ id: string; category: string; value: string; version: number }>(
+            "SELECT id, category, value, version FROM entry_category WHERE entry_id = ? AND company_id = ?",
+            [entryId, companyId],
+          )
+        ).map((r) => [String(r.category), r]),
+      );
+      const changes: { category: string; old: string | null; new: string | null }[] = [];
+      const now = this.now();
+      for (const [category, raw] of Object.entries(values)) {
+        const v = raw.trim();
+        const old = existing.get(category);
+        if (!v) {
+          if (!old) continue;
+          await db.run("DELETE FROM entry_category WHERE id = ?", [old.id]);
+          await this.repo.logChange(db, companyId, "entry_category", String(old.id), Number(old.version) + 1, "delete");
+          changes.push({ category, old: String(old.value), new: null });
+        } else if (!old) {
+          const id = newId(this.env);
+          await db.run(
+            `INSERT INTO entry_category (id, tenant_id, company_id, entry_id, category, value, created_at, updated_at, origin_device)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [id, this.ctx.tenantId, companyId, entryId, category, v, now, now, this.ctx.deviceId],
+          );
+          await this.repo.logChange(db, companyId, "entry_category", id, 1, "insert");
+          changes.push({ category, old: null, new: v });
+        } else if (String(old.value) !== v) {
+          await db.run(
+            "UPDATE entry_category SET value = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ?",
+            [v, now, this.ctx.deviceId, old.id],
+          );
+          await this.repo.logChange(db, companyId, "entry_category", String(old.id), Number(old.version) + 1, "update");
+          changes.push({ category, old: String(old.value), new: v });
+        }
+      }
+      if (changes.length)
+        await this.repo.appendAuditIn(db, {
+          companyId,
+          action: "set_categories",
+          entity: "journal_entry",
+          entityId: entryId,
+          data: { changes },
+        });
+      const after = await db.all<{ category: string; value: string }>(
+        "SELECT category, value FROM entry_category WHERE entry_id = ? AND company_id = ? ORDER BY category",
+        [entryId, companyId],
+      );
+      return Object.fromEntries(after.map((r) => [String(r.category), String(r.value)]));
     });
   }
 

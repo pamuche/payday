@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -45,9 +46,12 @@ function AccountLedger({ companyId }: { companyId: string }) {
 
   const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
+  const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
+  const categories = config.data?.categories ?? [];
+  const [catFilter, setCatFilter] = useState<Record<string, string>>({});
   const ledger = useQuery({
-    queryKey: ["ledger", companyId, account, range],
-    queryFn: () => api.ledger(account!, range!.from, range!.to),
+    queryKey: ["ledger", companyId, account, range, catFilter],
+    queryFn: () => api.ledger(account!, range!.from, range!.to, catFilter),
     enabled: !!account && !!range,
   });
   const [store, setStore] = useLayoutStore("ledger", LEDGER_COLUMNS);
@@ -85,6 +89,11 @@ function AccountLedger({ companyId }: { companyId: string }) {
       <div className="mb-3 max-w-md">
         <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
       </div>
+      {categories.length > 0 && (
+        <div className="mb-3 rounded-sm border border-border p-3">
+          <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+        </div>
+      )}
       {!account && <Notice>{t("ledger.choose")}</Notice>}
       {ledger.isError && <Notice tone="error">{errorText(ledger.error)}</Notice>}
       {account && d && (

@@ -112,6 +112,8 @@ export interface DraftDto {
   date: string;
   text: string;
   lines: DraftLineDto[];
+  /** Booking categories (C14): category id → value. */
+  categories?: Record<string, string>;
 }
 
 export interface JournalLineDto {
@@ -135,8 +137,11 @@ export interface PostedDto extends PreparedDto {
   postedAt: string;
   postedBy?: string;
   reverses?: string;
+  categories?: Record<string, string>;
 }
 export interface JournalQuery {
+  /** Category filters: `cat.<id>` → value. */
+  [cat: `cat.${string}`]: string | undefined;
   fy?: string;
   text?: string;
   from?: string;
@@ -207,11 +212,21 @@ export function ledgerApi(companyId: string) {
       return api<PostedDto[]>(c(`/entries${p.size ? `?${p}` : ""}`));
     },
     drafts: () => api<DraftDto[]>(c("/drafts")),
-    susa: (from: string, to: string) => api<TrialBalanceDto>(c(`/susa?from=${from}&to=${to}`)),
-    ledger: (account: string, from: string, to: string) =>
-      api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?from=${from}&to=${to}`)),
+    susa: (from: string, to: string, cats: Record<string, string> = {}) =>
+      api<TrialBalanceDto>(c(`/susa?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
+    ledger: (account: string, from: string, to: string, cats: Record<string, string> = {}) =>
+      api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
     deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
+    setCategories: (id: string, values: Record<string, string>) =>
+      api<Record<string, string>>(c(`/entries/${id}/categories`), { method: "PUT", body: { values } }),
+    setCategoryDefinitions: (categories: unknown[]) =>
+      api<unknown[]>(c("/category-definitions"), { method: "PUT", body: { categories } }),
     reverse: (id: string, date: string, text?: string) =>
       api<PostedDto>(c(`/entries/${id}/reverse`), { method: "POST", body: { date, ...(text ? { text } : {}) } }),
   };
+}
+
+/** Category filters (C14) as query parameters `cat.<id>=<value>`; empty values are left out. */
+export function catParams(cats: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(cats).filter(([, v]) => v.trim()).map(([k, v]) => [`cat.${k}`, v.trim()]));
 }

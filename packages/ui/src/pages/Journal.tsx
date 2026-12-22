@@ -5,7 +5,9 @@ import { ApiError, ledgerApi, type Account, type DraftDto, type JournalQuery, ty
 import { formatCents, parseAmount } from "../booking/format";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
-import { accountLabel, canReverse, JOURNAL_COLUMNS, journalRows, sortValue, type JournalRow } from "../journal/rows";
+import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
+import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
+import type { CategorySetting } from "@payday/core";
 import { DataTable, type TableColumn } from "../table/DataTable";
 import { useLayoutStore } from "../table/useLayout";
 
@@ -45,6 +47,10 @@ function Journal({ companyId }: { companyId: string }) {
   const qc = useQueryClient();
   const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
+  const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
+  const categories = config.data?.categories ?? [];
+  const COLS = journalColumns(categories);
+  const [catFilter, setCatFilter] = useState<Record<string, string>>({});
 
   const [fyDate, setFyDate] = useState(today);
   const fy = useQuery({ queryKey: ["fiscal-year", companyId, fyDate], queryFn: () => api.fiscalYear(fyDate) });
@@ -60,6 +66,7 @@ function Journal({ companyId }: { companyId: string }) {
     account: filter.account.trim(),
     ...(minC ? { min: minC.cents.toString() } : {}),
     ...(maxC ? { max: maxC.cents.toString() } : {}),
+    ...Object.fromEntries(Object.entries(catFilter).filter(([, v]) => v.trim()).map(([k, v]) => [`cat.${k}`, v.trim()])),
   };
   const entries = useQuery({ queryKey: ["entries", companyId, query], queryFn: () => api.entries(query), enabled: !!fy.data });
   const drafts = useQuery({ queryKey: ["drafts", companyId], queryFn: api.drafts });
@@ -68,15 +75,16 @@ function Journal({ companyId }: { companyId: string }) {
   const [open, setOpen] = useState<string>();
   const [storno, setStorno] = useState<string>();
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string }>();
-  const [store, setStore] = useLayoutStore("journal", JOURNAL_COLUMNS);
+  const [store, setStore] = useLayoutStore("journal", COLS);
 
   const rows = journalRows(entries.data ?? []);
   const numberOf = new Map(rows.map((r) => [r.entry.id, r.no]));
   const amount = (c: bigint) => formatCents(c, lang);
   const accs = (xs: string[]) => xs.map((x) => accountLabel(x, byNo)).join(", ");
-  const columns: TableColumn<JournalRow>[] = JOURNAL_COLUMNS.map((c) => ({
+  const catName = new Map(categories.map((c) => [`cat.${c.id}`, c.name]));
+  const columns: TableColumn<JournalRow>[] = COLS.map((c) => ({
     ...c,
-    label: t(`journal.col.${c.id}`),
+    label: catName.get(c.id) ?? t(`journal.col.${c.id}`),
     ...(c.id === "amount" || c.id === "tax" || c.id === "lines" ? { align: "right" as const } : {}),
     cell: (r: JournalRow) => {
       switch (c.id) {
@@ -111,6 +119,7 @@ function Journal({ companyId }: { companyId: string }) {
         case "id":
           return <span className="num text-xs">{r.entry.id}</span>;
       }
+      if (c.id.startsWith("cat.")) return r.entry.categories?.[c.id.slice(4)] ?? "";
       return null;
     },
   }));
@@ -199,6 +208,11 @@ function Journal({ companyId }: { companyId: string }) {
           <input data-testid="filter-min" inputMode="decimal" aria-label={t("journal.filter.min")} placeholder={t("journal.filter.min")} className={INPUT} value={filter.min} onChange={setF("min")} />
           <input data-testid="filter-max" inputMode="decimal" aria-label={t("journal.filter.max")} placeholder={t("journal.filter.max")} className={INPUT} value={filter.max} onChange={setF("max")} />
         </form>
+        {categories.length > 0 && (
+          <div className="mb-3 rounded-sm border border-border p-3">
+            <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+          </div>
+        )}
         {badAmount && <Notice tone="error">{t("journal.filter.badAmount")}</Notice>}
         {entries.isError && <Notice tone="error">{errorText(entries.error)}</Notice>}
         <DataTable
@@ -216,6 +230,16 @@ function Journal({ companyId }: { companyId: string }) {
             open === r.entry.id ? (
               <EntryDetail
                 row={r}
+                categories={categories}
+                onCategories={async (values) => {
+                  try {
+                    await api.setCategories(r.entry.id, values);
+                    setMessage({ tone: "info", text: t("categories.savedFor", { no: r.no }) });
+                    await refresh();
+                  } catch (e) {
+                    setMessage({ tone: "error", text: errorText(e) });
+                  }
+                }}
                 byNo={byNo}
                 lang={lang}
                 numberOf={numberOf}
@@ -248,6 +272,8 @@ function Journal({ companyId }: { companyId: string }) {
 
 function EntryDetail(p: {
   row: JournalRow;
+  categories: readonly CategorySetting[];
+  onCategories: (values: Record<string, string>) => Promise<void>;
   byNo: Map<string, Account>;
   lang: "de" | "en";
   numberOf: Map<string, string>;
@@ -286,6 +312,7 @@ function EntryDetail(p: {
           ))}
         </tbody>
       </table>
+      {p.categories.length > 0 && <CategoryEditor entryDate={e.date} categories={p.categories} values={e.categories ?? {}} onSave={p.onCategories} />}
       {e.reverses && <p className="text-muted">{t("journal.reversesNo", { no: p.numberOf.get(e.reverses) ?? e.reverses })}</p>}
       {p.row.reversedBy && <p className="text-muted">{t("journal.reversedByNo", { no: p.numberOf.get(p.row.reversedBy) ?? p.row.reversedBy })}</p>}
       {canReverse(p.row) && !p.stornoOpen && (
@@ -321,5 +348,33 @@ function EntryDetail(p: {
         </form>
       )}
     </div>
+  );
+}
+
+/** Categories of one booking; they can be changed at any time, also after posting (C14). */
+function CategoryEditor(p: { entryDate: string; categories: readonly CategorySetting[]; values: Record<string, string>; onSave: (v: Record<string, string>) => Promise<void> }) {
+  const { t } = useTranslation();
+  const [values, setValues] = useState(p.values);
+  const [busy, setBusy] = useState(false);
+  // categories the booking has but that are no longer active on its date stay visible
+  const shown = p.categories.map((c) => (p.values[c.id] ? alwaysActive(c) : c));
+  const changed = p.categories.some((c) => (values[c.id] ?? "").trim() !== (p.values[c.id] ?? ""));
+  return (
+    <form
+      data-testid="entry-categories"
+      className="max-w-3xl space-y-2"
+      onSubmit={async (ev) => {
+        ev.preventDefault();
+        setBusy(true);
+        // every category is sent, so a cleared field removes the value
+        await p.onSave(Object.fromEntries(p.categories.map((c) => [c.id, values[c.id] ?? ""])));
+        setBusy(false);
+      }}
+    >
+      <CategoryFields categories={shown} date={p.entryDate} values={values} onChange={setValues} testId="entry-cat" />
+      <Button type="submit" data-testid="entry-categories-save" disabled={!changed || busy}>
+        {t("categories.saveEntry")}
+      </Button>
+    </form>
   );
 }
