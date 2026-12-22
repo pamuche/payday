@@ -364,8 +364,8 @@
     "bankHint": "The IBAN is checked when saving. PINs and credentials are never stored here."
   },
   "chart": {
-    "title": "Chart of accounts",
-    "linkHint": "Add, rename and deactivate the selected company's accounts.",
+    "title": "Chart of accounts and tax codes",
+    "linkHint": "The selected company's accounts and tax rates.",
     "open": "Open chart of accounts",
     "noCompany": "Please select a company first.",
     "search": "Search (number or name)",
@@ -406,5 +406,22 @@
     "saved": "Account {{number}} saved.",
     "export": "Export accounts.csv",
     "fileHint": "The accounts in the chart file format. Import with comparison follows in M6."
+  },
+  "taxCodes": {
+    "title": "Tax codes",
+    "open": "Open tax codes",
+    "file": "File {{id}}",
+    "postedUntil": "Posted up to {{date}}: rates in force until then are locked.",
+    "nothingPosted": "Nothing posted yet: all rates can change.",
+    "from": "from",
+    "edit": "New rate from …",
+    "addPeriod": "+ Period",
+    "remove": "Remove",
+    "rate": "Rate %",
+    "locked": "locked",
+    "check": "Check changes",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "{{code}} saved."
   }
 }

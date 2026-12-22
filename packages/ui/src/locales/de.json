@@ -364,8 +364,8 @@
     "bankHint": "Die IBAN wird beim Speichern geprüft. PINs und Zugangsdaten werden hier nie gespeichert."
   },
   "chart": {
-    "title": "Kontenrahmen",
-    "linkHint": "Konten der ausgewählten Firma anlegen, umbenennen und deaktivieren.",
+    "title": "Kontenrahmen und Steuerschlüssel",
+    "linkHint": "Konten und Steuersätze der ausgewählten Firma.",
     "open": "Kontenrahmen öffnen",
     "noCompany": "Bitte zuerst eine Firma auswählen.",
     "search": "Suche (Nummer oder Name)",
@@ -406,5 +406,22 @@
     "saved": "Konto {{number}} gespeichert.",
     "export": "accounts.csv exportieren",
     "fileHint": "Die Konten im Kontenrahmen-Dateiformat. Ein Import mit Vergleich folgt in M6."
+  },
+  "taxCodes": {
+    "title": "Steuerschlüssel",
+    "open": "Steuerschlüssel öffnen",
+    "file": "Datei {{id}}",
+    "postedUntil": "Gebucht bis {{date}}: Sätze, die bis dahin gelten, sind gesperrt.",
+    "nothingPosted": "Noch nichts gebucht: alle Sätze können geändert werden.",
+    "from": "ab",
+    "edit": "Neuer Satz ab …",
+    "addPeriod": "+ Zeitraum",
+    "remove": "Entfernen",
+    "rate": "Satz %",
+    "locked": "gesperrt",
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "saved": "{{code}} gespeichert."
   }
 }

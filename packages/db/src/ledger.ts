@@ -29,6 +29,8 @@ import {
   draftFromPosted,
   sameRecord,
   checkAccount,
+  checkRatePeriods,
+  type RatePeriod,
   type AccountRecord,
   type BatchAction,
   type BatchChange,
@@ -117,6 +119,17 @@ const opt = <T>(v: T | null | undefined): T | undefined =>
  * decisions are made by the core (prepareEntry, reverseEntry, GobdPolicy); this class only
  * persists them, numbers entries and keeps the hash chain head, inside one transaction.
  */
+export interface TaxCodeRow {
+  id: string;
+  kind: string;
+  label?: Record<string, string>;
+  rates: RatePeriod[];
+}
+export interface TaxCodeFileRow {
+  fileId: string;
+  codes: TaxCodeRow[];
+}
+
 export interface ChartTable {
   chartId: string;
   numberLength: number;
@@ -918,6 +931,63 @@ export class LedgerService {
         entity: "account",
         entityId: id,
         data: { number: input.number, changes },
+      });
+      return { ok: true, issues: [], changes };
+    });
+  }
+
+  // ---------------------------------------------------------------- tax codes (PLAN 3.6, A11)
+
+  /** The company's tax code files with every code's rate periods, and the last posting date (locks). */
+  taxCodeTable(companyId: string): Promise<{ files: TaxCodeFileRow[]; postedUntil: string | null }> {
+    return this.tx(companyId, async (db) => {
+      const files = (
+        await db.all<Row>("SELECT file_id, codes FROM company_tax_codes WHERE company_id = ? AND tenant_id = ? ORDER BY file_id", [
+          companyId,
+          this.ctx.tenantId,
+        ])
+      ).map((r) => ({ fileId: String(r.file_id), codes: json(r.codes) as TaxCodeRow[] }));
+      const [m] = await db.all<Row>("SELECT max(entry_date) AS d FROM journal_entry WHERE company_id = ? AND status = 'posted'", [companyId]);
+      return { files, postedUntil: m?.d == null ? null : String(m.d) };
+    });
+  }
+
+  /** Replace a code's rate periods ("neuer Satz ab …") after the core checks; preview writes nothing. */
+  setTaxRates(
+    companyId: string,
+    fileId: string,
+    code: string,
+    rates: RatePeriod[],
+    opts: { preview?: boolean } = {},
+  ): Promise<{ ok: boolean; issues: ConfigIssue[]; changes: ConfigChange[] }> {
+    return this.tx(companyId, async (db) => {
+      await this.lockLedger(db, companyId);
+      const [row] = await db.all<Row>("SELECT id, codes FROM company_tax_codes WHERE company_id = ? AND tenant_id = ? AND file_id = ?", [
+        companyId,
+        this.ctx.tenantId,
+        fileId,
+      ]);
+      const codes = row ? (json(row.codes) as TaxCodeRow[]) : [];
+      const c = codes.find((x) => x.id === code);
+      if (!row || !c) throw new LedgerError(`unknown tax code ${fileId}/${code}`);
+      const [m] = await db.all<Row>("SELECT max(entry_date) AS d FROM journal_entry WHERE company_id = ? AND status = 'posted'", [companyId]);
+      const until = m?.d == null ? null : String(m.d);
+      const clean = rates.map((r) => ({ from: r.from, rate: r.rate }));
+      const issues = checkRatePeriods(c.rates, clean, until);
+      const changes = diffConfig({ rates: c.rates }, { rates: clean });
+      if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
+      c.rates = clean;
+      const r = await db.all<Row>(
+        "UPDATE company_tax_codes SET codes = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? RETURNING version",
+        [JSON.stringify(codes), this.now(), this.ctx.deviceId, String(row.id)],
+      );
+      await this.repo.logChange(db, companyId, "company_tax_codes", String(row.id), Number(r[0]!.version), "update");
+      await this.repo.appendAuditIn(db, {
+        companyId,
+        action: "update_tax_rates",
+        entity: "company_tax_codes",
+        entityId: String(row.id),
+        data: { file: fileId, code, changes },
       });
       return { ok: true, issues: [], changes };
     });

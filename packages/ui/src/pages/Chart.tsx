@@ -20,9 +20,14 @@ export function ChartLinkPanel() {
     <Panel title={t("chart.title")}>
       <p className="mb-2 text-sm text-muted">{t("chart.linkHint")}</p>
       {current ? (
-        <Link to="/chart" data-testid="open-chart" className="text-sm text-accent hover:underline">
-          {t("chart.open")}
-        </Link>
+        <div className="flex gap-4">
+          <Link to="/chart" data-testid="open-chart" className="text-sm text-accent hover:underline">
+            {t("chart.open")}
+          </Link>
+          <Link to="/tax-codes" data-testid="open-tax-codes" className="text-sm text-accent hover:underline">
+            {t("taxCodes.open")}
+          </Link>
+        </div>
       ) : (
         <p className="text-sm text-muted">{t("chart.noCompany")}</p>
       )}

@@ -164,6 +164,27 @@ export function chartApi(companyId: string) {
   };
 }
 
+export interface TaxCodeFileDto {
+  fileId: string;
+  codes: { id: string; kind: string; label?: Record<string, string>; rates: { from: string; rate: string }[] }[];
+}
+
+/** Tax code files with rate periods (PLAN 3.6, A11). A refused save (422) is returned, not thrown. */
+export function taxCodesApi(companyId: string) {
+  const base = `/companies/${companyId}/tax-code-files`;
+  return {
+    table: () => api<{ files: TaxCodeFileDto[]; postedUntil: string | null }>(base),
+    setRates: async (file: string, code: string, rates: { from: string; rate: string }[], preview: boolean) => {
+      try {
+        return await api<AccountSaveDto>(`${base}/${file}/codes/${code}/rates`, { method: "PUT", body: { rates, preview } });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 422 && (e.body as AccountSaveDto | null)?.issues) return e.body as AccountSaveDto;
+        throw e;
+      }
+    },
+  };
+}
+
 export const setupApi = {
   catalog: () => api<Catalog>("/catalog"),
   createCompany: (config: Record<string, unknown>) =>

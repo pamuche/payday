@@ -281,6 +281,22 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   app.post("/api/companies/:companyId/accounts", (req, reply) => saveAccount(req, reply, true));
   app.put("/api/companies/:companyId/accounts/:number", (req, reply) => saveAccount(req, reply, false));
 
+  // ------------------------------------------------------------ tax codes (PLAN 3.6, A11)
+
+  app.get("/api/companies/:companyId/tax-code-files", async (req) => ledger(req).taxCodeTable(company(req)));
+
+  /** New rate periods for one code; rates in force on posted dates are locked. */
+  app.put("/api/companies/:companyId/tax-code-files/:file/codes/:code/rates", async (req, reply) => {
+    const p = req.params as { file: string; code: string };
+    const b = (req.body ?? {}) as { rates?: unknown; preview?: unknown };
+    if (!Array.isArray(b.rates) || !b.rates.every((r) => r && typeof r === "object" && typeof r.from === "string" && typeof r.rate === "string"))
+      throw new BadRequest("rates must be a list of { from, rate } texts");
+    const r = await ledger(req).setTaxRates(company(req), p.file, p.code, b.rates as { from: string; rate: string }[], {
+      preview: b.preview === true,
+    });
+    return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
   // ------------------------------------------------------------ batch editing (C15)
 
   /** What a batch would do (nothing is saved): action, numbers and lines per booking. */

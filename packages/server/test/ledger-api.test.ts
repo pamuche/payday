@@ -337,6 +337,36 @@ for (const h of harnesses) {
       expect((await api(tenantB, "POST", `/api/companies/${co}/accounts`, add)).statusCode).toBe(404);
     });
 
+    it("tax codes (A11): rate periods, new rate after the last posting, locked rates", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Steuer GmbH" } })).json().id as string;
+      const C = (method: "GET" | "POST" | "PUT", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const t0 = (await C("GET", "/tax-code-files")).json();
+      expect(t0.postedUntil).toBeNull();
+      const file = t0.files[0].fileId as string;
+      const vst = t0.files[0].codes.find((c: { id: string }) => c.id === "VSt19");
+      const url = `/tax-code-files/${file}/codes/VSt19/rates`;
+      expect((await C("POST", "/entries", { date: "2026-03-01", text: "x", lines: [line(interest, "debit", "1190", { taxCode: "VSt19" }), line(bank, "credit", "1190")] })).statusCode).toBe(201);
+
+      const early = await C("PUT", url, { rates: [...vst.rates, { from: "2026-02-01", rate: "21" }] });
+      expect(early.statusCode).toBe(422);
+      const later = [...vst.rates, { from: "2027-01-01", rate: "21" }];
+      const pv = await C("PUT", url, { rates: later, preview: true });
+      expect(pv.json().changes).toEqual([
+        { path: `rates[${vst.rates.length}].from`, before: undefined, after: "2027-01-01" },
+        { path: `rates[${vst.rates.length}].rate`, before: undefined, after: "21" },
+      ].map((c) => (c.before === undefined ? { path: c.path, after: c.after } : c)));
+      expect((await C("PUT", url, { rates: later })).statusCode).toBe(200);
+      const t1 = (await C("GET", "/tax-code-files")).json();
+      expect(t1.postedUntil).toBe("2026-03-01");
+      expect(t1.files[0].codes.find((c: { id: string }) => c.id === "VSt19").rates.at(-1)).toEqual({ from: "2027-01-01", rate: "21" });
+      // A booking in 2027 now uses 21 %.
+      const prev = await C("POST", "/preview", { date: "2027-02-01", text: "x", lines: [line(interest, "debit", "1210", { taxCode: "VSt19" }), line(bank, "credit", "1210")] });
+      expect(JSON.stringify(prev.json())).toContain('"210"');
+      expect((await C("PUT", "/tax-code-files/nope/codes/VSt19/rates", { rates: later })).statusCode).toBe(422);
+      expect((await C("PUT", url, { rates: "x" })).statusCode).toBe(400);
+      expect((await api(tenantB, "GET", `/api/companies/${co}/tax-code-files`)).statusCode).toBe(404);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

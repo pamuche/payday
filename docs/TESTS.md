@@ -107,6 +107,14 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | account in use | only the name can change: type, tax code, report position, number and active stay |
 | unused / role account | an unused account can change freely; an account with a system role can't be deactivated |
 
+**[tax-rates.test.ts](../tests/ledger/tax-rates.test.ts)** — rate periods of a tax code, "neuer Satz ab …" (PLAN 3.6, A11)
+
+| Test | Protects |
+|---|---|
+| new rate | a period after the last posting date is allowed; before any posting everything can change |
+| locked rates | rates in force on posted dates can't change or be removed, and no new period may start on or before the last posting |
+| format | periods in date order; valid dates; rate as percent with a dot, 0–100 |
+
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
 | Test | Protects |
@@ -237,6 +245,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+| tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
 | company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
 
@@ -501,6 +510,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | add, book, rename, role | a wrong number length is reported; a new account is previewed, saved and usable in the booking dialog; once booked it shows "bebucht" and only the name can be changed; a role account can't be deactivated |
+
+**[tax-codes.spec.ts](../tests/e2e/tax-codes.spec.ts)** — tax codes screen (A11)
+
+| Test | What it protects |
+|---|---|
+| locked rates, new rate | after a posting the old periods are read-only; a new rate starting before the posting is refused; from 2027-01-01 it is saved, shown in the timeline and used by the booking dialog (121 € → 21 € Vorsteuer) |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 
