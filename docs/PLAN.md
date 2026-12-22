@@ -85,7 +85,7 @@ payday/
 | Language | TypeScript (strict) | one language, good agent support |
 | Runtime | Node (LTS or current) + pnpm workspaces | best library compatibility; single executable via Node SEA for the sidecar |
 | UI | **React** + Vite + TanStack Router/Query + Tailwind + shadcn/ui + ECharts; TanStack Table for booking grids; react-grid-layout for the dashboard | largest ecosystem for data grids and dashboards; coding agents are strongest with React |
-| DB | SQLite (built-in `node:sqlite`) / Postgres; **handwritten SQL migrations per dialect** (RLS, triggers, append-only rules need exact SQL) with a schema-parity test; typed queries via a query builder (Kysely, decided in M1) instead of a full ORM | same schema for both targets, no native build step |
+| DB | SQLite (built-in `node:sqlite`) / Postgres; **handwritten SQL migrations per dialect** (RLS, triggers, append-only rules need exact SQL) with a schema-parity test; no ORM or query builder for now (decided in M1: Kysely was considered, but triggers, RLS and row locks need dialect-specific SQL anyway, and the small `Db` interface keeps both targets simple; revisit if the number of queries grows) | same schema for both targets, no native build step |
 | Money | `bigint` cents + `Money` value type | no float errors |
 | PDF | **Typst** templates (CLI bundled) | print-quality Bilanz/GuV, easy to template |
 | ODS/XLSX | SheetJS CE or own ODS writer (zip + XML) | ODS is a simple format |

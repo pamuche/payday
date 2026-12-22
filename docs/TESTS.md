@@ -156,6 +156,26 @@ Postgres only, testing row-level security directly in SQL (without the app's own
 
 Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 
+**[ledger.test.ts](../packages/db/test/ledger.test.ts)** — the posting service, once on SQLite and once on Postgres (shared setup in [harness.ts](../packages/db/test/harness.ts)); uses the invented test chart
+
+| Test | What it protects |
+|---|---|
+| posting | the core's tax split is stored line by line; the entry gets its fiscal year |
+| gapless numbers | 1, 2, 3 … per fiscal year, restarting in a new year; a refused entry writes nothing and uses no number |
+| drafts | no number until posted; posting keeps the draft's id |
+| contacts | linked to booking lines; invalid contacts refused |
+| change log and audit log | every posting is recorded with number and fiscal year |
+| Storno | linked mirror entry; a second Storno is refused |
+| GoBD strict, service | changes and deletes of posted entries are refused |
+| GoBD strict, database | raw `UPDATE`/`DELETE`/`INSERT` on posted entries and their lines are refused by triggers, even bypassing the code |
+| hash chain | verifies after many postings |
+| GoBD relaxed | a posted entry can be changed (number stays, double entry checked again); a delete leaves a gap, the number is never reused, the audit log keeps it; an entry can't move into another fiscal year |
+| closed years | posting and relaxed changes refused (service and database); a closed year can't be reopened |
+| period lock | postings, Storno and changes on or before the lock date are refused |
+| tenant isolation | another tenant can't read, verify or post in the company; a user limited to one company can't use another |
+| concurrency | 50 entries posted at the same moment get the numbers 1–50 without gaps, and the chain verifies (on Postgres: row lock; on SQLite: queued transactions) |
+| tampering | an amount changed directly in the database with the triggers switched off is found by the chain check at the right entry |
+
 ### Server — `packages/server/test/`
 
 **[app.test.ts](../packages/server/test/app.test.ts)**
