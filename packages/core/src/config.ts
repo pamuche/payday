@@ -82,7 +82,38 @@ export interface ConfigCatalog {
   accounts?: ReadonlySet<string>;
 }
 
-const LOCALE = /^[a-z]{2}(-[A-Z]{2})?$/;
+/** Top-level keys of company.yaml. The settings schema (config-schema.ts) must describe exactly these. */
+export const COMPANY_CONFIG_KEYS = [
+  "name",
+  "legal_form",
+  "size_class",
+  "chart",
+  "gobd_mode",
+  "locale",
+  "report_locale",
+  "fiscal_year",
+  "vat",
+  "modules",
+  "banks",
+] as const;
+
+/** Keys allowed inside the nested settings (kept in step with config-schema.ts by tests). */
+export const NESTED_CONFIG_KEYS = {
+  fiscal_year: ["start", "first_year"],
+  first_year: ["start", "end"],
+  vat: ["enabled", "valid_from", "method", "filing_period", "tax_codes", "dauerfristverlaengerung", "sondervorauszahlung", "features"],
+  features: ["reverse_charge_13b", "eu_supplies", "oss"],
+  module: ["enabled", "valid_from"],
+  bank: ["id", "bank", "iban", "account", "connector", "sync"],
+  sync: ["on_start", "every_hours"],
+} as const;
+
+function unknownKeys(obj: Record<string, unknown>, allowed: readonly string[], path: string, bad: (p: string, m: string) => void): void {
+  for (const k of Object.keys(obj)) if (!allowed.includes(k)) bad(`${path}.${k}`, "unknown setting");
+}
+
+/** Languages the app and its reports are translated into. Add one here when its translation exists. */
+export const SUPPORTED_LOCALES = ["de-DE", "en"] as const;
 const FILING: readonly FilingPeriod[] = ["monthly", "quarterly", "yearly"];
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -137,26 +168,14 @@ export function parseCompanyConfig(
     ["locale", locale],
     ["report_locale", reportLocale],
   ] as const)
-    if (v && !LOCALE.test(v)) bad(k, `invalid locale ${v}`);
+    if (v && !(SUPPORTED_LOCALES as readonly string[]).includes(v)) bad(k, `invalid locale ${v} (supported: ${SUPPORTED_LOCALES.join(", ")})`);
 
   const fiscalYear = readFiscalYear(raw.fiscal_year, bad);
   const vat = readVat(raw.vat, cat.taxSets, bad);
   const modules = readModules(raw.modules, cat.modules, bad);
   const banks = readBanks(raw.banks, cat.accounts, bad);
 
-  const known = new Set([
-    "name",
-    "legal_form",
-    "size_class",
-    "chart",
-    "gobd_mode",
-    "locale",
-    "report_locale",
-    "fiscal_year",
-    "vat",
-    "modules",
-    "banks",
-  ]);
+  const known = new Set<string>(COMPANY_CONFIG_KEYS);
   for (const k of Object.keys(raw))
     if (!known.has(k)) bad(k, "unknown setting");
 
@@ -186,6 +205,7 @@ function readFiscalYear(
   const fallback: FiscalCalendarSettings = { start: { month: 1, day: 1 } };
   if (raw === undefined) return fallback;
   if (!isObj(raw)) return (bad("fiscal_year", "expected a mapping"), fallback);
+  unknownKeys(raw, NESTED_CONFIG_KEYS.fiscal_year, "fiscal_year", bad);
   const start = raw.start ?? "01-01";
   const m = typeof start === "string" ? /^(\d{2})-(\d{2})$/.exec(start) : null;
   if (!m) return (bad("fiscal_year.start", 'must be "MM-DD"'), fallback);
@@ -194,6 +214,7 @@ function readFiscalYear(
   };
   if (raw.first_year !== undefined) {
     const f = raw.first_year;
+    if (isObj(f)) unknownKeys(f, NESTED_CONFIG_KEYS.first_year, "fiscal_year.first_year", bad);
     if (!isObj(f) || !isIsoDate(f.start) || !isIsoDate(f.end))
       bad("fiscal_year.first_year", "needs start and end dates (YYYY-MM-DD)");
     else s.firstYear = { start: f.start, end: f.end };
@@ -217,6 +238,8 @@ function readVat(
   list.forEach((v: unknown, i) => {
     const p = Array.isArray(raw) ? `vat[${i}]` : "vat";
     if (!isObj(v)) return bad(p, "expected a mapping");
+    unknownKeys(v, NESTED_CONFIG_KEYS.vat, p, bad);
+    if (isObj(v.features)) unknownKeys(v.features, NESTED_CONFIG_KEYS.features, `${p}.features`, bad);
     if (typeof v.enabled !== "boolean")
       bad(`${p}.enabled`, "must be true or false");
     if (!isIsoDate(v.valid_from))
@@ -288,6 +311,7 @@ function readModules(
       bad(`modules.${id}`, "unknown module");
       continue;
     }
+    if (isObj(v)) unknownKeys(v, NESTED_CONFIG_KEYS.module, `modules.${id}`, bad);
     if (!isObj(v) || typeof v.enabled !== "boolean") {
       bad(`modules.${id}`, "needs enabled: true or false");
       continue;
@@ -320,6 +344,8 @@ function readBanks(
   raw.forEach((b: unknown, i) => {
     const p = `banks[${i}]`;
     if (!isObj(b)) return bad(p, "expected a mapping");
+    unknownKeys(b, NESTED_CONFIG_KEYS.bank, p, bad);
+    if (isObj(b.sync)) unknownKeys(b.sync, NESTED_CONFIG_KEYS.sync, `${p}.sync`, bad);
     if (typeof b.id !== "string" || !/^[a-z0-9-]+$/.test(b.id))
       bad(`${p}.id`, "lower case letters, digits and -");
     else if (ids.has(b.id)) bad(`${p}.id`, `duplicate bank id ${b.id}`);

@@ -241,7 +241,7 @@ describe("other settings", () => {
     [{ chart: "skr99" }, "chart: unknown chart skr99"],
     [{ size_class: "riesig" }, "size_class: unknown size class riesig"],
     [{ gobd_mode: "off" }, "gobd_mode: must be strict or relaxed"],
-    [{ locale: "deutsch" }, "locale: invalid locale deutsch"],
+    [{ locale: "deutsch" }, "locale: invalid locale deutsch (supported: de-DE, en)"],
     [{ fiscal_year: { start: "1.7." } }, 'fiscal_year.start: must be "MM-DD"'],
     [
       { fiscal_year: { start: "02-29" } },

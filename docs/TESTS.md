@@ -89,6 +89,17 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | other settings | unknown legal form/chart/size class/setting, bad GoBD mode, locale, fiscal year start |
 | banks | duplicate ids, IBAN check digits, ledger account must exist in the chart, unknown connector |
 
+**[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
+
+| Test | Protects |
+|---|---|
+| same keys | the schema and the parser know exactly the same settings, at every level (fiscal year, VAT, VAT features, modules, banks, sync) |
+| unknown keys | a misspelled or unknown setting is refused at every level, e.g. `vat.filing_periode` or a `pin` in a bank entry |
+| enum values | every choice the settings screen offers is accepted by the file import, anything else is refused; each choice list needs a test case |
+| defaults | the defaults shown in the screen are the parser's defaults |
+| required settings | missing required settings are refused |
+| labels | every setting has a German and an English label; VAT is marked as dated; settings are admin-only |
+
 ### Legal data files — `packages/data/test/`
 
 These tests load the real files in `packages/data` (charts, tax codes, layouts, legal forms, size classes). If a data file is edited and breaks, they fail. SKR04 lives in the git-ignored `kontenrahmen/` folder (`pnpm data:skr04`); without it, the SKR04 tests are skipped, so **CI does not run them**.
