@@ -1,0 +1,11 @@
+# GoBD relaxed: for trying out edits and deletes. Uses the invented test chart.
+name: "Sandbox GmbH"
+legal_form: gmbh
+size_class: kleinst
+chart: testframe
+gobd_mode: relaxed
+vat:
+  enabled: true
+  method: soll
+  filing_period: quarterly
+  valid_from: 2026-01-01
