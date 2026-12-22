@@ -253,6 +253,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 
 ### Web interface — `packages/ui/test/`
 
+**[fixtures-load.test.ts](../packages/server/test/fixtures-load.test.ts)** — `make fixtures` / `pnpm fixtures:load`, once on SQLite and once on Postgres
+
+| Test | What it protects |
+|---|---|
+| load once | Monat GmbH is created with its 30 bookings through the API; a second run leaves it unchanged (no duplicate company) |
+| missing chart | a company on SKR04 is skipped with a reason when SKR04 isn't installed, and loaded when it is |
+
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
 
 | Test | What it protects |
