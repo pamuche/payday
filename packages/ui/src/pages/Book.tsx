@@ -250,7 +250,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
             {t("book.posted", { number: `${done.entry.fiscalYear.label}/${done.entry.number}` })}
           </p>
         )}
-        {done?.kind === "draft" && <p role="status" className="rounded-sm border border-border bg-subtle px-3 py-2 text-sm">{t("book.draftSaved")}</p>}
+        {done?.kind === "draft" && <p role="status" data-testid="book-draft-done" className="rounded-sm border border-border bg-subtle px-3 py-2 text-sm">{t("book.draftSaved")}</p>}
         {failure && <Notice tone="error">{failureIssues?.map((i) => i.message).join(" · ") ?? failure.message}</Notice>}
       </div>
     </div>

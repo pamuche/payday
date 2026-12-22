@@ -4,7 +4,7 @@ import { createCompany } from "./helpers.js";
 // SuSa and Kontoblatt (M2). Also the plan's end-to-end case (PLAN 7.2):
 // set up a company, book, and see the result in the SuSa.
 
-async function book(page: Page, o: { date: string; amount: string; text: string; tax?: string }) {
+async function book(page: Page, o: { date: string; amount: string; text: string; tax?: string; draft?: boolean }) {
   await page.getByRole("link", { name: "Buchen" }).click();
   await page.getByTestId("mode-simple").click();
   await page.getByTestId("direction-out").click();
@@ -15,8 +15,10 @@ async function book(page: Page, o: { date: string; amount: string; text: string;
   if (o.tax) await page.getByTestId("book-tax").selectOption(o.tax);
   await page.getByTestId("book-text").fill(o.text);
   await expect(page.getByTestId("book-preview")).toContainText(o.amount);
-  await page.getByTestId("book-post").click();
-  await expect(page.getByTestId("book-done")).toBeVisible();
+  await page.getByTestId(o.draft ? "book-draft" : "book-post").click();
+  // the form is cleared only after a successful save; a message from the previous booking may still be shown
+  await expect(page.getByTestId("book-amount")).toHaveValue("");
+  await expect(page.getByTestId(o.draft ? "book-draft-done" : "book-done")).toBeVisible();
 }
 
 test("setup → bookings → SuSa → Kontoblatt", async ({ page }) => {

@@ -14,7 +14,9 @@ async function book(page: Page, o: { date: string; amount: string; text: string;
   await page.getByTestId("book-text").fill(o.text);
   await expect(page.getByTestId("book-preview")).toContainText(o.amount);
   await page.getByTestId(o.draft ? "book-draft" : "book-post").click();
-  await expect(page.getByTestId("book-done")).toBeVisible();
+  // the form is cleared only after a successful save; a message from the previous booking may still be shown
+  await expect(page.getByTestId("book-amount")).toHaveValue("");
+  await expect(page.getByTestId(o.draft ? "book-draft-done" : "book-done")).toBeVisible();
 }
 
 const journal = (page: Page) => page.getByRole("link", { name: "Journal" }).click();
