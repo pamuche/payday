@@ -368,7 +368,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | logo | a PNG is uploaded, shown in the list and in the menu, and removed again |
 | SVG refused | an SVG logo is refused with a message; nothing is stored |
-| company in use | chosen with "Im Menü anzeigen" in the settings, shown in the menu (logo and name), remembered after reload; the menu has no company dropdown and no settings link besides its own menu item |
+| menu logos | ticked companies appear as logos in the menu (no dropdown); a click switches the company in use; an unticked company disappears; the company in use cannot be unticked; "Verwenden" in the settings also switches; all remembered after reload |
 
 Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data. The database is fresh each time the `e2e-server` container starts; to empty it between local runs: `docker compose -f compose.dev.yml --profile e2e up -d --force-recreate e2e-server`.
 | dark mode | can be switched and is remembered after reload |

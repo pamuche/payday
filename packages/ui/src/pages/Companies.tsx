@@ -7,8 +7,8 @@ import { useCompany } from "../company";
 import { CompanyLogo } from "../components/CompanyLogo";
 import { Button, Notice, Panel } from "../components/ui";
 
-// Settings › Firmen (PLAN A3b, A3c): all companies, which one is in use (shown in the menu),
-// logo, new company.
+// Settings › Firmen (PLAN A3b, A3c): all companies, which ones the menu shows as logos,
+// which one is in use, logo, new company.
 
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const LOGO_MAX = 512 * 1024;
@@ -24,7 +24,7 @@ function readBase64(file: File): Promise<string> {
 
 export function CompaniesPanel() {
   const { t } = useTranslation();
-  const { companies, current, select, loading } = useCompany();
+  const { companies, current, select, isShownInMenu, setShownInMenu, loading } = useCompany();
   return (
     <div id="companies">
       <Panel
@@ -36,12 +36,14 @@ export function CompaniesPanel() {
         }
       >
         {!loading && companies.length === 0 && <Notice>{t("company.noneYet")}</Notice>}
-        <ul className="flex flex-col divide-y divide-border" role="radiogroup" aria-label={t("companies.inUse")}>
+        <ul className="flex flex-col divide-y divide-border">
           {companies.map((c) => (
             <CompanyRow
               key={c.id}
               company={c}
               isCurrent={c.id === current?.id}
+              shown={isShownInMenu(c.id)}
+              onShown={(v) => setShownInMenu(c.id, v)}
               onSelect={() => select(c.id)}
             />
           ))}
@@ -52,7 +54,7 @@ export function CompaniesPanel() {
   );
 }
 
-function CompanyRow({ company, isCurrent, onSelect }: { company: Company; isCurrent: boolean; onSelect: () => void }) {
+function CompanyRow({ company, isCurrent, shown, onShown, onSelect }: { company: Company; isCurrent: boolean; shown: boolean; onShown: (v: boolean) => void; onSelect: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
@@ -73,7 +75,7 @@ function CompanyRow({ company, isCurrent, onSelect }: { company: Company; isCurr
         {isCurrent && <div className="text-xs text-muted">{t("companies.current")}</div>}
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="radio" name="company-in-use" data-testid="use-company" checked={isCurrent} onChange={onSelect} />
+        <input type="checkbox" data-testid="show-in-menu" checked={shown || isCurrent} disabled={isCurrent} onChange={(e) => onShown(e.target.checked)} />
         {t("companies.showInMenu")}
       </label>
       <input
@@ -93,6 +95,11 @@ function CompanyRow({ company, isCurrent, onSelect }: { company: Company; isCurr
           upload.mutate(f);
         }}
       />
+      {!isCurrent && (
+        <Button variant="ghost" data-testid="use-company" onClick={onSelect}>
+          {t("companies.use")}
+        </Button>
+      )}
       <Button onClick={() => file.current?.click()} disabled={upload.isPending}>
         {company.hasLogo ? t("companies.replaceLogo") : t("companies.chooseLogo")}
       </Button>

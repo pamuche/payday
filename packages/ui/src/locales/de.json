@@ -14,7 +14,8 @@
   },
   "company": {
     "noneYet": "Noch keine Firma angelegt.",
-    "new": "+ Neue Firma anlegen"
+    "new": "+ Neue Firma anlegen",
+    "switch": "Firma wechseln"
   },
   "settings": {
     "language": "Sprache",
@@ -109,7 +110,7 @@
     "title": "Firmen",
     "current": "aktuell ausgewählt",
     "showInMenu": "Im Menü anzeigen",
-    "menuHint": "Die gewählte Firma wird im Menü angezeigt; Buchen, Journal und Berichte beziehen sich auf sie. Wird in diesem Browser gespeichert.",
+    "menuHint": "Die markierten Firmen erscheinen im Menü als Logo; ein Klick auf ein Logo wechselt die Firma. Die verwendete Firma wird immer angezeigt. Wird in diesem Browser gespeichert.",
     "chooseLogo": "Logo wählen …",
     "replaceLogo": "Logo ersetzen …",
     "removeLogo": "Logo entfernen",
@@ -117,6 +118,6 @@
     "logoSize": "Das Logo darf höchstens 512 KB groß sein.",
     "configure": "Konfigurieren",
     "configureSoon": "Die Einstellungsseiten der Firma folgen in M2 (A11).",
-    "inUse": "Firma, mit der gearbeitet wird"
+    "use": "Verwenden"
   }
 }

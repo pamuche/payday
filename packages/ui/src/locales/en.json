@@ -14,7 +14,8 @@
   },
   "company": {
     "noneYet": "No company yet.",
-    "new": "+ New company"
+    "new": "+ New company",
+    "switch": "Switch company"
   },
   "settings": {
     "language": "Language",
@@ -109,7 +110,7 @@
     "title": "Companies",
     "current": "currently selected",
     "showInMenu": "Show in menu",
-    "menuHint": "The chosen company is shown in the menu; booking, journal and reports use it. Saved in this browser.",
+    "menuHint": "Ticked companies appear in the menu as logos; click a logo to switch. The company in use is always shown. Saved in this browser.",
     "chooseLogo": "Choose logo …",
     "replaceLogo": "Replace logo …",
     "removeLogo": "Remove logo",
@@ -117,6 +118,6 @@
     "logoSize": "The logo may be at most 512 KB.",
     "configure": "Configure",
     "configureSoon": "The company settings screens follow in M2 (A11).",
-    "inUse": "Company in use"
+    "use": "Use"
   }
 }
