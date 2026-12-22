@@ -130,6 +130,7 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 | A6 | **Rechtsform as a profile file** (see 3.5): **GmbH** bundled. Other legal forms (e.g. UG with its gesetzliche Rücklage) can be added later as profile files | MVP (GmbH) |
 | A7 | **Größenklasse** from a data file of thresholds (§267/§267a HGB). Chosen in setup or computed; at each closing PayDay checks the last two years and warns when the class changes | MVP |
 | A8 | **GoBD mode switch** per company (see 3.2) | MVP |
+| A11 | **Settings screens for every configuration file** (see 3.13): forms generated from one schema per file, same validation as file import, preview of changes, "ab wann?" for dated settings, view/export/import the file on every screen | MVP (M2), polish M6 |
 
 ### B. Chart of accounts
 | # | Feature | Phase |
@@ -581,6 +582,32 @@ Tests:
 
 Tests (from M0/M1): IDs from two devices never collide; drafts carry no number; every change appears in the change log; version increases on every update.
 
+### 3.13 Settings screens built from schemas
+
+Every configuration file can be edited **in the app or as a file**, with the same result. Each file type has **one schema** (setting, type, allowed values, default, help text in German and English, whether it is dated with `valid_from`, who may change it). From it come:
+- the **validation** used by file import, config export/import (3.7) and the settings screens: one set of rules, so screen and file can't disagree;
+- the **settings forms** (switches, selects, date fields), generated, so a new setting needs only a schema entry;
+- the **help texts** and error messages, translated.
+
+| Configuration | Screen |
+|---|---|
+| `company.yaml`: VAT, fiscal year, GoBD mode, locale, banks | grouped forms ("Steuern", "Geschäftsjahr", "Banken", …) |
+| modules | switches with dependency hints (Nebenkosten needs Mietverwaltung) |
+| chart of accounts (3.1) | searchable table: add, rename, deactivate, report position, system role |
+| tax code file (3.6) | codes with rate periods as a timeline, "neuer Satz ab …" |
+| rules, contracts, dashboard | their own editors (E, C7, L) |
+
+Comfort:
+- Dated settings ask **"ab wann?"** and show their history as a timeline.
+- Every save shows a **preview of the change**; it is audit-logged.
+- Every screen has **"Datei anzeigen / exportieren / importieren"**; an import shows the differences first.
+- Settings the books depend on are **locked with an explanation**: rate periods with posted bookings, closed fiscal years, a chart in use (only additions and renames allowed).
+- Only owners and admins can change settings; other roles see them read-only.
+
+Phases: schemas and shared validation in **M1**; screens for company settings, modules, chart and tax codes in **M2**; timeline and file compare in **M6**.
+
+Tests: every schema's form and file import accept and refuse the same inputs (property test with generated configs); locked settings can't be changed through the screen or the API; a save without changes writes no audit entry.
+
 ### C. Bookkeeping (Buchführung)
 | # | Feature | Phase |
 |---|---|---|
@@ -791,8 +818,8 @@ Estimates assume one developer working with Claude Code. "Weeks" means focused p
 | Milestone | Content | Exit criteria | Est. |
 |---|---|---|---|
 | **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, sync-ready IDs/change log (3.12), migrations, i18n setup; all tools run inside Docker (9a) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens in the browser | 1–2 wk |
-| **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
-| **M2 Booking UI** | setup wizard, booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
+| **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), config schemas (3.13), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
+| **M2 Booking UI** | setup wizard, settings screens (3.13), booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
 | **M3 Import + rules + documents** | CAMT/MT940/CSV import (GLS/DKB/ING presets), watched folder, dedupe, rules engine on all incoming items, inbox, "rule from booking"; documents: internal archive, file-system links, Nextcloud, matching, export by period; config export/import | the fixture bank files of Muster GmbH reach ≥ 80 % auto-proposals with its rules.yaml; document export of a quarter matches the expected index | 3 wk |
 | **M4 Reports + exports** | GuV, Bilanz, BWA, UStVA calc; Typst PDF; ODS; DATEV EXTF; report package | golden tests pass; DATEV import is accepted by the Steuerberater | 2–3 wk |
 | **M5 Assets + year closing** | Anlagen module, Verträge module (C7a–c), AfA, closing wizard, Saldovortrag, E-Bilanz mapping prep | the golden sample company closes 2 consecutive years correctly | 2–3 wk |
