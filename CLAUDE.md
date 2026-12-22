@@ -19,6 +19,7 @@ Bookkeeping app for a German GmbH (doppelte Buchführung, HGB, GoBD). The full p
 
 ## Working rules
 - Every feature must work and be tested with the fixtures in tests/fixtures/ before any real bank or real data is used. FinTS comes after the MVP (M8).
+- When adding or changing a test file, update docs/TESTS.md (what it protects, how to run it).
 - Write or update the tests first. A feature is done when its tests pass.
 - Never change expected values in `tests/fixtures/expected/` to make a test pass. Report the difference instead.
 - Run typecheck, lint and tests before every commit.

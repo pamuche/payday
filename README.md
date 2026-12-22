@@ -9,6 +9,7 @@ Runs in the browser (web version) and later as a desktop app on Linux, Windows a
 - Plan and feature list: [docs/PLAN.md](docs/PLAN.md)
 - How we work (with Claude Code): [docs/WORKFLOW.md](docs/WORKFLOW.md)
 - Rules for coding agents: [CLAUDE.md](CLAUDE.md)
+- Which tests exist and how to run them: [docs/TESTS.md](docs/TESTS.md)
 
 ## Start the app locally
 

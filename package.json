@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/ui",
     "lint": "eslint . --ignore-pattern 'tests/lint-fixtures/**/bad.ts'",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:list": "vitest list"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
