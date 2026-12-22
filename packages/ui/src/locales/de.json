@@ -203,5 +203,39 @@
       "postedBy": "Gebucht von",
       "id": "ID"
     }
+  },
+  "reports": {
+    "period": "Zeitraum",
+    "wholeYear": "Ganzes Geschäftsjahr",
+    "quarter": "{{n}}. Quartal",
+    "custom": "Benutzerdefiniert"
+  },
+  "susa": {
+    "title": "Summen- und Saldenliste",
+    "account": "Konto",
+    "name": "Bezeichnung",
+    "opening": "EB-Wert",
+    "closing": "Saldo",
+    "total": "Summe",
+    "empty": "Keine Buchungen im Zeitraum.",
+    "onlyBalance": "Nur Konten mit Saldo"
+  },
+  "ledger": {
+    "title": "Kontoblatt",
+    "account": "Konto",
+    "choose": "Bitte ein Konto wählen.",
+    "opening": "Anfangssaldo",
+    "closing": "Endsaldo",
+    "empty": "Keine Buchungen auf diesem Konto im Zeitraum.",
+    "col": {
+      "no": "Nr.",
+      "date": "Datum",
+      "text": "Buchungstext",
+      "counter": "Gegenkonto",
+      "taxCode": "Steuer",
+      "debit": "Soll",
+      "credit": "Haben",
+      "balance": "Saldo"
+    }
   }
 }

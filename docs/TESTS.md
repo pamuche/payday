@@ -273,6 +273,15 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | stored layout | removed columns are dropped, new columns are added, bad widths are ignored |
 | views | named views are saved, applied and deleted; broken storage falls back to the default |
 
+**[period.test.ts](../packages/ui/test/period.test.ts)** — report periods
+
+| Test | What it protects |
+|---|---|
+| calendar year | whole year, 4 quarters, 12 months with the right last days (February) |
+| fiscal year from July | quarters and months count from the fiscal year start |
+| short fiscal year | the first month starts on the start day; the last quarter is shorter |
+| balance side | positive balances show as S (Soll), negative as H (Haben) |
+
 **[journal-rows.test.ts](../packages/ui/test/journal-rows.test.ts)** — journal row model
 
 | Test | What it protects |
@@ -382,6 +391,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | colour palette | a palette chosen in the settings is applied and remembered after reload |
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
+
+**[reports.spec.ts](../tests/e2e/reports.spec.ts)** — SuSa and Kontoblatt; also the plan's end-to-end case (PLAN 7.2: set up a company, book, see it in the SuSa)
+
+| Test | What it protects |
+|---|---|
+| setup → SuSa → Kontoblatt | two bookings (one with VSt19) show in the SuSa with S/H balances; Σ Soll = Σ Haben and the balances add up to 0; for February the January booking is in the EB-Wert; a click opens the account's Kontoblatt for the same period (readable URL); running balance per line; another account via the picker |
+| empty period, quarter | an empty company shows "no entries"; in Q2 a March booking appears only as opening balance; "only accounts with a balance" keeps it |
 
 **[journal.spec.ts](../tests/e2e/journal.spec.ts)** — journal screen
 

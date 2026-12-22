@@ -1,8 +1,9 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
 import { Layout } from "./Layout";
-import { ComingSoon, DashboardPage } from "./pages/Dashboard";
+import { DashboardPage } from "./pages/Dashboard";
 import { JournalPage } from "./pages/Journal";
+import { AccountLedgerPage } from "./pages/AccountLedger";
+import { TrialBalancePage } from "./pages/TrialBalance";
 import { SettingsPage } from "./pages/Settings";
 import { BookPage } from "./pages/Book";
 import { SetupPage } from "./pages/Setup";
@@ -15,24 +16,32 @@ const root = createRootRoute({
   ),
 });
 
-const soon = (key: string) =>
-  function Soon() {
-    const { t } = useTranslation();
-    return <ComingSoon title={t(`nav.${key}`)} />;
-  };
+const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+const dateStr = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+type ReportSearch = { account?: string | undefined; from?: string | undefined; to?: string | undefined };
+const reportSearch = (s: Record<string, unknown>): ReportSearch => ({ account: str(s.account), from: dateStr(s.from), to: dateStr(s.to) });
 
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: DashboardPage }),
   createRoute({ getParentRoute: () => root, path: "/book", component: BookPage }),
   createRoute({ getParentRoute: () => root, path: "/journal", component: JournalPage }),
-  createRoute({ getParentRoute: () => root, path: "/accounts", component: soon("accounts") }),
-  createRoute({ getParentRoute: () => root, path: "/trial-balance", component: soon("trialBalance") }),
+  createRoute({ getParentRoute: () => root, path: "/accounts", component: AccountLedgerPage, validateSearch: reportSearch }),
+  createRoute({ getParentRoute: () => root, path: "/trial-balance", component: TrialBalancePage, validateSearch: reportSearch }),
   createRoute({ getParentRoute: () => root, path: "/settings", component: SettingsPage }),
   createRoute({ getParentRoute: () => root, path: "/setup", component: SetupPage }),
 ];
 
 export const routeTree = root.addChildren(routes);
-export const router = createRouter({ routeTree });
+// Search parameters are plain strings (account numbers, dates): keep the URL readable,
+// e.g. /accounts?account=590&from=2026-02-01, instead of JSON-quoted values.
+export const router = createRouter({
+  routeTree,
+  parseSearch: (s) => Object.fromEntries(new URLSearchParams(s)),
+  stringifySearch: (o) => {
+    const p = new URLSearchParams(Object.entries(o).filter((kv): kv is [string, string] => typeof kv[1] === "string" && kv[1] !== ""));
+    return p.size ? `?${p}` : "";
+  },
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

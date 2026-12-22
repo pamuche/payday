@@ -203,5 +203,39 @@
       "postedBy": "Posted by",
       "id": "ID"
     }
+  },
+  "reports": {
+    "period": "Period",
+    "wholeYear": "Whole fiscal year",
+    "quarter": "Quarter {{n}}",
+    "custom": "Custom"
+  },
+  "susa": {
+    "title": "Trial balance",
+    "account": "Account",
+    "name": "Name",
+    "opening": "Opening",
+    "closing": "Balance",
+    "total": "Total",
+    "empty": "No entries in this period.",
+    "onlyBalance": "Only accounts with a balance"
+  },
+  "ledger": {
+    "title": "Account ledger",
+    "account": "Account",
+    "choose": "Please choose an account.",
+    "opening": "Opening balance",
+    "closing": "Closing balance",
+    "empty": "No entries on this account in this period.",
+    "col": {
+      "no": "No.",
+      "date": "Date",
+      "text": "Text",
+      "counter": "Counter-account",
+      "taxCode": "Tax code",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance"
+    }
   }
 }

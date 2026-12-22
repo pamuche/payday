@@ -145,6 +145,40 @@ export interface JournalQuery {
   min?: string;
   max?: string;
 }
+export interface TrialBalanceRowDto {
+  account: string;
+  opening: string;
+  debit: string;
+  credit: string;
+  closing: string;
+}
+export interface TrialBalanceDto {
+  period: { from: string; to: string };
+  rows: TrialBalanceRowDto[];
+  totals: Omit<TrialBalanceRowDto, "account">;
+}
+export interface LedgerLineDto {
+  entryId: string;
+  number: number;
+  fiscalYear: string;
+  date: string;
+  text: string;
+  debit: string;
+  credit: string;
+  balance: string;
+  counterAccounts: string[];
+  taxCode?: string;
+  reverses?: string;
+}
+export interface AccountLedgerDto {
+  account: string;
+  period: { from: string; to: string };
+  opening: string;
+  lines: LedgerLineDto[];
+  debit: string;
+  credit: string;
+  closing: string;
+}
 export interface FiscalYearDto {
   start: string;
   end: string;
@@ -173,6 +207,9 @@ export function ledgerApi(companyId: string) {
       return api<PostedDto[]>(c(`/entries${p.size ? `?${p}` : ""}`));
     },
     drafts: () => api<DraftDto[]>(c("/drafts")),
+    susa: (from: string, to: string) => api<TrialBalanceDto>(c(`/susa?from=${from}&to=${to}`)),
+    ledger: (account: string, from: string, to: string) =>
+      api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?from=${from}&to=${to}`)),
     deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
     reverse: (id: string, date: string, text?: string) =>
       api<PostedDto>(c(`/entries/${id}/reverse`), { method: "POST", body: { date, ...(text ? { text } : {}) } }),

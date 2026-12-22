@@ -1,0 +1,118 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { ledgerApi, type LedgerLineDto } from "../api/client";
+import { AccountPicker } from "../booking/AccountPicker";
+import { formatCents } from "../booking/format";
+import { Notice, PageHeader, Panel } from "../components/ui";
+import { useCompany } from "../company";
+import { accountLabel } from "../journal/rows";
+import { LEDGER_COLUMNS, ledgerSortValue } from "../reports/ledgerColumns";
+import { PeriodPicker, useDefaultRange, type Range } from "../reports/PeriodPicker";
+import { DataTable, type TableColumn } from "../table/DataTable";
+import { useLayoutStore } from "../table/useLayout";
+import { errorText } from "./Journal";
+import { Balance } from "./TrialBalance";
+
+// Kontoblatt: every booking on one account in a period, with Gegenkonten and running balance.
+
+export function AccountLedgerPage() {
+  const { t } = useTranslation();
+  const { current } = useCompany();
+  return (
+    <>
+      <PageHeader title={t("ledger.title")} subtitle={current?.name} />
+      {current ? <AccountLedger key={current.id} companyId={current.id} /> : <Notice>{t("company.noneYet")}</Notice>}
+    </>
+  );
+}
+
+function AccountLedger({ companyId }: { companyId: string }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === "en" ? "en" : "de";
+  const api = useMemo(() => ledgerApi(companyId), [companyId]);
+  const search = useSearch({ strict: false }) as { account?: string; from?: string; to?: string };
+  const navigate = useNavigate();
+  const fallback = useDefaultRange(companyId);
+  const range: Range | undefined = search.from && search.to ? { from: search.from, to: search.to } : fallback;
+  const account = search.account;
+  const go = (s: { account?: string | undefined } & Partial<Range>) => {
+    const next = { ...(account ? { account } : {}), ...(range ?? {}), ...s };
+    if (!next.account) delete next.account;
+    void navigate({ to: "/accounts", search: next, replace: true });
+  };
+
+  const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
+  const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
+  const ledger = useQuery({
+    queryKey: ["ledger", companyId, account, range],
+    queryFn: () => api.ledger(account!, range!.from, range!.to),
+    enabled: !!account && !!range,
+  });
+  const [store, setStore] = useLayoutStore("ledger", LEDGER_COLUMNS);
+
+  const columns: TableColumn<LedgerLineDto>[] = LEDGER_COLUMNS.map((c) => ({
+    ...c,
+    label: t(`ledger.col.${c.id}`),
+    ...(["debit", "credit", "balance"].includes(c.id) ? { align: "right" as const } : {}),
+    cell: (l: LedgerLineDto) => {
+      switch (c.id) {
+        case "no":
+          return <span className="num">{`${l.fiscalYear}/${l.number}`}</span>;
+        case "date":
+          return l.date;
+        case "text":
+          return l.text;
+        case "counter":
+          return l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+        case "taxCode":
+          return l.taxCode ?? "";
+        case "debit":
+          return BigInt(l.debit) ? formatCents(l.debit, lang) : "";
+        case "credit":
+          return BigInt(l.credit) ? formatCents(l.credit, lang) : "";
+        case "balance":
+          return <Balance cents={l.balance} lang={lang} />;
+      }
+      return null;
+    },
+  }));
+
+  const d = ledger.data;
+  return (
+    <Panel title={account ? accountLabel(account, byNo) : t("ledger.title")} actions={<PeriodPicker companyId={companyId} value={range} onChange={(r) => go(r)} />}>
+      <div className="mb-3 max-w-md">
+        <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
+      </div>
+      {!account && <Notice>{t("ledger.choose")}</Notice>}
+      {ledger.isError && <Notice tone="error">{errorText(ledger.error)}</Notice>}
+      {account && d && (
+        <>
+          <p data-testid="ledger-opening" className="mb-2 text-sm">
+            {t("ledger.opening")}: <span className="num"><Balance cents={d.opening} lang={lang} /></span>
+          </p>
+          <DataTable
+            name="ledger"
+            columns={columns}
+            rows={d.lines}
+            rowKey={(l) => l.entryId}
+            sortValue={ledgerSortValue}
+            store={store}
+            onStore={setStore}
+            empty={t("ledger.empty")}
+            rowClass={(l) => (l.reverses ? "text-muted" : "")}
+          />
+          <dl data-testid="ledger-totals" className="mt-3 grid max-w-md grid-cols-2 gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted">{t("book.debit")}</dt>
+            <dd className="num text-right">{formatCents(d.debit, lang)}</dd>
+            <dt className="text-muted">{t("book.credit")}</dt>
+            <dd className="num text-right">{formatCents(d.credit, lang)}</dd>
+            <dt className="font-semibold">{t("ledger.closing")}</dt>
+            <dd data-testid="ledger-closing" className="num text-right font-semibold"><Balance cents={d.closing} lang={lang} /></dd>
+          </dl>
+        </>
+      )}
+    </Panel>
+  );
+}

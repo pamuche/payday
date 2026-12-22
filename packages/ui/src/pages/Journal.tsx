@@ -30,7 +30,7 @@ export function JournalPage() {
   );
 }
 
-function errorText(e: unknown): string {
+export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     const issues = (e.body as { issues?: LedgerIssueDto[] } | undefined)?.issues;
     if (issues?.length) return issues.map((i) => i.message).join(" · ");
