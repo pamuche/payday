@@ -51,3 +51,25 @@ export interface Company {
 export const companiesApi = {
   list: () => api<Company[]>("/companies"),
 };
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+}
+export interface Catalog {
+  legalForms: CatalogItem[];
+  sizeClasses: CatalogItem[];
+  charts: CatalogItem[];
+  taxSets: CatalogItem[];
+}
+
+export interface ConfigIssueDto {
+  path: string;
+  message: string;
+}
+
+export const setupApi = {
+  catalog: () => api<Catalog>("/catalog"),
+  createCompany: (config: Record<string, unknown>) =>
+    api<Company>("/companies", { method: "POST", body: { config } }),
+};

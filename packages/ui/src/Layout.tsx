@@ -31,6 +31,9 @@ function CompanySwitcher() {
           <option key={c.id} value={c.id}>{c.name}</option>
         ))}
       </select>
+      <Link to="/setup" data-testid="new-company" className="mt-1 inline-block text-xs text-nav-text underline">
+        {t("company.new")}
+      </Link>
     </label>
   );
 }

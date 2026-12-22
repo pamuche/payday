@@ -9,12 +9,14 @@
     "journal": "Journal",
     "accounts": "Kontenblätter",
     "trialBalance": "SuSa",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "setup": "Einrichtung"
   },
   "company": {
     "switcher": "Firma",
     "none": "Keine Firma ausgewählt",
-    "noneYet": "Noch keine Firma angelegt. Die Einrichtung folgt im nächsten Schritt."
+    "noneYet": "Noch keine Firma angelegt.",
+    "new": "+ Neue Firma anlegen"
   },
   "settings": {
     "language": "Sprache",
@@ -38,6 +40,41 @@
     "empty": "Hier erscheinen bald Kontostände, Ergebnis und offene Buchungen."
   },
   "common": {
-    "comingSoon": "Diese Ansicht entsteht in den nächsten Schritten von M2."
+    "comingSoon": "Diese Ansicht entsteht in den nächsten Schritten von M2.",
+    "yes": "ja",
+    "no": "nein"
+  },
+  "setup": {
+    "title": "Neue Firma einrichten",
+    "subtitle": "Stammdaten, Kontenrahmen, Geschäftsjahr und Umsatzsteuer. Alles lässt sich später in den Einstellungen ändern.",
+    "steps": "Schritte",
+    "step": {
+      "company": "Firma",
+      "books": "Buchführung",
+      "fiscal_year": "Geschäftsjahr",
+      "vat": "Umsatzsteuer",
+      "review": "Prüfen und anlegen"
+    },
+    "back": "Zurück",
+    "next": "Weiter",
+    "create": "Firma anlegen",
+    "choose": "Bitte wählen …",
+    "useOptional": "{{name}} verwenden"
+  },
+  "enum": {
+    "strict": "Streng (GoBD)",
+    "relaxed": "Locker (Test, Übung)",
+    "soll": "Soll-Versteuerung",
+    "ist": "Ist-Versteuerung",
+    "monthly": "monatlich",
+    "quarterly": "vierteljährlich",
+    "yearly": "jährlich",
+    "de-DE": "Deutsch",
+    "en": "Englisch",
+    "auto": "automatisch (§ 267 HGB)",
+    "kleinst": "Kleinstkapitalgesellschaft",
+    "klein": "klein",
+    "mittel": "mittelgroß",
+    "gross": "groß"
   }
 }

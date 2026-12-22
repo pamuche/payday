@@ -9,12 +9,14 @@
     "journal": "Journal",
     "accounts": "Account ledgers",
     "trialBalance": "Trial balance",
-    "settings": "Settings"
+    "settings": "Settings",
+    "setup": "Setup"
   },
   "company": {
     "switcher": "Company",
     "none": "No company selected",
-    "noneYet": "No company yet. Setup follows in the next step."
+    "noneYet": "No company yet.",
+    "new": "+ Set up a new company"
   },
   "settings": {
     "language": "Language",
@@ -38,6 +40,41 @@
     "empty": "Bank balances, results and open bookings will appear here soon."
   },
   "common": {
-    "comingSoon": "This screen is built in the next M2 steps."
+    "comingSoon": "This screen is built in the next M2 steps.",
+    "yes": "yes",
+    "no": "no"
+  },
+  "setup": {
+    "title": "Set up a new company",
+    "subtitle": "Master data, chart of accounts, fiscal year and VAT. Everything can be changed later in the settings.",
+    "steps": "Steps",
+    "step": {
+      "company": "Company",
+      "books": "Books",
+      "fiscal_year": "Fiscal year",
+      "vat": "VAT",
+      "review": "Review and create"
+    },
+    "back": "Back",
+    "next": "Next",
+    "create": "Create company",
+    "choose": "Please choose …",
+    "useOptional": "Use {{name}}"
+  },
+  "enum": {
+    "strict": "Strict (GoBD)",
+    "relaxed": "Relaxed (test, training)",
+    "soll": "Accrual (Soll)",
+    "ist": "Cash (Ist)",
+    "monthly": "monthly",
+    "quarterly": "quarterly",
+    "yearly": "yearly",
+    "de-DE": "German",
+    "en": "English",
+    "auto": "automatic (§ 267 HGB)",
+    "kleinst": "Micro company",
+    "klein": "small",
+    "mittel": "medium",
+    "gross": "large"
   }
 }

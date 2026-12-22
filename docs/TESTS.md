@@ -204,7 +204,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 
 | Test | What it protects |
 |---|---|
-| catalog | the setup wizard gets the available charts and tax code files |
+| catalog | the setup wizard gets legal forms (with names), size classes, charts and tax code files |
 | invalid configuration | a company with a broken config is refused with the config issues, nothing is created |
 | account search | search by number prefix and by name |
 | preview | the booking dialog sees the VAT split from the core; nothing is written; an unbalanced draft is reported |
@@ -242,6 +242,22 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | palettes offered | every palette is shown; Warm is preselected and its colours are applied |
 | choose palette and mode | the page colours change at once, dark mode sets the `dark` class, the choice is remembered |
 | stored values | an unknown stored palette falls back to the default; the older dark switch is still honoured |
+
+**[schemaForm.test.ts](../packages/ui/test/schemaForm.test.ts)** — settings schema → form values (PLAN 3.13)
+
+| Test | What it protects |
+|---|---|
+| start values | defaults come from the schema; the short first year (an optional group) starts switched off |
+| hidden fields | fields with `when` are hidden and left out of the config (e.g. VAT method when VAT is off) |
+| setPath | nested values are set without changing the previous state |
+| issues per step | config issues are assigned to the step that owns the setting |
+
+**[setup.test.tsx](../packages/ui/test/setup.test.tsx)** — setup wizard (A1, jsdom, mocked server)
+
+| Test | What it protects |
+|---|---|
+| missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
+| full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
 
 ### Bookkeeping engine — `tests/ledger/`
 
@@ -314,6 +330,8 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | language switch | German ↔ English in the settings changes the texts and is remembered after reload |
 | menu | the menu links open the screens and mark the current one |
 | colour palette | a palette chosen in the settings is applied and remembered after reload |
+
+**[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and appears selected in the company switcher
 | dark mode | can be switched and is remembered after reload |
 
 ## Planned tests

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useCompany } from "../company";
 import { Notice, PageHeader, Panel } from "../components/ui";
@@ -28,7 +29,11 @@ export function DashboardPage() {
     <>
       <PageHeader title={t("nav.dashboard")} subtitle={current?.name} />
       <div className="flex max-w-4xl flex-col gap-4">
-        {!loading && !current && <Notice>{t("company.noneYet")}</Notice>}
+        {!loading && !current && (
+          <Notice>
+            {t("company.noneYet")} <Link to="/setup">{t("company.new")}</Link>
+          </Notice>
+        )}
         <Panel>
           <p className="mb-1 font-medium">{t("dashboard.welcome")}</p>
           <p className="mb-4 text-muted">{t("dashboard.empty")}</p>

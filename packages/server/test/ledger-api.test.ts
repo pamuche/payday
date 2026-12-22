@@ -59,8 +59,11 @@ for (const h of harnesses) {
 
     it("catalog lists the charts and tax code files for the wizard", async () => {
       const r = await api(tenantA, "GET", "/api/catalog");
-      expect(r.json().charts.map((c: { id: string }) => c.id)).toContain("testframe");
-      expect(r.json().taxSets).toContain("de-ust");
+      const ids = (k: string) => r.json()[k].map((c: { id: string }) => c.id);
+      expect(ids("charts")).toContain("testframe");
+      expect(ids("taxSets")).toContain("de-ust");
+      expect(r.json().legalForms).toContainEqual({ id: "gmbh", name: "GmbH" });
+      expect(ids("sizeClasses")).toContain("kleinst");
     });
 
     it("an invalid configuration is refused with the config issues", async () => {

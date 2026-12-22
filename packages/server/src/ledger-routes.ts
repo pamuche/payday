@@ -74,11 +74,12 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   // ------------------------------------------------------------ setup (wizard)
 
+  /** Choices for the setup wizard and settings screens, with display names. */
   app.get("/api/catalog", async () => ({
-    legalForms: [...opts.data.legalForms.keys()],
-    sizeClasses: [...catalog.sizeClasses],
+    legalForms: [...opts.data.legalForms.values()].map((l) => ({ id: l.id, name: l.name })),
+    sizeClasses: [...catalog.sizeClasses].map((id) => ({ id, name: id })),
     charts: [...opts.data.charts.values()].map((c) => ({ id: c.manifest.id, name: c.manifest.name })),
-    taxSets: [...opts.data.taxSets.keys()],
+    taxSets: [...opts.data.taxSets.keys()].map((id) => ({ id, name: id })),
   }));
 
   /** Create a company from a configuration (the wizard's result) and install its chart. */
