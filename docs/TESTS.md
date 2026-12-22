@@ -89,6 +89,15 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | other settings | unknown legal form/chart/size class/setting, bad GoBD mode, locale, fiscal year start |
 | banks | duplicate ids, IBAN check digits, ledger account must exist in the chart, unknown connector |
 
+**[config-change.test.ts](../packages/core/test/config-change.test.ts)** — changing a company's settings (A11)
+
+| Test | Protects |
+|---|---|
+| diff | only changed settings are listed, with old and new value |
+| locks | the chart is always locked; after posting, the fiscal year and VAT settings in force up to the last posting date are locked |
+| refused changes | chart exchange; GoBD mode switch outside what `GobdPolicy` allows; fiscal year or a used VAT setting after posting |
+| allowed changes | a new VAT setting after the last posting date; anything before the first posting |
+
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
 | Test | Protects |
@@ -188,6 +197,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | batch editing (C15) | strict: the preview changes nothing and shows the numbers that applying then uses; applying gives Storno + corrected entry per booking, categories carried over, chain intact; undo corrects again by the same rules and restores lines, text and categories; a second undo is refused; a category-only batch never touches the record; one booking that can't be changed (reversed) or an unknown account stops the whole batch and nothing changes; relaxed: changed in place with the same number, undo restores it; drafts change in place; another tenant can't use batches |
 | concurrency | 50 entries posted at the same moment get the numbers 1–50 without gaps, and the chain verifies (on Postgres: row lock; on SQLite: queued transactions) |
 | tampering | an amount changed directly in the database with the triggers switched off is found by the chain check at the right entry |
+| company settings (A11) | preview shows the changes and writes nothing; saving raises the version and logs the change; an unchanged save writes nothing; a stale version is refused; invalid settings and a chart change are refused; after posting, the fiscal year and the used VAT setting are locked while a later VAT setting is allowed; other tenants get nothing |
 
 ### Server — `packages/server/test/`
 
@@ -218,6 +228,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+| company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
 
@@ -257,6 +268,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | hidden fields | fields with `when` are hidden and left out of the config (e.g. VAT method when VAT is off) |
 | setPath | nested values are set without changing the previous state |
 | issues per step | config issues are assigned to the step that owns the setting |
+| fromRaw | a stored company.yaml gives form values that turn back into the same settings (company settings screen, A11) |
 
 **[setup.test.tsx](../packages/ui/test/setup.test.tsx)** — setup wizard (A1, jsdom, mocked server)
 
@@ -447,6 +459,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | replace account + undo | two selected posted bookings get the Barkasse instead of the Girokonto; the preview shows "Storno + Neubuchung" with the numbers and changes nothing; applying adds Storno and corrected entry for each, the unselected booking stays; undo from the history restores the Girokonto by the same rules |
 | refused batch | a selection with a reversed booking is shown as not possible, can't be applied, and nothing changes |
+
+**[company-settings.spec.ts](../tests/e2e/company-settings.spec.ts)** — company settings screen (A11)
+
+| Test | What it protects |
+|---|---|
+| preview, save, locks, VAT, file | "Konfigurieren" opens the settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 

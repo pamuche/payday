@@ -17,6 +17,12 @@ import {
   type Hasher,
   type IsoDate,
   checkCategoryValues,
+  checkConfigChange,
+  configLocks,
+  diffConfig,
+  fiscalYearOf,
+  type ConfigChange,
+  type ConfigLock,
   applyBatchChange,
   batchAction,
   categoriesChange,
@@ -822,6 +828,69 @@ export class LedgerService {
       );
       if (rows.length !== 1) throw new LedgerError("draft not found");
       await this.repo.logChange(db, companyId, "journal_entry", id, 2, "delete");
+    });
+  }
+
+  // ---------------------------------------------------------------- company settings (A11, PLAN 3.13)
+
+  /** The company's configuration as stored (company.yaml shape), its version and the locked settings. */
+  rawConfig(
+    companyId: string,
+  ): Promise<{ config: Record<string, unknown>; version: number; locks: ConfigLock[]; postedUntil: IsoDate | null }> {
+    return this.tx(companyId, async (db) => {
+      const [c] = await db.all<Row>("SELECT config, version FROM company WHERE id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
+      const ctx = await this.loadContext(db, companyId);
+      const facts = await this.lockFacts(db, companyId, ctx);
+      return {
+        config: json(c!.config) as Record<string, unknown>,
+        version: Number(c!.version),
+        locks: configLocks(ctx.config, facts),
+        postedUntil: facts.postedUntil ?? null,
+      };
+    });
+  }
+
+  private async lockFacts(db: Db, companyId: string, ctx: PostingContext & { closedYears?: ReadonlySet<IsoDate> }) {
+    const [m] = await db.all<Row>("SELECT max(entry_date) AS d FROM journal_entry WHERE company_id = ? AND status = 'posted'", [companyId]);
+    const today = this.now().slice(0, 10) as IsoDate;
+    const fy = fiscalYearOf(ctx.config.fiscalYear, today);
+    return {
+      ...(m?.d ? { postedUntil: String(m.d) as IsoDate } : {}),
+      currentYearClosed: ctx.closedYears?.has(fy.start) ?? false,
+    };
+  }
+
+  /**
+   * Replaces the configuration after the same checks as the file import, plus the locks the
+   * books impose. With `preview` nothing is saved. A save without changes writes nothing (no
+   * audit entry). `expectedVersion` guards against overwriting someone else's change.
+   */
+  updateConfig(
+    companyId: string,
+    raw: unknown,
+    opts: { expectedVersion: number; preview?: boolean },
+  ): Promise<{ ok: boolean; changes: ConfigChange[]; issues: ConfigIssue[]; version: number }> {
+    return this.tx(companyId, async (db) => {
+      await this.lockLedger(db, companyId);
+      const [c] = await db.all<Row>("SELECT config, version FROM company WHERE id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
+      const version = Number(c!.version);
+      if (version !== opts.expectedVersion)
+        throw new LedgerError("the settings were changed in the meantime; reload and try again");
+      const beforeRaw = json(c!.config) as Record<string, unknown>;
+      const changes = diffConfig(beforeRaw, raw);
+      const parsed = parseCompanyConfig(raw, this.catalog);
+      if (!parsed.ok) return { ok: false, changes, issues: parsed.issues, version };
+      const ctx = await this.loadContext(db, companyId);
+      const issues = checkConfigChange(ctx.config, parsed.value, await this.lockFacts(db, companyId, ctx));
+      if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, changes, issues, version };
+      const rows = await db.all<{ version: number }>(
+        "UPDATE company SET config = ?, name = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? AND tenant_id = ? RETURNING version",
+        [JSON.stringify(raw), parsed.value.name, this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId],
+      );
+      const next = Number(rows[0]!.version);
+      await this.repo.logChange(db, companyId, "company", companyId, next, "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "update_config", entity: "company", entityId: companyId, data: { changes } });
+      return { ok: true, changes, issues: [], version: next };
     });
   }
 

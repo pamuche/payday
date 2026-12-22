@@ -138,7 +138,6 @@
     "logoType": "Bitte ein PNG-, JPEG- oder WebP-Bild wählen.",
     "logoSize": "Das Logo darf höchstens 512 KB groß sein.",
     "configure": "Konfigurieren",
-    "configureSoon": "Die Einstellungsseiten der Firma folgen in M2 (A11).",
     "use": "Verwenden"
   },
   "table": {
@@ -303,5 +302,39 @@
     "undoConfirm": "Rückgängig machen",
     "undoneMsg_one": "Stapel rückgängig gemacht ({{count}} Buchung).",
     "undoneMsg_other": "Stapel rückgängig gemacht ({{count}} Buchungen)."
+  },
+  "companySettings": {
+    "title": "Firmeneinstellungen",
+    "back": "← Firmen",
+    "notFound": "Firma nicht gefunden.",
+    "section": {
+      "company": "Firma",
+      "books": "Buchführung",
+      "fiscal_year": "Geschäftsjahr",
+      "vat": "Umsatzsteuer",
+      "file": "Datei (company.yaml)"
+    },
+    "locked": "Gesperrt: {{reason}}",
+    "vatPeriod": "Gültig ab {{from}}",
+    "vatPeriodNew": "Neue Einstellung",
+    "vatUsed": "Von gebuchten Belegen verwendet (gebucht bis {{until}}) – nicht mehr änderbar.",
+    "vatAdd": "Neue Einstellung ab …",
+    "vatRemove": "Einstellung entfernen",
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "noChanges": "Keine Änderungen.",
+    "changes": "Änderungen",
+    "saved": "Gespeichert (Version {{version}}).",
+    "issues": "Nicht möglich",
+    "empty": "(leer)",
+    "showFile": "Datei anzeigen",
+    "hideFile": "Datei ausblenden",
+    "export": "Exportieren",
+    "import": "Importieren …",
+    "importPreview": "Import aus {{name}}: bitte die Änderungen prüfen.",
+    "importApply": "Import übernehmen",
+    "fileHint": "Die Einstellungen als company.yaml. Ein Import wird genauso geprüft wie die Eingabe hier, und vor dem Speichern werden die Änderungen gezeigt.",
+    "otherHint": "Buchungskategorien, Bankkonten und Module werden auf eigenen Seiten gepflegt und hier unverändert übernommen."
   }
 }

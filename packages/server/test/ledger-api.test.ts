@@ -268,6 +268,38 @@ for (const h of harnesses) {
       expect((await C("POST", "/batches", { entryIds: ids, change: { date: "1.4.2026" } })).statusCode).toBe(400);
     });
 
+    it("company settings (A11): raw config, preview, save, YAML file export and import, locks", async () => {
+      const r0 = await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Einstellungen GmbH" } });
+      const co = r0.json().id as string;
+      const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) =>
+        api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const raw = (await C("GET", "/config/raw")).json();
+      expect(raw.config.name).toBe("Einstellungen GmbH");
+      expect(raw.locks.map((l: { path: string }) => l.path)).toEqual(["chart"]);
+
+      const pv = await C("PUT", "/config", { config: { ...raw.config, name: "Einstellungen AG" }, expectedVersion: raw.version, preview: true });
+      expect(pv.statusCode).toBe(200);
+      expect(pv.json().changes).toEqual([{ path: "name", before: "Einstellungen GmbH", after: "Einstellungen AG" }]);
+      expect((await C("GET", "/config/raw")).json().config.name).toBe("Einstellungen GmbH");
+
+      const file = await C("GET", "/config/file");
+      expect(file.headers["content-type"]).toMatch(/yaml/);
+      expect(file.body).toContain("name: Einstellungen GmbH");
+      const imported = await C("PUT", "/config", { yaml: file.body.replace("Einstellungen GmbH", "Import GmbH"), expectedVersion: raw.version });
+      expect(imported.statusCode, imported.body).toBe(200);
+      expect(imported.json().version).toBe(raw.version + 1);
+      const list = (await api(tenantA, "GET", "/api/companies")).json();
+      expect(list.find((c: { id: string }) => c.id === co).name).toBe("Import GmbH");
+
+      const locked = await C("PUT", "/config", { config: { ...raw.config, chart: "nope" }, expectedVersion: raw.version + 1 });
+      expect(locked.statusCode).toBe(422);
+      expect((await C("PUT", "/config", { yaml: "name: [unclosed", expectedVersion: 1 })).statusCode).toBe(400);
+      expect((await C("PUT", "/config", { config: raw.config })).statusCode).toBe(400);
+      expect((await C("PUT", "/config", { config: raw.config, expectedVersion: 1 })).statusCode).toBe(422); // stale
+      expect((await api(tenantB, "GET", `/api/companies/${co}/config/raw`)).statusCode).toBe(404);
+      expect((await api(tenantB, "PUT", `/api/companies/${co}/config`, { config: raw.config, expectedVersion: 1 })).statusCode).toBe(404);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { BUILTIN_MODULES, COMPANY_SETTINGS, parseCompanyConfig, type ConfigIssue, type SettingField } from "@payday/core";
 import { ApiError, setupApi, type Catalog, type ConfigIssueDto } from "../api/client";
 import { useCompany } from "../company";
@@ -22,7 +23,7 @@ const STEPS: { id: string; sections: Section[] }[] = [
   { id: "review", sections: [] },
 ];
 
-const WIZARD_FIELDS = COMPANY_SETTINGS.filter((f) => f.type.kind !== "list" && f.type.kind !== "map");
+export const WIZARD_FIELDS = COMPANY_SETTINGS.filter((f) => f.type.kind !== "list" && f.type.kind !== "map");
 
 export function validate(raw: Record<string, unknown>, catalog: Catalog): ConfigIssue[] {
   const r = parseCompanyConfig(raw, {
@@ -33,6 +34,19 @@ export function validate(raw: Record<string, unknown>, catalog: Catalog): Config
     modules: BUILTIN_MODULES,
   });
   return r.ok ? [] : r.issues;
+}
+
+/** Choices for the catalog fields (legal forms, charts, tax code files, size classes). */
+export function catalogOptions(catalog: Catalog, t: TFunction): CatalogOptions {
+  const items = (list: { id: string; name: string }[], prefix?: string) =>
+    list.map((c) => ({ value: c.id, label: prefix ? t(`${prefix}.${c.id}`, { defaultValue: c.name }) : c.name }));
+  return {
+    legalForms: items(catalog.legalForms),
+    charts: items(catalog.charts),
+    taxSets: items(catalog.taxSets),
+    sizeClasses: items(catalog.sizeClasses, "enum"),
+    sizeClassesOrAuto: [{ value: "auto", label: t("enum.auto") }, ...items(catalog.sizeClasses, "enum")],
+  };
 }
 
 export function SetupPage() {
@@ -56,17 +70,7 @@ function Wizard({ catalog }: { catalog: Catalog }) {
   const [values, setValues] = useState<FormValues>(() => initialValues(WIZARD_FIELDS));
   const [shownIssues, setShownIssues] = useState<ConfigIssue[]>([]);
 
-  const options: CatalogOptions = useMemo(() => {
-    const items = (list: { id: string; name: string }[], prefix?: string) =>
-      list.map((c) => ({ value: c.id, label: prefix ? t(`${prefix}.${c.id}`, { defaultValue: c.name }) : c.name }));
-    return {
-      legalForms: items(catalog.legalForms),
-      charts: items(catalog.charts),
-      taxSets: items(catalog.taxSets),
-      sizeClasses: items(catalog.sizeClasses, "enum"),
-      sizeClassesOrAuto: [{ value: "auto", label: t("enum.auto") }, ...items(catalog.sizeClasses, "enum")],
-    };
-  }, [catalog, t]);
+  const options = useMemo(() => catalogOptions(catalog, t), [catalog, t]);
 
   const raw = toRaw(WIZARD_FIELDS, values);
   const current = STEPS[step]!;

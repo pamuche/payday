@@ -534,6 +534,66 @@ for (const h of harnesses) {
       });
     });
 
+    describe("company settings (A11)", () => {
+      let co: string;
+      const audits = async () =>
+        (await db.all<{ n: number }>("SELECT count(*) AS n FROM audit_log WHERE company_id = ? AND action = 'update_config'", [co]))[0]!.n;
+      beforeAll(async () => {
+        co = await new TenantRepo(db, ctx).createCompany("Settings GmbH", { ...companyConfig("strict"), name: "Settings GmbH" });
+        await ledger.installChart(co, chart, taxSets);
+      });
+
+      it("preview saves nothing; a save changes config and name, with one audit entry; no changes = no audit", async () => {
+        const r0 = await ledger.rawConfig(co);
+        expect(r0.locks.map((l) => l.path)).toEqual(["chart"]);
+        const next = { ...r0.config, name: "Settings AG" };
+        const pv = await ledger.updateConfig(co, next, { expectedVersion: r0.version, preview: true });
+        expect(pv).toMatchObject({ ok: true, changes: [{ path: "name", before: "Settings GmbH", after: "Settings AG" }], version: r0.version });
+        expect((await ledger.rawConfig(co)).config.name).toBe("Settings GmbH");
+        const saved = await ledger.updateConfig(co, next, { expectedVersion: r0.version });
+        expect(saved.version).toBe(r0.version + 1);
+        expect((await new TenantRepo(db, ctx).getCompany(co))!.name).toBe("Settings AG");
+        expect(Number(await audits())).toBe(1);
+        const same = await ledger.updateConfig(co, next, { expectedVersion: saved.version });
+        expect(same).toMatchObject({ ok: true, changes: [], version: saved.version });
+        expect(Number(await audits())).toBe(1);
+      });
+
+      it("a stale version is refused (someone else saved in between)", async () => {
+        const r = await ledger.rawConfig(co);
+        await expect(ledger.updateConfig(co, r.config, { expectedVersion: r.version - 1 })).rejects.toThrow(/changed in the meantime/);
+      });
+
+      it("invalid configs and locked settings are refused with their path", async () => {
+        const r = await ledger.rawConfig(co);
+        const bad = await ledger.updateConfig(co, { ...r.config, gobd_mode: "lax" }, { expectedVersion: r.version });
+        expect(bad.ok).toBe(false);
+        expect(bad.issues.map((i) => i.path)).toEqual(["gobd_mode"]);
+        const chart2 = await ledger.updateConfig(co, { ...r.config, chart: [...bundle.charts.keys()].find((k) => k !== "testframe") }, { expectedVersion: r.version });
+        expect(chart2.issues.map((i) => i.path)).toEqual(["chart"]);
+      });
+
+      it("after posting: fiscal year and used VAT settings are locked, a later VAT setting can be added", async () => {
+        await ledger.post(co, entry("2026-02-10"));
+        const r = await ledger.rawConfig(co);
+        expect(r.locks.map((l) => l.path)).toEqual(["chart", "fiscal_year", "vat"]);
+        const fy = await ledger.updateConfig(co, { ...r.config, fiscal_year: { start: "07-01" } }, { expectedVersion: r.version });
+        expect(fy.issues.map((i) => i.path)).toEqual(["fiscal_year"]);
+        const vatOld = r.config.vat as Record<string, unknown>;
+        const changedOld = await ledger.updateConfig(co, { ...r.config, vat: { ...vatOld, method: "ist" } }, { expectedVersion: r.version });
+        expect(changedOld.issues.map((i) => i.path)).toEqual(["vat"]);
+        const later = await ledger.updateConfig(co, { ...r.config, vat: [vatOld, { enabled: false, valid_from: "2027-01-01" }] }, { expectedVersion: r.version });
+        expect(later.ok).toBe(true);
+        expect((await ledger.config(co)).vat.map((v) => v.enabled)).toEqual([true, false]);
+      });
+
+      it("another tenant can neither read nor change the settings", async () => {
+        const other = new LedgerService(db, otherTenant, catalog);
+        await expect(other.rawConfig(co)).rejects.toThrow(/not accessible/);
+        await expect(other.updateConfig(co, {}, { expectedVersion: 1 })).rejects.toThrow(/not accessible/);
+      });
+    });
+
     describe("tenant isolation", () => {
       it("another tenant can't read or post in this company", async () => {
         const other = new LedgerService(db, otherTenant, catalog);

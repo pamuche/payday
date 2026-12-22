@@ -108,7 +108,9 @@ function CompanyRow({ company, isCurrent, shown, onShown, onSelect }: { company:
           {t("companies.removeLogo")}
         </Button>
       )}
-      <Button variant="ghost" disabled title={t("companies.configureSoon")}>{t("companies.configure")}</Button>
+      <Link to="/company-settings" search={{ id: company.id }} data-testid="configure" className="rounded-sm border border-border px-3 py-1 text-sm hover:bg-accent-soft">
+        {t("companies.configure")}
+      </Link>
       {error && <p role="alert" className="w-full text-sm text-danger">{error}</p>}
     </li>
   );

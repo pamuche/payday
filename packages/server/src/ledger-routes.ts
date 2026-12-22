@@ -19,6 +19,7 @@ import {
   type IsoDate,
 } from "@payday/core";
 import type { DataBundle } from "@payday/data";
+import { parse as parseYaml, stringify as toYaml } from "yaml";
 import { LedgerError, LedgerService, TenantRepo, newId, systemEnv, type Db } from "@payday/db";
 
 /**
@@ -184,6 +185,37 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const e = await ledger(req).post(company(req), d);
     const categories = cats ? await ledger(req).setCategories(company(req), e.id, cats) : undefined;
     return reply.code(201).send(categories && Object.keys(categories).length ? { ...e, categories } : e);
+  });
+
+  // ------------------------------------------------------------ company settings (A11, PLAN 3.13)
+
+  /** The configuration as stored, its version (for saving) and the locked settings with reasons. */
+  app.get("/api/companies/:companyId/config/raw", async (req) => ledger(req).rawConfig(company(req)));
+
+  /** The configuration as a company.yaml file (view / export). */
+  app.get("/api/companies/:companyId/config/file", async (req, reply) => {
+    const r = await ledger(req).rawConfig(company(req));
+    return reply.type("text/yaml; charset=utf-8").send(toYaml(r.config));
+  });
+
+  /**
+   * Save the configuration, from the screens (`config`) or an imported file (`yaml`), after
+   * the same checks as the file import plus the locks. `preview` shows the changes only.
+   */
+  app.put("/api/companies/:companyId/config", async (req, reply) => {
+    const b = (req.body ?? {}) as { config?: unknown; yaml?: unknown; expectedVersion?: unknown; preview?: unknown };
+    if (!Number.isInteger(b.expectedVersion)) throw new BadRequest("expectedVersion must be a number");
+    let raw: unknown = b.config;
+    if (typeof b.yaml === "string") {
+      try {
+        raw = parseYaml(b.yaml);
+      } catch (e) {
+        throw new BadRequest(`the file is not valid YAML: ${(e as Error).message}`);
+      }
+    }
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new BadRequest("config must be a mapping");
+    const r = await ledger(req).updateConfig(company(req), raw, { expectedVersion: b.expectedVersion as number, preview: b.preview === true });
+    return reply.code(r.ok ? 200 : 422).send(r);
   });
 
   // ------------------------------------------------------------ batch editing (C15)

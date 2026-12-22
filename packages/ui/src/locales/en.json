@@ -138,7 +138,6 @@
     "logoType": "Please choose a PNG, JPEG or WebP image.",
     "logoSize": "The logo may be at most 512 KB.",
     "configure": "Configure",
-    "configureSoon": "The company settings screens follow in M2 (A11).",
     "use": "Use"
   },
   "table": {
@@ -303,5 +302,39 @@
     "undoConfirm": "Undo",
     "undoneMsg_one": "Batch undone ({{count}} booking).",
     "undoneMsg_other": "Batch undone ({{count}} bookings)."
+  },
+  "companySettings": {
+    "title": "Company settings",
+    "back": "← Companies",
+    "notFound": "Company not found.",
+    "section": {
+      "company": "Company",
+      "books": "Bookkeeping",
+      "fiscal_year": "Fiscal year",
+      "vat": "VAT",
+      "file": "File (company.yaml)"
+    },
+    "locked": "Locked: {{reason}}",
+    "vatPeriod": "Valid from {{from}}",
+    "vatPeriodNew": "New setting",
+    "vatUsed": "Used by posted bookings (posted up to {{until}}); can no longer be changed.",
+    "vatAdd": "New setting from …",
+    "vatRemove": "Remove setting",
+    "check": "Check changes",
+    "save": "Save",
+    "discard": "Discard",
+    "noChanges": "No changes.",
+    "changes": "Changes",
+    "saved": "Saved (version {{version}}).",
+    "issues": "Not possible",
+    "empty": "(empty)",
+    "showFile": "Show file",
+    "hideFile": "Hide file",
+    "export": "Export",
+    "import": "Import …",
+    "importPreview": "Import from {{name}}: please check the changes.",
+    "importApply": "Apply import",
+    "fileHint": "The settings as company.yaml. An import is checked like the input here, and the changes are shown before saving.",
+    "otherHint": "Booking categories, bank accounts and modules have their own screens and are kept unchanged here."
   }
 }

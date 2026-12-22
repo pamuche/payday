@@ -72,3 +72,20 @@ export function issuesAt(issues: readonly ConfigIssue[], path: string): ConfigIs
 export function issuesUnder(issues: readonly ConfigIssue[], keys: readonly string[]): ConfigIssue[] {
   return issues.filter((i) => keys.some((k) => i.path === k || i.path.startsWith(`${k}.`) || i.path.startsWith(`${k}[`)));
 }
+
+/** The inverse of toRaw: form values from a stored company.yaml object (missing values get their start value). */
+export function fromRaw(fields: readonly SettingField[], raw: Record<string, unknown>): FormValues {
+  const out = initialValues(fields);
+  for (const f of fields) {
+    const v = raw[f.key];
+    if (v === undefined || v === null) continue;
+    if (f.type.kind === "group") {
+      if (typeof v === "object" && !Array.isArray(v)) out[f.key] = fromRaw(f.type.fields, v as Record<string, unknown>);
+    } else if (f.type.kind === "bool") {
+      if (typeof v === "boolean") out[f.key] = v;
+    } else if (f.type.kind !== "list" && f.type.kind !== "map" && f.type.kind !== "text_list") {
+      out[f.key] = String(v);
+    }
+  }
+  return out;
+}

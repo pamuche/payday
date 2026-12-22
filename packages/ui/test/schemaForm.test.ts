@@ -39,3 +39,21 @@ describe("settings schema → form values", () => {
     expect(issuesUnder(issues, ["name", "legal_form"]).map((i) => i.message)).toEqual(["z"]);
   });
 });
+
+describe("fromRaw (company settings, A11)", () => {
+  it("is the inverse of toRaw for the wizard fields", async () => {
+    const { COMPANY_SETTINGS } = await import("@payday/core");
+    const { fromRaw, toRaw } = await import("../src/settings/schemaForm");
+    const fields = COMPANY_SETTINGS.filter((f) => f.type.kind !== "list" && f.type.kind !== "map" && f.type.kind !== "text_list");
+    const raw = {
+      name: "Muster GmbH",
+      legal_form: "gmbh",
+      chart: "skr04",
+      fiscal_year: { start: "01-01" },
+      vat: { enabled: true, valid_from: "2026-01-01", method: "soll", filing_period: "monthly", tax_codes: "de-vat" },
+    };
+    const back = toRaw(fields, fromRaw(fields, raw));
+    expect(back).toMatchObject(raw);
+    expect(fromRaw(fields, {}).name).toBe("");
+  });
+});

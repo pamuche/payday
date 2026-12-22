@@ -75,6 +75,47 @@ export interface ConfigIssueDto {
   message: string;
 }
 
+export interface ConfigChangeDto {
+  path: string;
+  before: unknown;
+  after: unknown;
+}
+export interface RawConfigDto {
+  config: Record<string, unknown>;
+  version: number;
+  locks: { path: string; reason: string }[];
+  postedUntil: string | null;
+}
+export interface ConfigUpdateDto {
+  ok: boolean;
+  changes: ConfigChangeDto[];
+  issues: ConfigIssueDto[];
+  version: number;
+}
+
+/** Company settings (A11). A rejected save (422) is returned, not thrown, so its issues can be shown. */
+export function settingsApi(companyId: string) {
+  const c = `/companies/${companyId}/config`;
+  const save = async (body: { config?: Record<string, unknown>; yaml?: string; expectedVersion: number; preview: boolean }) => {
+    try {
+      return await api<ConfigUpdateDto>(c, { method: "PUT", body });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 422) return e.body as ConfigUpdateDto;
+      throw e;
+    }
+  };
+  return {
+    raw: () => api<RawConfigDto>(`${c}/raw`),
+    save,
+    file: async (): Promise<string> => {
+      const { tenantId } = await getSession();
+      const r = await fetch(`/api${c}/file`, { headers: { "x-payday-tenant": tenantId } });
+      if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`, null);
+      return r.text();
+    },
+  };
+}
+
 export const setupApi = {
   catalog: () => api<Catalog>("/catalog"),
   createCompany: (config: Record<string, unknown>) =>
