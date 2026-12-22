@@ -57,4 +57,11 @@ describe("locked settings", () => {
     expect(paths(raw, { ...raw, gobd_mode: "relaxed" }, { currentYearClosed: true })).toEqual(["gobd_mode"]);
     expect(paths(raw, { ...raw, gobd_mode: "relaxed" }, { currentYearClosed: false })).toEqual([]);
   });
+
+  it("a single VAT setting and a one-element list are the same; adding a second shows only the new one", () => {
+    const one = { name: "X", vat: { enabled: false, valid_from: "2026-01-01" } };
+    expect(diffConfig(one, { ...one, vat: [one.vat] })).toEqual([]);
+    const two = diffConfig(one, { ...one, vat: [one.vat, { enabled: false, valid_from: "2027-01-01" }] });
+    expect(two.map((c) => c.path)).toEqual(["vat[1].enabled", "vat[1].valid_from"]);
+  });
 });

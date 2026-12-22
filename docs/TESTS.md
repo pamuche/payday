@@ -97,6 +97,7 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | locks | the chart is always locked; after posting, the fiscal year and VAT settings in force up to the last posting date are locked |
 | refused changes | chart exchange; GoBD mode switch outside what `GobdPolicy` allows; fiscal year or a used VAT setting after posting |
 | allowed changes | a new VAT setting after the last posting date; anything before the first posting |
+| VAT as one setting or a list | both shapes compare equal; adding a second VAT setting lists only the new one in the preview |
 
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
@@ -265,6 +266,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | palettes offered | every palette is shown; Warm is preselected and its colours are applied |
 | choose palette and mode | the page colours change at once, dark mode sets the `dark` class, the choice is remembered |
 | stored values | an unknown stored palette falls back to the default; the older dark switch is still honoured |
+
+**[modulesBanks.test.ts](../packages/ui/test/modulesBanks.test.ts)** — modules and bank accounts in the company settings (A11)
+
+| Test | What it protects |
+|---|---|
+| modules | modules missing from the file use their default; values survive the round trip; a module whose dependency is off is reported |
+| banks | editing doesn't change the stored list; a new bank account gets a free id; empty optional texts are left out of company.yaml |
 
 **[schemaForm.test.ts](../packages/ui/test/schemaForm.test.ts)** — settings schema → form values (PLAN 3.13)
 
@@ -470,6 +478,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 | Test | What it protects |
 |---|---|
+| modules and banks | Nebenkosten without Mietverwaltung is hinted and refused; a bank account with wrong IBAN check digits is refused, with a valid (public example) IBAN it is saved and still there after a reload |
 | preview, save, locks, VAT, file | "Konfigurieren" opens the settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
 
 **[month.spec.ts](../tests/e2e/month.spec.ts)** — M2 exit criterion in the browser

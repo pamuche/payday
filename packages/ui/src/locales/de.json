@@ -312,7 +312,9 @@
       "books": "Buchführung",
       "fiscal_year": "Geschäftsjahr",
       "vat": "Umsatzsteuer",
-      "file": "Datei (company.yaml)"
+      "file": "Datei (company.yaml)",
+      "modules": "Module",
+      "banks": "Bankkonten"
     },
     "locked": "Gesperrt: {{reason}}",
     "vatPeriod": "Gültig ab {{from}}",
@@ -335,6 +337,30 @@
     "importPreview": "Import aus {{name}}: bitte die Änderungen prüfen.",
     "importApply": "Import übernehmen",
     "fileHint": "Die Einstellungen als company.yaml. Ein Import wird genauso geprüft wie die Eingabe hier, und vor dem Speichern werden die Änderungen gezeigt.",
-    "otherHint": "Buchungskategorien, Bankkonten und Module werden auf eigenen Seiten gepflegt und hier unverändert übernommen."
+    "otherHint": "Buchungskategorien haben eine eigene Seite und werden hier unverändert übernommen.",
+    "module": {
+      "anlagen": "Anlagen",
+      "vertraege": "Verträge",
+      "direktkredite": "Direktkredite",
+      "mietverwaltung": "Mietverwaltung",
+      "nebenkosten": "Nebenkosten"
+    },
+    "moduleFrom": "aktiv ab",
+    "moduleNeeds": "benötigt {{names}}",
+    "moduleMissing": "{{name}} benötigt {{needs}}: bitte {{needs}} ebenfalls einschalten (mindestens ab demselben Datum).",
+    "noBanks": "Noch kein Bankkonto.",
+    "bank": {
+      "id": "Kennung",
+      "bank": "Bank",
+      "iban": "IBAN",
+      "account": "Konto im Kontenrahmen",
+      "connector": "Anbindung",
+      "c_file": "Datei-Import",
+      "c_fints": "FinTS (ab M10)",
+      "c_aqbanking": "AqBanking (ab M10)",
+      "remove": "Bankkonto entfernen",
+      "add": "+ Bankkonto"
+    },
+    "bankHint": "Die IBAN wird beim Speichern geprüft. PINs und Zugangsdaten werden hier nie gespeichert."
   }
 }

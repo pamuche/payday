@@ -312,7 +312,9 @@
       "books": "Bookkeeping",
       "fiscal_year": "Fiscal year",
       "vat": "VAT",
-      "file": "File (company.yaml)"
+      "file": "File (company.yaml)",
+      "modules": "Modules",
+      "banks": "Bank accounts"
     },
     "locked": "Locked: {{reason}}",
     "vatPeriod": "Valid from {{from}}",
@@ -335,6 +337,30 @@
     "importPreview": "Import from {{name}}: please check the changes.",
     "importApply": "Apply import",
     "fileHint": "The settings as company.yaml. An import is checked like the input here, and the changes are shown before saving.",
-    "otherHint": "Booking categories, bank accounts and modules have their own screens and are kept unchanged here."
+    "otherHint": "Booking categories have their own page and are kept unchanged here.",
+    "module": {
+      "anlagen": "Anlagen",
+      "vertraege": "Contracts",
+      "direktkredite": "Direct loans",
+      "mietverwaltung": "Property management",
+      "nebenkosten": "Service charges"
+    },
+    "moduleFrom": "from",
+    "moduleNeeds": "needs {{names}}",
+    "moduleMissing": "{{name}} needs {{needs}}: please switch {{needs}} on too (at least from the same date).",
+    "noBanks": "No bank account yet.",
+    "bank": {
+      "id": "Id",
+      "bank": "Bank",
+      "iban": "IBAN",
+      "account": "Ledger account",
+      "connector": "Connection",
+      "c_file": "File import",
+      "c_fints": "FinTS (from M10)",
+      "c_aqbanking": "AqBanking (from M10)",
+      "remove": "Remove bank account",
+      "add": "+ Bank account"
+    },
+    "bankHint": "The IBAN is checked when saving. PINs and credentials are never stored here."
   }
 }

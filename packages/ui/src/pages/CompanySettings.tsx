@@ -8,6 +8,7 @@ import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { SchemaFields, type CatalogOptions } from "../settings/SchemaFields";
 import { fromRaw, setPath, toRaw, type FormValues } from "../settings/schemaForm";
 import { catalogOptions, WIZARD_FIELDS } from "./Setup";
+import { bankRows, banksToRaw, missingDependencies, moduleRows, modulesToRaw, newBank, type BankRow, type ModuleRow } from "../settings/modulesBanks";
 
 // Company settings (A11, PLAN 3.13): the same schema fields as the setup wizard, filled from the
 // stored company.yaml. Locked settings are shown read-only with their reason; VAT is a history of
@@ -29,6 +30,8 @@ export function CompanySettingsPage() {
   const { id } = useSearch({ strict: false }) as { id?: string };
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: setupApi.catalog });
   const raw = useQuery({ queryKey: ["config-raw", id], queryFn: () => settingsApi(id!).raw(), enabled: !!id });
+  // Kept here: a save reloads the stored settings, which starts a fresh editor.
+  const [savedVersion, setSavedVersion] = useState<number>();
   return (
     <>
       <PageHeader title={t("companySettings.title")} subtitle={typeof raw.data?.config.name === "string" ? raw.data.config.name : undefined} />
@@ -37,7 +40,14 @@ export function CompanySettingsPage() {
       </p>
       {(!id || raw.isError) && <Notice tone="error">{t("companySettings.notFound")}</Notice>}
       {catalog.isError && <Notice tone="error">{String((catalog.error as Error).message)}</Notice>}
-      {catalog.data && raw.data && <Editor key={raw.data.version} id={id!} catalog={catalog.data} stored={raw.data} />}
+      {savedVersion !== undefined && (
+        <div data-testid="settings-saved" className="mb-3">
+          <Notice>{t("companySettings.saved", { version: savedVersion })}</Notice>
+        </div>
+      )}
+      {catalog.data && raw.data && (
+        <Editor key={raw.data.version} id={id!} catalog={catalog.data} stored={raw.data} onEdit={() => setSavedVersion(undefined)} onSaved={setSavedVersion} />
+      )}
     </>
   );
 }
@@ -47,13 +57,27 @@ function vatList(v: unknown): Record<string, unknown>[] {
   return v && typeof v === "object" ? [v as Record<string, unknown>] : [];
 }
 
-function Editor({ id, catalog, stored }: { id: string; catalog: Catalog; stored: RawConfigDto }) {
+function Editor({
+  id,
+  catalog,
+  stored,
+  onEdit,
+  onSaved,
+}: {
+  id: string;
+  catalog: Catalog;
+  stored: RawConfigDto;
+  onEdit: () => void;
+  onSaved: (version: number) => void;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const api = settingsApi(id);
   const options: CatalogOptions = useMemo(() => catalogOptions(catalog, t), [catalog, t]);
   const [values, setValues] = useState<FormValues>(() => fromRaw(MAIN_FIELDS, stored.config));
   const [vat, setVat] = useState<FormValues[]>(() => vatList(stored.config.vat).map((v) => fromRaw(VAT_FIELDS, v)));
+  const [modules, setModules] = useState<ModuleRow[]>(() => moduleRows(stored.config.modules));
+  const [banks, setBanks] = useState<BankRow[]>(() => bankRows(stored.config.banks));
   const [result, setResult] = useState<ConfigUpdateDto & { saved?: boolean }>();
   const [imported, setImported] = useState<{ name: string; yaml: string }>();
   const [file, setFile] = useState<string>();
@@ -66,7 +90,14 @@ function Editor({ id, catalog, stored }: { id: string; catalog: Catalog; stored:
 
   const config = (): Record<string, unknown> => {
     const list = vat.map((v) => toRaw(VAT_FIELDS, v));
-    return { ...stored.config, ...toRaw(MAIN_FIELDS, values), vat: list.length === 1 ? list[0] : list };
+    const out: Record<string, unknown> = {
+      ...stored.config,
+      ...toRaw(MAIN_FIELDS, values),
+      vat: list.length === 1 ? list[0] : list,
+      modules: modulesToRaw(modules),
+    };
+    if (banks.length > 0 || stored.config.banks !== undefined) out.banks = banksToRaw(banks);
+    return out;
   };
   const run = useMutation({
     mutationFn: (a: { preview: boolean; yaml?: string }) =>
@@ -75,6 +106,7 @@ function Editor({ id, catalog, stored }: { id: string; catalog: Catalog; stored:
       setResult({ ...r, saved: !a.preview && r.ok && r.changes.length > 0 });
       if (!a.preview && r.ok && r.changes.length > 0) {
         setImported(undefined);
+        onSaved(r.version);
         await qc.invalidateQueries({ queryKey: ["companies"] });
         await qc.invalidateQueries({ queryKey: ["config"] });
         await qc.invalidateQueries({ queryKey: ["config-raw", id] });
@@ -84,6 +116,7 @@ function Editor({ id, catalog, stored }: { id: string; catalog: Catalog; stored:
   const edit = (fn: () => void) => {
     fn();
     setResult(undefined);
+    onEdit();
   };
 
   const show = (v: unknown) => (v === undefined || v === "" ? t("companySettings.empty") : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -152,6 +185,100 @@ function Editor({ id, catalog, stored }: { id: string; catalog: Catalog; stored:
         </div>
       </Panel>
 
+      <Panel title={t("companySettings.section.modules")}>
+        <div data-testid="section-modules" className="flex flex-col gap-2">
+          {modules.map((m, i) => (
+            <div key={m.id} className="flex flex-wrap items-center gap-3">
+              <label className="flex min-w-48 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  data-testid={`module-${m.id}`}
+                  checked={m.enabled}
+                  onChange={(e) => edit(() => setModules((o) => o.map((x, j) => (j === i ? { ...x, enabled: e.target.checked } : x))))}
+                />
+                {t(`companySettings.module.${m.id}`, { defaultValue: m.name })}
+              </label>
+              <label className="flex items-center gap-2 text-sm text-muted">
+                {t("companySettings.moduleFrom")}
+                <input
+                  type="date"
+                  data-testid={`module-${m.id}-from`}
+                  value={m.validFrom}
+                  disabled={!m.enabled}
+                  onChange={(e) => edit(() => setModules((o) => o.map((x, j) => (j === i ? { ...x, validFrom: e.target.value } : x))))}
+                  className="rounded-sm border border-border bg-surface px-2 py-1 text-sm text-text"
+                />
+              </label>
+              {m.requires.length > 0 && (
+                <span className="text-xs text-muted">
+                  {t("companySettings.moduleNeeds", { names: m.requires.map((d) => t(`companySettings.module.${d}`, { defaultValue: d })).join(", ") })}
+                </span>
+              )}
+            </div>
+          ))}
+          {missingDependencies(modules).map((d) => (
+            <p key={d.id} data-testid="module-missing" className="text-sm text-danger">
+              {t("companySettings.moduleMissing", {
+                name: t(`companySettings.module.${d.id}`, { defaultValue: d.id }),
+                needs: t(`companySettings.module.${d.needs}`, { defaultValue: d.needs }),
+              })}
+            </p>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel title={t("companySettings.section.banks")}>
+        <div data-testid="section-banks" className="flex flex-col gap-3">
+          {banks.length === 0 && <p className="text-sm text-muted">{t("companySettings.noBanks")}</p>}
+          {banks.map((b, i) => {
+            const set = (k: string, v: string) => edit(() => setBanks((o) => o.map((x, j) => (j === i ? { ...x, [k]: v } : x))));
+            const text = (k: string, label: string) => (
+              <label className="flex flex-col gap-1 text-sm text-muted">
+                {label}
+                <input
+                  data-testid={`bank-${i}-${k}`}
+                  value={typeof b[k] === "string" ? (b[k] as string) : ""}
+                  onChange={(e) => set(k, e.target.value)}
+                  className="rounded-sm border border-border bg-surface px-2 py-1 text-sm text-text"
+                />
+              </label>
+            );
+            return (
+              <fieldset key={i} data-testid={`bank-${i}`} className="grid grid-cols-2 gap-2 rounded-sm border border-border p-3 sm:grid-cols-3">
+                {text("id", t("companySettings.bank.id"))}
+                {text("bank", t("companySettings.bank.bank"))}
+                {text("iban", t("companySettings.bank.iban"))}
+                {text("account", t("companySettings.bank.account"))}
+                <label className="flex flex-col gap-1 text-sm text-muted">
+                  {t("companySettings.bank.connector")}
+                  <select
+                    data-testid={`bank-${i}-connector`}
+                    value={typeof b.connector === "string" ? b.connector : "file"}
+                    onChange={(e) => set("connector", e.target.value)}
+                    className="rounded-sm border border-border bg-surface px-2 py-1 text-sm text-text"
+                  >
+                    {["file", "fints", "aqbanking"].map((c) => (
+                      <option key={c} value={c}>{t(`companySettings.bank.c_${c}`)}</option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex items-end">
+                  <Button variant="ghost" onClick={() => edit(() => setBanks((o) => o.filter((_, j) => j !== i)))}>
+                    {t("companySettings.bank.remove")}
+                  </Button>
+                </div>
+              </fieldset>
+            );
+          })}
+          <div>
+            <Button data-testid="bank-add" onClick={() => edit(() => setBanks((o) => [...o, newBank(o)]))}>
+              {t("companySettings.bank.add")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted">{t("companySettings.bankHint")}</p>
+        </div>
+      </Panel>
+
       <p className="text-xs text-muted">{t("companySettings.otherHint")}</p>
 
       {result && (
@@ -161,7 +288,6 @@ function Editor({ id, catalog, stored }: { id: string; catalog: Catalog; stored:
               {t("companySettings.issues")}: {result.issues.map((i) => `${i.path}: ${i.message}`).join(" · ")}
             </Notice>
           )}
-          {result.saved && <Notice>{t("companySettings.saved", { version: result.version })}</Notice>}
           {result.ok && result.changes.length === 0 && <Notice>{t("companySettings.noChanges")}</Notice>}
           {result.changes.length > 0 && !result.saved && (
             <Panel title={imported ? t("companySettings.importPreview", { name: imported.name }) : t("companySettings.changes")}>

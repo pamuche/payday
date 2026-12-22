@@ -14,8 +14,8 @@ export interface ConfigChange {
 
 /** Leaf-by-leaf differences of two raw configs (company.yaml shape). */
 export function diffConfig(before: unknown, after: unknown): ConfigChange[] {
-  const a = flatten(before);
-  const b = flatten(after);
+  const a = flatten(vatAsList(before));
+  const b = flatten(vatAsList(after));
   const out: ConfigChange[] = [];
   for (const path of [...new Set([...a.keys(), ...b.keys()])].sort()) {
     const x = a.get(path);
@@ -23,6 +23,13 @@ export function diffConfig(before: unknown, after: unknown): ConfigChange[] {
     if (JSON.stringify(x) !== JSON.stringify(y)) out.push({ path, before: x, after: y });
   }
   return out;
+}
+
+/** `vat:` may be one setting or a list; compare both as a list so adding a second setting shows only that one. */
+function vatAsList(cfg: unknown): unknown {
+  if (cfg === null || typeof cfg !== "object" || Array.isArray(cfg)) return cfg;
+  const vat = (cfg as Record<string, unknown>).vat;
+  return vat !== undefined && !Array.isArray(vat) ? { ...cfg, vat: [vat] } : cfg;
 }
 
 function flatten(v: unknown, prefix = "", out = new Map<string, unknown>()): Map<string, unknown> {
