@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCompany } from "./helpers";
+import { createCompany } from "./helpers.js";
 
 // Booking dialog, simple mode (C1): search the counter-account, see the VAT split, post.
 test("simple booking: 119 € expense with VSt19 is previewed and posted as no. 1", async ({ page }) => {
