@@ -1,0 +1,43 @@
+# Main showcase: Kleinst-GmbH with VAT (Soll, monthly), all optional modules off.
+name: "Muster GmbH"
+legal_form: gmbh
+size_class: kleinst
+chart: skr04-2026
+gobd_mode: strict
+locale: de-DE
+report_locale: de-DE
+fiscal_year:
+  start: "01-01"
+vat:
+  enabled: true
+  method: soll
+  filing_period: monthly
+  dauerfristverlaengerung: true
+  sondervorauszahlung: true
+  features:
+    reverse_charge_13b: true
+    eu_supplies: true
+    oss: false
+  valid_from: 2025-01-01
+modules:
+  anlagen: { enabled: true }
+  vertraege: { enabled: true }
+  direktkredite: { enabled: false }
+  mietverwaltung: { enabled: false }
+  nebenkosten: { enabled: false }
+banks:
+  # Public example IBANs from documentation (valid check digits), not our accounts.
+  - {
+      id: gls-main,
+      bank: gls,
+      iban: DE89370400440532013000,
+      account: "1800",
+      connector: file,
+    }
+  - {
+      id: dkb-reserve,
+      bank: dkb,
+      iban: DE02120300000000202051,
+      account: "1810",
+      connector: file,
+    }

@@ -28,6 +28,16 @@ Optional services (Nextcloud on :8080, Mailpit on :8025):
 docker compose -f compose.dev.yml --profile full up
 ```
 
+## Install the SKR04 chart of accounts
+
+The SKR04 account names belong to DATEV, so they are not in the repository. Install them once into the git-ignored `kontenrahmen/` folder:
+
+```bash
+docker compose -f compose.dev.yml run --rm dev pnpm data:skr04
+```
+
+Without it, only the invented test chart is available and the SKR04 tests are skipped. See [kontenrahmen/README.md](kontenrahmen/README.md).
+
 ## Run the checks
 
 ```bash

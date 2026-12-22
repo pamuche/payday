@@ -56,9 +56,17 @@ class PgClientDb implements Db {
 export class PgDb implements Db {
   readonly dialect = "pg" as const;
   private readonly pool: pg.Pool;
+  /** Last error of an idle pooled connection (for diagnostics). */
+  lastIdleError: Error | undefined;
 
   constructor(connectionString: string) {
     this.pool = new pg.Pool({ connectionString });
+    // An idle connection can be closed by the server (restart, admin command). Without a
+    // handler, pg raises it as an unhandled error and the process crashes. The pool opens a
+    // new connection on the next query, so the error is only remembered.
+    this.pool.on("error", (e) => {
+      this.lastIdleError = e;
+    });
   }
 
   async all<T>(sql: string, params: readonly Param[] = []): Promise<T[]> {
@@ -110,10 +118,27 @@ export class PgDb implements Db {
   }
 }
 
+/** The handle passed into a SQLite transaction: nested tx() calls run inside it. */
+class SqliteTxDb implements Db {
+  readonly dialect = "sqlite" as const;
+  constructor(private readonly outer: SqliteDb) {}
+  all<T>(sql: string, params?: readonly Param[]): Promise<T[]> {
+    return this.outer.all<T>(sql, params);
+  }
+  run(sql: string, params?: readonly Param[]): Promise<void> {
+    return this.outer.run(sql, params);
+  }
+  tx<T>(fn: (db: Db) => Promise<T>): Promise<T> {
+    return fn(this);
+  }
+  async close(): Promise<void> {}
+}
+
 export class SqliteDb implements Db {
   readonly dialect = "sqlite" as const;
   private readonly db: DatabaseSync;
-  private inTx = false;
+  /** One connection: transactions run one after another, never interleaved. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(path = ":memory:") {
     this.db = new DatabaseSync(path);
@@ -133,20 +158,21 @@ export class SqliteDb implements Db {
     this.db.exec(sql);
   }
 
-  async tx<T>(fn: (db: Db) => Promise<T>): Promise<T> {
-    if (this.inTx) return fn(this);
-    this.inTx = true;
-    this.db.exec("BEGIN");
-    try {
-      const result = await fn(this);
-      this.db.exec("COMMIT");
-      return result;
-    } catch (e) {
-      this.db.exec("ROLLBACK");
-      throw e;
-    } finally {
-      this.inTx = false;
-    }
+  tx<T>(fn: (db: Db) => Promise<T>): Promise<T> {
+    const run = async (): Promise<T> => {
+      this.db.exec("BEGIN");
+      try {
+        const result = await fn(new SqliteTxDb(this));
+        this.db.exec("COMMIT");
+        return result;
+      } catch (e) {
+        this.db.exec("ROLLBACK");
+        throw e;
+      }
+    };
+    const result = this.queue.then(run, run);
+    this.queue = result.catch(() => undefined);
+    return result;
   }
 
   async close(): Promise<void> {

@@ -1,0 +1,26 @@
+id: hgb-267-2024
+name: "Größenklassen nach §§ 267, 267a HGB (ab Geschäftsjahr 2024)"
+source: "§ 267 Abs. 1–2, § 267a Abs. 1 HGB in der ab 2024 geltenden Fassung (Schwellenwerte angehoben nach Richtlinie (EU) 2023/2775) – vor Gebrauch prüfen"
+valid_from: 2024-01-01
+rule: "Two of three thresholds not exceeded on two consecutive balance sheet dates."
+# Amounts in euro (whole euros).
+classes:
+  - {
+      id: kleinst,
+      balance_sheet_total: "450000",
+      revenue: "900000",
+      employees: 10,
+    }
+  - {
+      id: klein,
+      balance_sheet_total: "7500000",
+      revenue: "15000000",
+      employees: 50,
+    }
+  - {
+      id: mittel,
+      balance_sheet_total: "25000000",
+      revenue: "50000000",
+      employees: 250,
+    }
+  - { id: gross }

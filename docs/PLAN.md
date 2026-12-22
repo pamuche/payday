@@ -85,7 +85,7 @@ payday/
 | Language | TypeScript (strict) | one language, good agent support |
 | Runtime | Node (LTS or current) + pnpm workspaces | best library compatibility; single executable via Node SEA for the sidecar |
 | UI | **React** + Vite + TanStack Router/Query + Tailwind + shadcn/ui + ECharts; TanStack Table for booking grids; react-grid-layout for the dashboard | largest ecosystem for data grids and dashboards; coding agents are strongest with React |
-| DB | SQLite (built-in `node:sqlite`) / Postgres; **handwritten SQL migrations per dialect** (RLS, triggers, append-only rules need exact SQL) with a schema-parity test; typed queries via a query builder (Kysely, decided in M1) instead of a full ORM | same schema for both targets, no native build step |
+| DB | SQLite (built-in `node:sqlite`) / Postgres; **handwritten SQL migrations per dialect** (RLS, triggers, append-only rules need exact SQL) with a schema-parity test; no ORM or query builder for now (decided in M1: Kysely was considered, but triggers, RLS and row locks need dialect-specific SQL anyway, and the small `Db` interface keeps both targets simple; revisit if the number of queries grows) | same schema for both targets, no native build step |
 | Money | `bigint` cents + `Money` value type | no float errors |
 | PDF | **Typst** templates (CLI bundled) | print-quality Bilanz/GuV, easy to template |
 | ODS/XLSX | SheetJS CE or own ODS writer (zip + XML) | ODS is a simple format |
@@ -130,12 +130,13 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 | A6 | **Rechtsform as a profile file** (see 3.5): **GmbH** bundled. Other legal forms (e.g. UG with its gesetzliche Rücklage) can be added later as profile files | MVP (GmbH) |
 | A7 | **Größenklasse** from a data file of thresholds (§267/§267a HGB). Chosen in setup or computed; at each closing PayDay checks the last two years and warns when the class changes | MVP |
 | A8 | **GoBD mode switch** per company (see 3.2) | MVP |
+| A11 | **Settings screens for every configuration file** (see 3.13): forms generated from one schema per file, same validation as file import, preview of changes, "ab wann?" for dated settings, view/export/import the file on every screen | MVP (M2), polish M6 |
 
 ### B. Chart of accounts
 | # | Feature | Phase |
 |---|---|---|
 | B1 | **Kontenrahmen as external files** (see 3.1): import and export of any chart of accounts. Nothing in the code depends on a specific chart | MVP |
-| B1s | **SKR04 bundled as the default chart file** (`packages/data/charts/skr04-<year>/`): a curated GmbH set (about 300–400 commonly used accounts) with roles, report positions and tax codes. The full chart can be added by importing the Steuerberater's DATEV Kontenbeschriftungen. Every account entry records its source; the file is checked against the official DATEV SKR04 list and by the Steuerberater | MVP |
+| B1s | **SKR04 as the default chart, installed locally** (`kontenrahmen/skr04-<year>/`, git-ignored because the account names belong to DATEV): `pnpm data:skr04` downloads the DATEV list and builds a curated GmbH set (about 400 accounts); roles, report positions and tax codes come from `packages/data/scripts/skr04/` in the repository. The invented test chart in `packages/data/charts/testframe/` is the only chart in the repository; tests needing SKR04 skip without it. The full chart can be added by importing the Steuerberater's DATEV Kontenbeschriftungen. Every account entry records its source; the file is checked against the official DATEV SKR04 list and by the Steuerberater | MVP |
 | B1t | SKR03 bundled as a second chart file | V1 |
 | B1a | Import validation with a readable error report (duplicate numbers, unknown report positions, missing types) | MVP |
 | B1b | Export the company's current chart (including own accounts and mappings) to the same format | MVP |
@@ -345,6 +346,7 @@ vat:
   filing_period: monthly        # monthly | quarterly | yearly
   dauerfristverlaengerung: true
   sondervorauszahlung: true     # computed 1/11 of prior-year Zahllast (monthly filers)
+  tax_codes: de-ust             # tax code file: codes, rates and rate history (see below)
   features:                     # tax cases offered in booking dialogs
     reverse_charge_13b: true
     eu_supplies: false          # ig. Lieferung / ig. Erwerb, ZM
@@ -359,6 +361,15 @@ banks:                          # enabled bank connections (D3)
     connector: fints            # fints | aqbanking | file
     sync: { on_start: true, every_hours: 6 }
 ```
+
+**Tax codes and rates are configurable files**, like the chart of accounts (3.1):
+- A tax code file (`packages/data/tax/<id>.yaml`, e.g. `de-ust`) lists each code (VSt19, USt7, RC13b19, IGE19, IGL, …) with its kind (input, output, reverse charge, EU acquisition, exempt, not taxable), the account roles it books to, and its **rates with validity dates** (e.g. 19 % → 16 % from 1.7.2020 → 19 % from 1.1.2021).
+- A company picks its file with `vat.tax_codes` (default `de-ust`), and can switch from a date like any other VAT setting. A chart names the file its `tax_code` column refers to (`tax_codes` in `manifest.yaml`); import checks every code exists in it and that every tax account role is in the chart.
+- On setup the file is **copied into the company** (like the chart), so a later update of the shipped file never changes posted bookings silently; a compare view shows the differences and lets the user take them over from a date.
+- Users can add their own codes or rates (e.g. a new temporary rate decided by law) by editing the company copy or importing a file. Export writes the same format. A rate change always gets a new validity period; existing periods with posted bookings can't be changed in GoBD strict mode.
+- No rate or code is written in code: the tax engine only reads the file.
+
+Tests (M1): rate by date including the 2020 temporary rates; several tax code files side by side; duplicate file ids refused; a chart checked against the file its manifest names; unknown files refused in the chart and in `company.yaml`; per-company file switching from a date.
 
 **VAT disabled** (`vat.enabled: false`, e.g. a company with only VAT-exempt revenue or Kleinunternehmer §19 UStG):
 - Booking dialogs hide all tax fields; amounts are booked gross. Input VAT is part of the cost.
@@ -571,6 +582,32 @@ Tests:
 
 Tests (from M0/M1): IDs from two devices never collide; drafts carry no number; every change appears in the change log; version increases on every update.
 
+### 3.13 Settings screens built from schemas
+
+Every configuration file can be edited **in the app or as a file**, with the same result. Each file type has **one schema** (setting, type, allowed values, default, help text in German and English, whether it is dated with `valid_from`, who may change it). From it come:
+- the **validation** used by file import, config export/import (3.7) and the settings screens: one set of rules, so screen and file can't disagree;
+- the **settings forms** (switches, selects, date fields), generated, so a new setting needs only a schema entry;
+- the **help texts** and error messages, translated.
+
+| Configuration | Screen |
+|---|---|
+| `company.yaml`: VAT, fiscal year, GoBD mode, locale, banks | grouped forms ("Steuern", "Geschäftsjahr", "Banken", …) |
+| modules | switches with dependency hints (Nebenkosten needs Mietverwaltung) |
+| chart of accounts (3.1) | searchable table: add, rename, deactivate, report position, system role |
+| tax code file (3.6) | codes with rate periods as a timeline, "neuer Satz ab …" |
+| rules, contracts, dashboard | their own editors (E, C7, L) |
+
+Comfort:
+- Dated settings ask **"ab wann?"** and show their history as a timeline.
+- Every save shows a **preview of the change**; it is audit-logged.
+- Every screen has **"Datei anzeigen / exportieren / importieren"**; an import shows the differences first.
+- Settings the books depend on are **locked with an explanation**: rate periods with posted bookings, closed fiscal years, a chart in use (only additions and renames allowed).
+- Only owners and admins can change settings; other roles see them read-only.
+
+Phases: schemas and shared validation in **M1**; screens for company settings, modules, chart and tax codes in **M2**; timeline and file compare in **M6**.
+
+Tests: every schema's form and file import accept and refuse the same inputs (property test with generated configs); locked settings can't be changed through the screen or the API; a save without changes writes no audit entry.
+
 ### C. Bookkeeping (Buchführung)
 | # | Feature | Phase |
 |---|---|---|
@@ -781,8 +818,8 @@ Estimates assume one developer working with Claude Code. "Weeks" means focused p
 | Milestone | Content | Exit criteria | Est. |
 |---|---|---|---|
 | **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, sync-ready IDs/change log (3.12), migrations, i18n setup; all tools run inside Docker (9a) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens in the browser | 1–2 wk |
-| **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
-| **M2 Booking UI** | setup wizard, booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
+| **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), config schemas (3.13), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
+| **M2 Booking UI** | setup wizard, settings screens (3.13), booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
 | **M3 Import + rules + documents** | CAMT/MT940/CSV import (GLS/DKB/ING presets), watched folder, dedupe, rules engine on all incoming items, inbox, "rule from booking"; documents: internal archive, file-system links, Nextcloud, matching, export by period; config export/import | the fixture bank files of Muster GmbH reach ≥ 80 % auto-proposals with its rules.yaml; document export of a quarter matches the expected index | 3 wk |
 | **M4 Reports + exports** | GuV, Bilanz, BWA, UStVA calc; Typst PDF; ODS; DATEV EXTF; report package | golden tests pass; DATEV import is accepted by the Steuerberater | 2–3 wk |
 | **M5 Assets + year closing** | Anlagen module, Verträge module (C7a–c), AfA, closing wizard, Saldovortrag, E-Bilanz mapping prep | the golden sample company closes 2 consecutive years correctly | 2–3 wk |

@@ -1,0 +1,103 @@
+# German VAT codes. Rates are exact decimal strings with a validity period.
+# kind: input (Vorsteuer), output (Umsatzsteuer), reverse_charge (§ 13b: both, net 0),
+#       ig_acquisition (innergemeinschaftlicher Erwerb: both, net 0), exempt / not_taxable (no tax lines)
+id: de-ust
+source: "§ 12 UStG; temporary rates 1.7.–31.12.2020: Zweites Corona-Steuerhilfegesetz"
+codes:
+  VSt19:
+    kind: input
+    label: { de: "Vorsteuer 19 %", en: "Input VAT 19 %" }
+    input_role: vorsteuer_19
+    rates: &standard
+      - { from: 2007-01-01, rate: "19" }
+      - { from: 2020-07-01, rate: "16" }
+      - { from: 2021-01-01, rate: "19" }
+  VSt7:
+    kind: input
+    label: { de: "Vorsteuer 7 %", en: "Input VAT 7 %" }
+    input_role: vorsteuer_7
+    rates: &reduced
+      - { from: 1983-07-01, rate: "7" }
+      - { from: 2020-07-01, rate: "5" }
+      - { from: 2021-01-01, rate: "7" }
+  USt19:
+    kind: output
+    label: { de: "Umsatzsteuer 19 %", en: "Output VAT 19 %" }
+    output_role: umsatzsteuer_19
+    rates: *standard
+  USt7:
+    kind: output
+    label: { de: "Umsatzsteuer 7 %", en: "Output VAT 7 %" }
+    output_role: umsatzsteuer_7
+    rates: *reduced
+  IGE19:
+    kind: ig_acquisition
+    label:
+      {
+        de: "Innergemeinschaftlicher Erwerb 19 %",
+        en: "Intra-EU acquisition 19 %",
+      }
+    input_role: vorsteuer_ig_erwerb_19
+    output_role: umsatzsteuer_ig_erwerb_19
+    rates: *standard
+  IGE7:
+    kind: ig_acquisition
+    label:
+      {
+        de: "Innergemeinschaftlicher Erwerb 7 %",
+        en: "Intra-EU acquisition 7 %",
+      }
+    input_role: vorsteuer_ig_erwerb_7
+    output_role: umsatzsteuer_ig_erwerb_7
+    rates: *reduced
+  RC13b19:
+    kind: reverse_charge
+    label:
+      {
+        de: "Steuerschuldnerschaft des Leistungsempfängers § 13b UStG 19 %",
+        en: "Reverse charge § 13b UStG 19 %",
+      }
+    input_role: vorsteuer_13b_19
+    output_role: umsatzsteuer_13b_19
+    rates: *standard
+  RC13b7:
+    kind: reverse_charge
+    label:
+      {
+        de: "Steuerschuldnerschaft des Leistungsempfängers § 13b UStG 7 %",
+        en: "Reverse charge § 13b UStG 7 %",
+      }
+    input_role: vorsteuer_13b_7
+    output_role: umsatzsteuer_13b_7
+    rates: *reduced
+  IGL:
+    kind: exempt
+    label:
+      {
+        de: "Steuerfreie innergemeinschaftliche Lieferung",
+        en: "Tax-exempt intra-EU supply",
+      }
+  EXP:
+    kind: exempt
+    label: { de: "Steuerfreie Ausfuhrlieferung", en: "Tax-exempt export" }
+  STF:
+    kind: exempt
+    label:
+      { de: "Steuerfreier Umsatz (Inland)", en: "Tax-exempt domestic supply" }
+  EUSL:
+    kind: not_taxable
+    label:
+      {
+        de: "Sonstige Leistung im EU-Ausland (Empfänger schuldet die Steuer)",
+        en: "EU service, recipient liable",
+      }
+  RC13bOUT:
+    kind: not_taxable
+    label:
+      {
+        de: "Leistung, für die der Empfänger die Steuer nach § 13b schuldet",
+        en: "Supply with reverse charge for the recipient",
+      }
+  NSTB:
+    kind: not_taxable
+    label: { de: "Im Inland nicht steuerbar", en: "Not taxable in Germany" }

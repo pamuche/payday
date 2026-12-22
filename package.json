@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/ui",
     "lint": "eslint . --ignore-pattern 'tests/lint-fixtures/**/bad.ts'",
     "format": "prettier --write .",
-    "test:list": "vitest list"
+    "test:list": "vitest list",
+    "data:skr04": "sh packages/data/scripts/install_skr04.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

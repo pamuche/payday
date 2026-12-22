@@ -1,0 +1,23 @@
+# Residential renting is VAT-exempt: VAT disabled. Rental and Direktkredite modules on.
+name: "Hausprojekt GmbH"
+legal_form: gmbh
+size_class: kleinst
+chart: skr04-2026
+gobd_mode: strict
+fiscal_year:
+  start: "01-01"
+vat:
+  enabled: false
+  valid_from: 2024-01-01
+modules:
+  direktkredite: { enabled: true }
+  mietverwaltung: { enabled: true }
+  nebenkosten: { enabled: true }
+banks:
+  - {
+      id: gls-haus,
+      bank: gls,
+      iban: DE02500105170137075030,
+      account: "1800",
+      connector: file,
+    }

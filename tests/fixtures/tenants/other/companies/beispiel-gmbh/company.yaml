@@ -1,0 +1,27 @@
+# Second tenant: VAT Ist, quarterly; fiscal year 1 July – 30 June with a short first year.
+name: "Beispiel GmbH"
+legal_form: gmbh
+size_class: auto
+chart: skr04-2026
+gobd_mode: strict
+locale: en
+report_locale: de-DE
+fiscal_year:
+  start: "07-01"
+  first_year:
+    start: 2025-03-15
+    end: 2025-06-30
+vat:
+  enabled: true
+  method: ist
+  filing_period: quarterly
+  dauerfristverlaengerung: false
+  valid_from: 2025-01-01
+banks:
+  - {
+      id: ing-main,
+      bank: ing,
+      iban: DE12500105170648489890,
+      account: "1800",
+      connector: file,
+    }

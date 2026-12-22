@@ -1,0 +1,45 @@
+number;name;type;tax_code;auto;report_position;active
+100;Girokonto;asset;;;aktiva.B;true
+101;Zweitkonto;asset;;;aktiva.B;true
+105;Barkasse;asset;;;aktiva.B;true
+106;Geldtransit;asset;;;aktiva.B;true
+110;Forderungen;asset;;;aktiva.B;true
+120;Vorsteuer normal;asset;;;aktiva.B;true
+121;Vorsteuer ermäßigt;asset;;;aktiva.B;true
+122;Vorsteuer Erwerb normal;asset;;;aktiva.B;true
+123;Vorsteuer Erwerb ermäßigt;asset;;;aktiva.B;true
+124;Vorsteuer Reverse Charge normal;asset;;;aktiva.B;true
+125;Vorsteuer Reverse Charge ermäßigt;asset;;;aktiva.B;true
+130;Büroausstattung;asset;;;aktiva.A;true
+140;Altes Konto (inaktiv);asset;;;aktiva.B;false
+200;Lieferantenschulden;liability;;;passiva.C;true
+210;Umsatzsteuer normal;liability;;;passiva.C;true
+211;Umsatzsteuer ermäßigt;liability;;;passiva.C;true
+212;Umsatzsteuer Erwerb normal;liability;;;passiva.C;true
+213;Umsatzsteuer Erwerb ermäßigt;liability;;;passiva.C;true
+214;Umsatzsteuer Reverse Charge normal;liability;;;passiva.C;true
+215;Umsatzsteuer Reverse Charge ermäßigt;liability;;;passiva.C;true
+220;Rückstellung Abschluss;liability;;;passiva.B;true
+221;Steuerrückstellung;liability;;;passiva.B;true
+300;Stammkapital;equity;;;passiva.A;true
+301;Kapitalrücklage;equity;;;passiva.A;true
+302;Gesetzliche Rücklage;equity;;;passiva.A;true
+310;Gewinnvortrag;equity;;;passiva.A;true
+311;Verlustvortrag;equity;;;passiva.A;true
+400;Umsatz normal;revenue;USt19;true;guv.1;true
+401;Umsatz ermäßigt;revenue;USt7;true;guv.1;true
+402;Umsatz ohne Steuer;revenue;;;guv.1;true
+410;Sonstige Erträge;revenue;;;guv.2;true
+500;Wareneinkauf normal;expense;VSt19;true;guv.3;true
+501;Wareneinkauf ermäßigt;expense;VSt7;true;guv.3;true
+502;EU-Einkauf normal;expense;IGE19;true;guv.3;true
+503;Fremdleistung Reverse Charge;expense;RC13b19;true;guv.3;true
+510;Gehälter;expense;;;guv.4;true
+520;Abschreibung;expense;;;guv.5;true
+530;Miete;expense;;;guv.6;true
+531;Bürokosten;expense;;;guv.6;true
+590;Zinsen;expense;;;guv.6;true
+600;Ertragsteuern;expense;;;guv.7;true
+601;Solidaritätszuschlag;expense;;;guv.7;true
+602;Gewerbesteuer;expense;;;guv.7;true
+900;Eröffnungsbilanz;closing;;;none;true

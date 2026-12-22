@@ -1,0 +1,10 @@
+id: testframe
+name: "Test frame (invented, not a real chart)"
+version: "1"
+valid_from: 2020-01-01
+number_length: 3
+tax_codes: de-ust
+layouts:
+  bilanz: hgb-266-kleinst
+  guv: hgb-275-5
+source: "Invented for tests. Proves that no code depends on SKR numbers."

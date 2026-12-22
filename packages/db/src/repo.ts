@@ -131,7 +131,8 @@ export class TenantRepo {
     return { sql: ` AND (${column} IS NULL OR ${column} IN (${marks}))`, params: [...this.ctx.companyIds] };
   }
 
-  private assertCompanyAllowed(companyId: string | null): void {
+  /** @internal used by LedgerService */
+  assertCompanyAllowed(companyId: string | null): void {
     if (companyId === null || this.ctx.companyIds === "*") return;
     if (!this.ctx.companyIds.includes(companyId)) throw new Error("company not accessible");
   }
@@ -140,7 +141,8 @@ export class TenantRepo {
     return this.db.tx(fn, this.ctx);
   }
 
-  private async logChange(
+  /** @internal used by LedgerService */
+  async logChange(
     db: Db,
     companyId: string | null,
     entity: string,
@@ -217,7 +219,8 @@ export class TenantRepo {
     });
   }
 
-  private async appendAuditIn(
+  /** @internal used by LedgerService */
+  async appendAuditIn(
     db: Db,
     e: { companyId: string | null; action: string; entity: string; entityId: string | null; data?: Record<string, unknown> },
   ): Promise<void> {

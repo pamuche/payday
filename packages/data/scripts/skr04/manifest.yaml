@@ -1,0 +1,18 @@
+id: skr04-2026
+name: "SKR 04 (Auswahl für die GmbH)"
+version: "2026.1"
+valid_from: 2026-01-01
+number_length: 4
+tax_codes: de-ust
+layouts:
+  bilanz: hgb-266-kleinst
+  guv: hgb-275-5
+source: >-
+  DATEV-Kontenrahmen nach dem Bilanzrichtlinie-Umsetzungsgesetz,
+  Standardkontenrahmen (SKR 04), gültig für 2026, DATEV Art.-Nr. 11175.
+  Curated selection of about 400 accounts commonly used by a GmbH,
+  generated with scripts/build_skr04.py.
+licence_note: >-
+  Account numbers and names follow the DATEV SKR 04. DATEV eG holds the
+  rights to its account frame documents; check before redistributing.
+review: "Selection and report positions must be checked by a Steuerberater before productive use."

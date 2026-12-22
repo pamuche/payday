@@ -1,0 +1,49 @@
+id: hgb-266-kleinst
+name: "Bilanz Kleinstkapitalgesellschaft (§ 266 Abs. 1 Satz 4 HGB)"
+statement: bilanz
+source: "§ 266 Abs. 1 Satz 4 HGB, § 267a HGB"
+positions:
+  - {
+      id: aktiva.A,
+      side: aktiva,
+      label: { de: "A. Anlagevermögen", en: "A. Fixed assets" },
+    }
+  - {
+      id: aktiva.B,
+      side: aktiva,
+      label: { de: "B. Umlaufvermögen", en: "B. Current assets" },
+    }
+  - {
+      id: aktiva.C,
+      side: aktiva,
+      label: { de: "C. Rechnungsabgrenzungsposten", en: "C. Prepaid expenses" },
+    }
+  - {
+      id: aktiva.E,
+      side: aktiva,
+      label:
+        {
+          de: "E. Aktiver Unterschiedsbetrag aus der Vermögensverrechnung",
+          en: "E. Surplus of plan assets over pension liabilities",
+        },
+    }
+  - {
+      id: passiva.A,
+      side: passiva,
+      label: { de: "A. Eigenkapital", en: "A. Equity" },
+    }
+  - {
+      id: passiva.B,
+      side: passiva,
+      label: { de: "B. Rückstellungen", en: "B. Provisions" },
+    }
+  - {
+      id: passiva.C,
+      side: passiva,
+      label: { de: "C. Verbindlichkeiten", en: "C. Liabilities" },
+    }
+  - {
+      id: passiva.D,
+      side: passiva,
+      label: { de: "D. Rechnungsabgrenzungsposten", en: "D. Deferred income" },
+    }
