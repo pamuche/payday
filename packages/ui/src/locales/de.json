@@ -16,13 +16,14 @@
     "switcher": "Firma",
     "none": "Keine Firma ausgewählt",
     "noneYet": "Noch keine Firma angelegt.",
-    "new": "+ Neue Firma anlegen"
+    "new": "+ Neue Firma anlegen",
+    "manage": "Firmen verwalten"
   },
   "settings": {
     "language": "Sprache",
     "darkMode": "Dunkles Design",
     "lightMode": "Helles Design",
-    "subtitle": "Darstellung und Sprache",
+    "subtitle": "Firmen, Darstellung und Sprache",
     "appearance": "Darstellung",
     "palette": "Farbpalette",
     "mode": "Hell / Dunkel",
@@ -106,5 +107,19 @@
     "sum": "Summe",
     "posted": "Gebucht als Nr. {{number}}.",
     "draftSaved": "Als Entwurf gespeichert."
+  },
+  "companies": {
+    "title": "Firmen",
+    "current": "aktuell ausgewählt",
+    "showInMenu": "Im Menü zeigen",
+    "menuHint": "Im Menü erscheinen nur die markierten Firmen. Die gerade ausgewählte Firma wird immer angezeigt. Wird in diesem Browser gespeichert.",
+    "chooseLogo": "Logo wählen …",
+    "replaceLogo": "Logo ersetzen …",
+    "removeLogo": "Logo entfernen",
+    "logoType": "Bitte ein PNG-, JPEG- oder WebP-Bild wählen.",
+    "logoSize": "Das Logo darf höchstens 512 KB groß sein.",
+    "select": "Auswählen",
+    "configure": "Konfigurieren",
+    "configureSoon": "Die Einstellungsseiten der Firma folgen in M2 (A11)."
   }
 }

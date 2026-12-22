@@ -46,10 +46,15 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 export interface Company {
   id: string;
   name: string;
+  hasLogo: boolean;
+  version: number;
 }
 
 export const companiesApi = {
   list: () => api<Company[]>("/companies"),
+  logo: (id: string) => api<{ mime: string; data: string }>(`/companies/${id}/logo`),
+  setLogo: (id: string, base64: string) => api<{ mime: string }>(`/companies/${id}/logo`, { method: "PUT", body: { data: base64 } }),
+  removeLogo: (id: string) => api<void>(`/companies/${id}/logo`, { method: "DELETE" }),
 };
 
 export interface CatalogItem {

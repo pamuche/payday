@@ -16,13 +16,14 @@
     "switcher": "Company",
     "none": "No company selected",
     "noneYet": "No company yet.",
-    "new": "+ Set up a new company"
+    "new": "+ New company",
+    "manage": "Manage companies"
   },
   "settings": {
     "language": "Language",
     "darkMode": "Dark mode",
     "lightMode": "Light mode",
-    "subtitle": "Appearance and language",
+    "subtitle": "Companies, appearance and language",
     "appearance": "Appearance",
     "palette": "Colour palette",
     "mode": "Light / dark",
@@ -106,5 +107,19 @@
     "sum": "Total",
     "posted": "Posted as no. {{number}}.",
     "draftSaved": "Saved as draft."
+  },
+  "companies": {
+    "title": "Companies",
+    "current": "currently selected",
+    "showInMenu": "Show in menu",
+    "menuHint": "Only the ticked companies appear in the menu. The selected company is always shown. Saved in this browser.",
+    "chooseLogo": "Choose logo …",
+    "replaceLogo": "Replace logo …",
+    "removeLogo": "Remove logo",
+    "logoType": "Please choose a PNG, JPEG or WebP image.",
+    "logoSize": "The logo may be at most 512 KB.",
+    "select": "Select",
+    "configure": "Configure",
+    "configureSoon": "The company settings screens follow in M2 (A11)."
   }
 }

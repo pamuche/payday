@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useCompany } from "./company";
+import { CompanyLogo } from "./components/CompanyLogo";
 import { resolveMode, useThemeSetting } from "./theme/theme";
 
 export const NAV = [
@@ -15,26 +16,30 @@ export const NAV = [
 
 function CompanySwitcher() {
   const { t } = useTranslation();
-  const { companies, current, select, loading } = useCompany();
+  const { menuCompanies, current, select, loading } = useCompany();
   return (
-    <label className="mb-5 block px-2 text-xs text-nav-muted">
-      {t("company.switcher")}
-      <select
-        data-testid="company-switcher"
-        value={current?.id ?? ""}
-        disabled={loading || companies.length === 0}
-        onChange={(e) => select(e.target.value)}
-        className="mt-1 block min-h-8 w-full rounded-sm border border-nav-muted bg-nav px-1.5 text-sm text-nav-text"
-      >
-        {companies.length === 0 && <option value="">{t("company.none")}</option>}
-        {companies.map((c) => (
-          <option key={c.id} value={c.id}>{c.name}</option>
-        ))}
-      </select>
-      <Link to="/setup" data-testid="new-company" className="mt-1 inline-block text-xs text-nav-text underline">
-        {t("company.new")}
+    <div className="mb-5 px-2">
+      <label htmlFor="company-switcher" className="text-xs text-nav-muted">{t("company.switcher")}</label>
+      <div className="mt-1 flex items-center gap-2">
+        {current && <CompanyLogo company={current} size={32} />}
+        <select
+          id="company-switcher"
+          data-testid="company-switcher"
+          value={current?.id ?? ""}
+          disabled={loading || menuCompanies.length === 0}
+          onChange={(e) => select(e.target.value)}
+          className="block min-h-8 w-full min-w-0 rounded-sm border border-nav-muted bg-nav px-1.5 text-sm text-nav-text"
+        >
+          {menuCompanies.length === 0 && <option value="">{t("company.none")}</option>}
+          {menuCompanies.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+      </div>
+      <Link to="/settings" hash="companies" data-testid="manage-companies" className="mt-1 inline-block text-xs text-nav-text underline">
+        {t("company.manage")}
       </Link>
-    </label>
+    </div>
   );
 }
 

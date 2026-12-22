@@ -198,6 +198,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | each tenant sees only its own companies | isolation through the API |
 | logs never contain secrets | PIN, password, TAN, token, authorization header and cookies never reach the log; normal values stay |
 | redactSecrets | secrets are hidden at any depth; harmless keys like `shipping` are kept |
+| logo API (logo.test.ts) | PNG, JPEG and WebP are recognised by their content; SVG, other files, broken base64 and files over 512 KB are refused and nothing is stored; upload, list (`hasLogo`), read and remove work and are audited; another tenant gets 404 on read, set and remove (SQLite and Postgres) |
 | local tenant | `ensureLocalTenant` creates the one local tenant once and returns the same id on every start; `/api/session` gives it without a tenant header, and answers 401 in multi-tenant mode |
 
 **[ledger-api.test.ts](../packages/server/test/ledger-api.test.ts)** — bookkeeping API for the booking UI (M2), once on SQLite and once on Postgres; uses the invented test chart
@@ -360,7 +361,15 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | 119 € with VSt19 | counter-account found by search, the preview shows 100 / 19 / 119, posting gives no. 2026/1 and clears the form |
 | invalid amount | "12,3,4" is reported and cannot be posted |
 
-Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data.
+**[companies.spec.ts](../tests/e2e/companies.spec.ts)** — Settings › Firmen (A3b, A3c), with the logos in [tests/fixtures/logos/](../tests/fixtures/logos/)
+
+| Test | What it protects |
+|---|---|
+| logo | a PNG is uploaded, shown in the list and in the menu, and removed again |
+| SVG refused | an SVG logo is refused with a message; nothing is stored |
+| menu selection | an unticked company disappears from the menu's switcher, also after reload; the company in use cannot be hidden |
+
+Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data. The database is fresh each time the `e2e-server` container starts; to empty it between local runs: `docker compose -f compose.dev.yml --profile e2e up -d --force-recreate e2e-server`.
 | dark mode | can be switched and is remembered after reload |
 
 ## Planned tests

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "../src/i18n";
-import { SettingsPage } from "../src/pages/Settings";
+import { AppearancePanel } from "../src/pages/Settings";
 import { ThemeContext, loadTheme, useTheme } from "../src/theme/theme";
 import { PALETTES, paletteById } from "../src/theme/palettes";
 
@@ -10,7 +10,7 @@ function Harness() {
   const theme = useTheme();
   return (
     <ThemeContext.Provider value={theme}>
-      <SettingsPage />
+      <AppearancePanel />
     </ThemeContext.Provider>
   );
 }

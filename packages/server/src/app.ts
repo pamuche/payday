@@ -5,6 +5,7 @@ import { UUID_V7_PATTERN } from "@payday/core";
 import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
+import { checkLogo, LOGO_MAX_BYTES } from "./logo.js";
 
 export interface AppOptions {
   version: string;
@@ -67,7 +68,47 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       companyIds: "*",
       deviceId: opts.deviceId ?? "server",
     });
-    return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name }));
+    return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name, hasLogo: c.has_logo, version: c.version }));
+  });
+
+  // Company logo (PLAN A3c). JSON with base64, so the UI can send it with the tenant header.
+  const repoFor = (req: { tenantId?: string }) =>
+    new TenantRepo(opts.db!, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId ?? "server" });
+  const companyParam = (req: { params: unknown }) => {
+    const id = (req.params as { companyId: string }).companyId;
+    return UUID_V7_PATTERN.test(id) ? id : undefined;
+  };
+
+  app.get("/api/companies/:companyId/logo", async (req, reply) => {
+    if (!opts.db) return reply.code(503).send({ error: "no database configured" });
+    const id = companyParam(req);
+    if (!id) return reply.code(400).send({ error: "invalid company id" });
+    const logo = await repoFor(req).getCompanyLogo(id);
+    return logo ?? reply.code(404).send({ error: "no logo" });
+  });
+
+  app.put(
+    "/api/companies/:companyId/logo",
+    { bodyLimit: Math.ceil((LOGO_MAX_BYTES * 4) / 3) + 1024 },
+    async (req, reply) => {
+      if (!opts.db) return reply.code(503).send({ error: "no database configured" });
+      const id = companyParam(req);
+      if (!id) return reply.code(400).send({ error: "invalid company id" });
+      const check = checkLogo((req.body as { data?: unknown } | undefined)?.data);
+      if (!check.ok) return reply.code(422).send({ error: check.error });
+      if (!(await repoFor(req).getCompany(id))) return reply.code(404).send({ error: "company not found" });
+      await repoFor(req).setCompanyLogo(id, check);
+      return { mime: check.mime };
+    },
+  );
+
+  app.delete("/api/companies/:companyId/logo", async (req, reply) => {
+    if (!opts.db) return reply.code(503).send({ error: "no database configured" });
+    const id = companyParam(req);
+    if (!id) return reply.code(400).send({ error: "invalid company id" });
+    if (!(await repoFor(req).getCompany(id))) return reply.code(404).send({ error: "company not found" });
+    await repoFor(req).setCompanyLogo(id, null);
+    return reply.code(204).send();
   });
 
   if (opts.db && opts.data)
