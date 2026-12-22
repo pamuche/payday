@@ -73,3 +73,75 @@ export const setupApi = {
   createCompany: (config: Record<string, unknown>) =>
     api<Company>("/companies", { method: "POST", body: { config } }),
 };
+
+// ------------------------------------------------------------------ bookkeeping
+
+export interface Account {
+  number: string;
+  name: string;
+  type: "asset" | "liability" | "equity" | "revenue" | "expense" | "closing";
+  taxCode?: string;
+  auto: boolean;
+  active: boolean;
+}
+
+export interface TaxCode {
+  id: string;
+  kind: string;
+  rates: { from: string; rate: string }[];
+}
+
+/** A draft as sent to the server: amounts as positive cent strings. */
+export interface DraftLineDto {
+  account: string;
+  side: "debit" | "credit";
+  amount: string;
+  taxCode?: string | null;
+  amountIs?: "gross" | "net";
+  text?: string;
+}
+export interface DraftDto {
+  id: string;
+  date: string;
+  text: string;
+  lines: DraftLineDto[];
+}
+
+export interface JournalLineDto {
+  account: string;
+  side: "debit" | "credit";
+  amount: string;
+  kind: "main" | "tax";
+  taxCode?: string;
+  taxRate?: string;
+  text?: string;
+}
+export interface PreparedDto {
+  id: string;
+  date: string;
+  text: string;
+  lines: JournalLineDto[];
+  fiscalYear: { start: string; end: string; label: string };
+}
+export interface PostedDto extends PreparedDto {
+  number: number;
+  postedAt: string;
+}
+export interface LedgerIssueDto {
+  code: string;
+  message: string;
+  line?: number;
+}
+export type PreviewDto = { ok: true; value: PreparedDto } | { ok: false; issues: LedgerIssueDto[] };
+
+export function ledgerApi(companyId: string) {
+  const c = (p: string) => `/companies/${companyId}${p}`;
+  return {
+    accounts: (q = "") => api<Account[]>(c(`/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
+    moneyAccounts: () => api<Account[]>(c("/money-accounts")),
+    taxCodes: () => api<TaxCode[]>(c("/tax-codes")),
+    preview: (d: DraftDto) => api<PreviewDto>(c("/preview"), { method: "POST", body: d }),
+    saveDraft: (d: DraftDto) => api<{ id: string }>(c(`/drafts/${d.id}`), { method: "PUT", body: d }),
+    post: (d: DraftDto) => api<PostedDto>(c("/entries"), { method: "POST", body: d }),
+  };
+}

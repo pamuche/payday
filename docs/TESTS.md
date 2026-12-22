@@ -207,6 +207,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | catalog | the setup wizard gets legal forms (with names), size classes, charts and tax code files |
 | invalid configuration | a company with a broken config is refused with the config issues, nothing is created |
 | account search | search by number prefix and by name |
+| money accounts | the simple dialog gets bank and cash accounts with names, found by role |
 | preview | the booking dialog sees the VAT split from the core; nothing is written; an unbalanced draft is reported |
 | drafts | save, update, list and discard; amounts round-trip as cents |
 | posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
@@ -259,6 +260,15 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
 | full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
 
+**[booking-format.test.ts](../packages/ui/test/booking-format.test.ts)** — booking dialog helpers
+
+| Test | What it protects |
+|---|---|
+| amounts | German and English input (with € and spaces) become exact cents; invalid input is rejected, never guessed |
+| rates | tax rates show as percent; the rate valid on the booking date is used (rate history) |
+| draft lines | lines go to the server as cent strings |
+| account search | by number prefix or part of the name |
+
 ### Bookkeeping engine — `tests/ledger/`
 
 These tests use the real charts and tax code files from `packages/data`, so they live outside `packages/core`. Every test runs **once per installed chart**: the invented test chart always, SKR04 when installed (`pnpm data:skr04`). Accounts are found by role, never by number. Expected amounts are calculated by hand.
@@ -296,6 +306,16 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
+**[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
+
+| Test | What it protects |
+|---|---|
+| expense with VSt19 | 119 € gross → 100 expense + 19 VSt / 119 bank |
+| income | the money account is debited; "no tax" gives two lines |
+| automatic account | without a tax code the account's automatic code applies |
+| property | every simple booking balances after tax expansion and the money account always gets the gross amount |
+| money accounts | configured banks first, then bank and cash by role; no inactive accounts, no duplicates |
+
 **[reports.test.ts](../tests/ledger/reports.test.ts)** — SuSa, Kontoblatt and journal search (M2)
 
 | Test | Protects |
@@ -331,7 +351,16 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | menu | the menu links open the screens and mark the current one |
 | colour palette | a palette chosen in the settings is applied and remembered after reload |
 
-**[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and appears selected in the company switcher
+**[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and appears selected in the company switcher (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
+
+**[booking.spec.ts](../tests/e2e/booking.spec.ts)** — simple booking dialog
+
+| Test | What it protects |
+|---|---|
+| 119 € with VSt19 | counter-account found by search, the preview shows 100 / 19 / 119, posting gives no. 2026/1 and clears the form |
+| invalid amount | "12,3,4" is reported and cannot be posted |
+
+Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data.
 | dark mode | can be switched and is remembered after reload |
 
 ## Planned tests

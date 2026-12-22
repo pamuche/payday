@@ -47,7 +47,7 @@ alias pd='docker compose -f compose.dev.yml run --rm dev'
 pd pnpm test        # unit, property and database tests (SQLite + Postgres)
 pd pnpm lint        # incl. the money and import guards
 pd pnpm typecheck
-docker compose -f compose.dev.yml --profile e2e run --rm e2e   # browser tests (app must be running)
+docker compose -f compose.dev.yml --profile e2e run --rm e2e   # browser tests (own server + fresh SQLite, dev data untouched)
 ```
 
 After changing dependencies: `pd pnpm install`.

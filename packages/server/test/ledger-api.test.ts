@@ -82,6 +82,12 @@ for (const h of harnesses) {
       expect(byName.map((a: { number: string }) => a.number)).toContain(interest);
     });
 
+    it("money accounts come from the chart roles", async () => {
+      const r = (await A("GET", "/money-accounts")).json();
+      expect(r.map((a: { number: string }) => a.number)).toEqual([bank, role("kasse")]);
+      expect(r[0].name).toBeTruthy();
+    });
+
     it("preview splits the VAT without writing anything", async () => {
       const r = await A("POST", "/preview", {
         date: "2026-01-15",

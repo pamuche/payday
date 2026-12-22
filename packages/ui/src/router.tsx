@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Layout } from "./Layout";
 import { ComingSoon, DashboardPage } from "./pages/Dashboard";
 import { SettingsPage } from "./pages/Settings";
+import { BookPage } from "./pages/Book";
 import { SetupPage } from "./pages/Setup";
 
 const root = createRootRoute({
@@ -21,7 +22,7 @@ const soon = (key: string) =>
 
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: DashboardPage }),
-  createRoute({ getParentRoute: () => root, path: "/book", component: soon("book") }),
+  createRoute({ getParentRoute: () => root, path: "/book", component: BookPage }),
   createRoute({ getParentRoute: () => root, path: "/journal", component: soon("journal") }),
   createRoute({ getParentRoute: () => root, path: "/accounts", component: soon("accounts") }),
   createRoute({ getParentRoute: () => root, path: "/trial-balance", component: soon("trialBalance") }),

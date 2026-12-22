@@ -7,6 +7,7 @@ import {
   fiscalYearOf,
   isIsoDate,
   matchEntry,
+  moneyAccounts,
   parseCompanyConfig,
   trialBalance,
   type ConfigCatalog,
@@ -117,6 +118,15 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return accounts.filter(
       (a) => !q || a.number.startsWith(q) || a.name.toLowerCase().includes(q),
     );
+  });
+
+  /** Bank and cash accounts for the simple booking dialog (configured banks first, then by role). */
+  app.get("/api/companies/:companyId/money-accounts", async (req) => {
+    const id = company(req);
+    const svc = ledger(req);
+    const [{ accounts, roles }, config] = await Promise.all([svc.chart(id), svc.config(id)]);
+    const byNo = new Map(accounts.map((a) => [a.number, a]));
+    return moneyAccounts({ accounts: byNo, roles }, config).map((n) => byNo.get(n)!);
   });
 
   app.get("/api/companies/:companyId/tax-codes", async (req) =>
