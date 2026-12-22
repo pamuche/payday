@@ -8,14 +8,17 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @payday/server build \
  && mkdir -p /out/migrations \
  && cp -r packages/db/src/migrations/* /out/migrations/ \
+ && mkdir -p /out/data \
+ && cp -r packages/data/charts packages/data/layouts packages/data/legal-forms packages/data/size-classes packages/data/tax /out/data/ \
  && pnpm --filter @payday/server deploy --prod --legacy /out/app
 
 FROM node:24-bookworm-slim
-ENV NODE_ENV=production PAYDAY_UI_DIR=/app/ui PORT=3000
+ENV NODE_ENV=production PAYDAY_UI_DIR=/app/ui PAYDAY_DATA_DIR=/app/data PAYDAY_CHARTS_DIR=/app/kontenrahmen PORT=3000
 WORKDIR /app
 COPY --from=build /out/app/node_modules ./node_modules
 COPY --from=build /src/packages/server/dist/main.js ./main.js
 COPY --from=build /out/migrations ./migrations
+COPY --from=build /out/data ./data
 COPY --from=build /src/packages/ui/dist ./ui
 USER node
 EXPOSE 3000

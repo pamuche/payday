@@ -19,7 +19,8 @@ const localTenantId =
 const app = await buildApp({
   version,
   db,
-  data: loadBundleOrThrow(readAllData()),
+  // The production image ships the data folders next to the bundle (docker/server.Dockerfile).
+  data: loadBundleOrThrow(readAllData(process.env.PAYDAY_DATA_DIR, process.env.PAYDAY_CHARTS_DIR)),
   deviceId,
   ...(localTenantId ? { localTenantId } : {}),
   ...(process.env.PAYDAY_UI_DIR ? { uiDir: process.env.PAYDAY_UI_DIR } : {}),

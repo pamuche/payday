@@ -52,5 +52,7 @@ jobs:
         run: |
           docker run -d --name payday-smoke -e PAYDAY_SQLITE=/tmp/p.sqlite -p 3000:3000 payday-server:ci
           for i in $(seq 1 30); do curl -fs localhost:3000/health && break; sleep 1; done
-          curl -fs localhost:3000/api/version
+          curl -fs localhost:3000/api/version || { docker logs payday-smoke; exit 1; }
+          T=$(curl -fs localhost:3000/api/session | node -p 'JSON.parse(require("fs").readFileSync(0)).tenantId')
+          curl -fs -H "x-payday-tenant: $T" localhost:3000/api/catalog | grep -q '"taxSets":\[{' || { docker logs payday-smoke; exit 1; }
           curl -fs localhost:3000/ | grep -q '<div id="root">'
