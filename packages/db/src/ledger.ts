@@ -16,14 +16,17 @@ import {
   type EntryDraft,
   type Hasher,
   type IsoDate,
+  type DraftLine,
   type JournalLine,
   type LedgerAccount,
   type LedgerChart,
   type LedgerIssue,
+  type LedgerResult,
   type Party,
   type PostedEntry,
   type PostingContext,
   type PreparedEntry,
+  type TaxCodeDef,
   type TaxCodeFile,
 } from "@payday/core";
 import type { Chart, TaxCodeSet } from "@payday/data";
@@ -702,6 +705,59 @@ export class LedgerService {
 
   // ---------------------------------------------------------------- reading
 
+  /** The company's accounts (its chart copy) in number order, plus its role map. */
+  chart(companyId: string): Promise<{ accounts: LedgerAccount[]; roles: Record<string, string> }> {
+    return this.tx(companyId, async (db) => {
+      const c = (await this.loadContext(db, companyId)).chart;
+      return {
+        accounts: [...c.accounts.values()].sort((a, b) =>
+          a.number.length - b.number.length || (a.number < b.number ? -1 : a.number > b.number ? 1 : 0),
+        ),
+        roles: { ...c.roles },
+      };
+    });
+  }
+
+  /** The tax codes of the company's tax code files. */
+  taxCodes(companyId: string): Promise<TaxCodeDef[]> {
+    return this.tx(companyId, async (db) => {
+      const out: TaxCodeDef[] = [];
+      for (const f of (await this.loadContext(db, companyId)).taxFiles.values())
+        out.push(...f.codes.values());
+      return out;
+    });
+  }
+
+  /** Run the core checks on a draft without writing anything (booking dialog preview). */
+  preview(companyId: string, draft: EntryDraft): Promise<LedgerResult<PreparedEntry>> {
+    return this.tx(companyId, async (db) =>
+      prepareEntry(draft, await this.loadContext(db, companyId)),
+    );
+  }
+
+  /** Saved drafts (not posted), newest date first. */
+  listDrafts(companyId: string): Promise<EntryDraft[]> {
+    return this.tx(companyId, async (db) => {
+      const rows = await db.all<Row>(
+        "SELECT draft FROM journal_entry WHERE company_id = ? AND status = 'draft' ORDER BY entry_date DESC, id DESC",
+        [companyId],
+      );
+      return rows.map((r) => draftFromJson(json(r.draft)));
+    });
+  }
+
+  /** Discard a draft. Posted entries are never touched here. */
+  deleteDraft(companyId: string, id: string): Promise<void> {
+    return this.tx(companyId, async (db) => {
+      const rows = await db.all(
+        "DELETE FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft' RETURNING id",
+        [id, companyId],
+      );
+      if (rows.length !== 1) throw new LedgerError("draft not found");
+      await this.repo.logChange(db, companyId, "journal_entry", id, 2, "delete");
+    });
+  }
+
   private async readEntry(
     db: Db,
     companyId: string,
@@ -773,6 +829,12 @@ export class LedgerService {
       return verifyChain(entries, this.hasher);
     });
   }
+}
+
+/** A draft as stored (amounts as cent strings) back to an EntryDraft. */
+function draftFromJson(v: unknown): EntryDraft {
+  const d = v as Omit<EntryDraft, "lines"> & { lines: (Omit<DraftLine, "amount"> & { amount: string })[] };
+  return { ...d, lines: d.lines.map((l) => ({ ...l, amount: cents(l.amount) })) };
 }
 
 function toStored(e: Row, lines: Row[]): StoredEntry {

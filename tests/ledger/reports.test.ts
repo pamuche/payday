@@ -4,6 +4,7 @@ import {
   GENESIS_HASH,
   Money,
   accountLedger,
+  matchEntry,
   postEntry,
   prepareEntry,
   reverseEntry,
@@ -124,5 +125,28 @@ describe.each(charts)("read models (%s)", (_id, chart) => {
       ),
       { numRuns: 200 },
     );
+  });
+});
+
+describe.each(charts)("journal search (%s)", (_id, chart) => {
+  const ctx = ctxFor(chart);
+  const bank = role(chart, "bank_default");
+  const equity = role(chart, "gezeichnetes_kapital");
+  const list: PostedEntry[] = [];
+  book(ctx, list, draft("2026-01-02", [debit(bank, "25000,00"), credit(equity, "25000,00")], { text: "Stammkapital Einzahlung" }));
+  book(ctx, list, draft("2026-02-10", [debit(bank, "12,34", { text: "Zinsgutschrift" }), credit(equity, "12,34")], { text: "Bank" }));
+  const numbers = (q: Parameters<typeof matchEntry>[1]) => list.filter((e) => matchEntry(e, q)).map((e) => e.number);
+
+  it("matches text in entry and line texts, case-insensitive", () => {
+    expect(numbers({ text: "stammkapital" })).toEqual([1]);
+    expect(numbers({ text: "ZINS" })).toEqual([2]);
+  });
+  it("matches by number, date range, account and amount range", () => {
+    expect(numbers({ text: `${list[1]!.fiscalYear.label}/2` })).toEqual([2]);
+    expect(numbers({ from: "2026-02-01" })).toEqual([2]);
+    expect(numbers({ to: "2026-01-31" })).toEqual([1]);
+    expect(numbers({ account: bank })).toEqual([1, 2]);
+    expect(numbers({ minCents: 1_000n, maxCents: 2_000n })).toEqual([2]);
+    expect(numbers({ text: "bank", minCents: 2_500_000n })).toEqual([]);
   });
 });

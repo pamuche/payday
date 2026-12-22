@@ -199,6 +199,21 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | logs never contain secrets | PIN, password, TAN, token, authorization header and cookies never reach the log; normal values stay |
 | redactSecrets | secrets are hidden at any depth; harmless keys like `shipping` are kept |
 
+**[ledger-api.test.ts](../packages/server/test/ledger-api.test.ts)** — bookkeeping API for the booking UI (M2), once on SQLite and once on Postgres; uses the invented test chart
+
+| Test | What it protects |
+|---|---|
+| catalog | the setup wizard gets the available charts and tax code files |
+| invalid configuration | a company with a broken config is refused with the config issues, nothing is created |
+| account search | search by number prefix and by name |
+| preview | the booking dialog sees the VAT split from the core; nothing is written; an unbalanced draft is reported |
+| drafts | save, update, list and discard; amounts round-trip as cents |
+| posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
+| tenant isolation | another tenant gets 404 on every company route and cannot post |
+| bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
+
 ### Web interface — `packages/ui/test/`
 
 **[i18n.test.ts](../packages/ui/test/i18n.test.ts)** — translations
@@ -247,7 +262,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
-**[reports.test.ts](../tests/ledger/reports.test.ts)** — SuSa and Kontoblatt read models (M2)
+**[reports.test.ts](../tests/ledger/reports.test.ts)** — SuSa, Kontoblatt and journal search (M2)
 
 | Test | Protects |
 |---|---|
@@ -255,6 +270,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | Kontoblatt | each line in date/number order with a running balance starting from the opening balance; Gegenkonten listed |
 | Storno | after a reversal every SuSa balance equals the balance before the wrong entry |
 | property | for random bookings and periods: Σ debit = Σ credit, Σ opening = Σ closing = 0, and each Kontoblatt ends at the SuSa balance |
+| journal search | text (entry and line texts, case-insensitive), booking number, date range, account and amount range; all criteria must match |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
 

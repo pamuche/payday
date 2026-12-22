@@ -2,11 +2,15 @@ import Fastify, { type FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { TenantRepo, type Db } from "@payday/db";
 import { UUID_V7_PATTERN } from "@payday/core";
+import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
+import { registerLedgerRoutes } from "./ledger-routes.js";
 
 export interface AppOptions {
   version: string;
   db?: Db;
+  /** Legal data and charts (packages/data); enables the bookkeeping API. */
+  data?: DataBundle;
   deviceId?: string;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
@@ -54,6 +58,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     });
     return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name }));
   });
+
+  if (opts.db && opts.data)
+    registerLedgerRoutes(app, { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" });
 
   if (opts.uiDir) {
     await app.register(fastifyStatic, { root: opts.uiDir, wildcard: false });

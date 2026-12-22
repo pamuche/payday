@@ -14,6 +14,7 @@
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@payday/core": "workspace:*",
+    "@payday/data": "workspace:*",
     "@payday/db": "workspace:*",
     "fastify": "^5.12.10",
     "pg": "^8.23.1"

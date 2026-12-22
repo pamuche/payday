@@ -78,6 +78,9 @@ importers:
       '@payday/core':
         specifier: workspace:*
         version: link:../core
+      '@payday/data':
+        specifier: workspace:*
+        version: link:../data
       '@payday/db':
         specifier: workspace:*
         version: link:../db

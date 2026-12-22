@@ -1,0 +1,176 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadBundleOrThrow } from "@payday/data";
+import { readAllData } from "@payday/data/fs";
+import { AdminRepo, newId, systemEnv } from "@payday/db";
+import { buildApp } from "../src/app.js";
+import { harnesses } from "../../db/test/harness.js";
+
+// Bookkeeping API for the booking UI (M2). Uses the invented test chart only (no SKR04 numbers).
+const data = loadBundleOrThrow(readAllData());
+const chart = data.charts.get("testframe")!;
+const role = (r: string) => chart.roles[r]!;
+const bank = role("bank_default");
+const capital = role("gezeichnetes_kapital");
+const interest = role("zinsaufwand");
+const vst19 = role("vorsteuer_19");
+
+const config = {
+  name: "API Test GmbH",
+  legal_form: "gmbh",
+  chart: "testframe",
+  vat: { enabled: true, method: "soll", filing_period: "monthly", valid_from: "2020-01-01" },
+};
+
+const line = (account: string, side: "debit" | "credit", cents: string, extra: Record<string, unknown> = {}) => ({
+  account,
+  side,
+  amount: cents,
+  ...extra,
+});
+
+for (const h of harnesses) {
+  describe(`ledger API on ${h.name}`, () => {
+    let app: Awaited<ReturnType<typeof buildApp>>;
+    let cleanup: () => Promise<void>;
+    let tenantA: string;
+    let tenantB: string;
+    let company: string;
+    const as = (tenant: string) => ({ "x-payday-tenant": tenant });
+    const api = (tenant: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) =>
+      app.inject({ method, url, headers: as(tenant), ...(payload !== undefined ? { payload: payload as object } : {}) });
+    const A = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) =>
+      api(tenantA, method, `/api/companies/${company}${path}`, payload);
+
+    beforeAll(async () => {
+      const o = await h.open();
+      cleanup = o.cleanup;
+      const admin = new AdminRepo(o.db, "test");
+      tenantA = await admin.createTenant("A");
+      tenantB = await admin.createTenant("B");
+      app = await buildApp({ version: "t", db: o.db, data, logLevel: "silent" });
+      const r = await api(tenantA, "POST", "/api/companies", { config });
+      expect(r.statusCode, r.body).toBe(201);
+      company = r.json().id;
+    });
+    afterAll(async () => {
+      await app.close();
+      await cleanup();
+    });
+
+    it("catalog lists the charts and tax code files for the wizard", async () => {
+      const r = await api(tenantA, "GET", "/api/catalog");
+      expect(r.json().charts.map((c: { id: string }) => c.id)).toContain("testframe");
+      expect(r.json().taxSets).toContain("de-ust");
+    });
+
+    it("an invalid configuration is refused with the config issues", async () => {
+      const r = await api(tenantA, "POST", "/api/companies", { config: { ...config, chart: "nope" } });
+      expect(r.statusCode).toBe(422);
+      expect(r.json().configIssues.some((i: { path: string }) => i.path === "chart")).toBe(true);
+    });
+
+    it("account search by number prefix and by name", async () => {
+      const all = (await A("GET", "/accounts")).json();
+      expect(all.length).toBe(chart.accounts.length);
+      const byNo = (await A("GET", `/accounts?q=${bank}`)).json();
+      expect(byNo.every((a: { number: string }) => a.number.startsWith(bank))).toBe(true);
+      const name = chart.accounts.find((a) => a.number === interest)!.name;
+      const byName = (await A("GET", `/accounts?q=${encodeURIComponent(name.slice(0, 5).toLowerCase())}`)).json();
+      expect(byName.map((a: { number: string }) => a.number)).toContain(interest);
+    });
+
+    it("preview splits the VAT without writing anything", async () => {
+      const r = await A("POST", "/preview", {
+        date: "2026-01-15",
+        text: "Gebühr",
+        lines: [line(interest, "debit", "11900", { taxCode: "VSt19" }), line(bank, "credit", "11900")],
+      });
+      expect(r.json().ok).toBe(true);
+      const lines = r.json().value.lines.map((l: { account: string; side: string; amount: string }) => [l.account, l.side, l.amount]);
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          [interest, "debit", "10000"],
+          [vst19, "debit", "1900"],
+          [bank, "credit", "11900"],
+        ]),
+      );
+      expect((await A("GET", "/entries")).json()).toEqual([]);
+      const bad = await A("POST", "/preview", { date: "2026-01-15", text: "x", lines: [line(bank, "debit", "100")] });
+      expect(bad.json().ok).toBe(false);
+    });
+
+    it("drafts are saved, listed, updated and discarded", async () => {
+      const id = newId(systemEnv);
+      const d = { date: "2026-01-20", text: "Entwurf", lines: [line(bank, "debit", "500")] };
+      expect((await A("PUT", `/drafts/${id}`, d)).statusCode).toBe(200);
+      expect((await A("PUT", `/drafts/${id}`, { ...d, text: "Entwurf 2" })).statusCode).toBe(200);
+      const list = (await A("GET", "/drafts")).json();
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ id, text: "Entwurf 2", lines: [{ account: bank, amount: "500" }] });
+      expect((await A("DELETE", `/drafts/${id}`)).statusCode).toBe(204);
+      expect((await A("GET", "/drafts")).json()).toEqual([]);
+      expect((await A("DELETE", `/drafts/${id}`)).statusCode).toBe(404);
+    });
+
+    it("posting numbers entries gaplessly; Storno; journal search; SuSa and Kontoblatt", async () => {
+      const post = (date: string, text: string, lines: unknown[]) => A("POST", "/entries", { date, text, lines });
+      const e1 = await post("2026-01-02", "Stammkapital", [line(bank, "debit", "2500000"), line(capital, "credit", "2500000")]);
+      expect(e1.statusCode, e1.body).toBe(201);
+      const e2 = await post("2026-01-15", "Kontogebühr", [line(interest, "debit", "1190", { taxCode: "VSt19" }), line(bank, "credit", "1190")]);
+      const e3 = await post("2026-02-03", "Falsch", [line(interest, "debit", "999", { taxCode: null }), line(bank, "credit", "999")]);
+      expect([e1, e2, e3].map((r) => r.json().number)).toEqual([1, 2, 3]);
+
+      const unbalanced = await post("2026-02-04", "x", [line(bank, "debit", "1"), line(capital, "credit", "2")]);
+      expect(unbalanced.statusCode).toBe(422);
+      expect(unbalanced.json().issues.map((i: { code: string }) => i.code)).toContain("unbalanced");
+
+      const st = await A("POST", `/entries/${e3.json().id}/reverse`, { date: "2026-02-05" });
+      expect(st.statusCode, st.body).toBe(201);
+      expect(st.json()).toMatchObject({ number: 4, reverses: e3.json().id });
+      expect((await A("POST", `/entries/${e3.json().id}/reverse`, { date: "2026-02-06" })).statusCode).toBe(422);
+
+      const search = async (q: string) =>
+        (await A("GET", `/entries?${q}`)).json().map((e: { number: number }) => e.number);
+      expect(await search("")).toEqual([1, 2, 3, 4]);
+      expect(await search("text=gebühr")).toEqual([2]);
+      expect(await search("from=2026-02-01")).toEqual([3, 4]);
+      expect(await search(`account=${capital}`)).toEqual([1]);
+      expect(await search("min=990&max=999")).toEqual([3, 4]);
+
+      const susa = (await A("GET", "/susa?from=2026-02-01&to=2026-02-28")).json();
+      const row = (acc: string) => susa.rows.find((r: { account: string }) => r.account === acc);
+      expect(row(bank)).toMatchObject({ opening: String(2500000 - 1190), debit: "999", credit: "999", closing: String(2500000 - 1190) });
+      expect(susa.totals.debit).toBe(susa.totals.credit);
+      expect(susa.totals.closing).toBe("0");
+
+      const kb = (await A("GET", `/accounts/${bank}/ledger?from=2026-01-01&to=2026-12-31`)).json();
+      expect(kb.opening).toBe("0");
+      expect(kb.lines.map((l: { number: number; balance: string }) => [l.number, l.balance])).toEqual([
+        [1, "2500000"],
+        [2, String(2500000 - 1190)],
+        [3, String(2500000 - 1190 - 999)],
+        [4, String(2500000 - 1190)],
+      ]);
+
+      expect((await A("GET", "/susa?from=2026-12-01&to=2027-01-31")).statusCode).toBe(400);
+    });
+
+    it("another tenant can neither read nor post in the company", async () => {
+      const B = (method: "GET" | "POST", path: string, payload?: unknown) =>
+        api(tenantB, method, `/api/companies/${company}${path}`, payload);
+      for (const path of ["/accounts", "/entries", "/drafts", "/tax-codes", "/config", "/susa?from=2026-01-01&to=2026-01-31"])
+        expect((await B("GET", path)).statusCode, path).toBe(404);
+      const r = await B("POST", "/entries", { date: "2026-01-05", text: "x", lines: [line(bank, "debit", "1"), line(capital, "credit", "1")] });
+      expect(r.statusCode).toBe(404);
+      expect((await A("GET", "/entries?text=x")).json().filter((e: { text: string }) => e.text === "x")).toEqual([]);
+    });
+
+    it("bad input is a 400, not a server error", async () => {
+      expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
+      expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);
+      expect((await A("POST", "/entries", { date: "05.01.2026", lines: [] })).statusCode).toBe(400);
+      expect((await A("GET", "/entries?min=1,5")).statusCode).toBe(400);
+      expect((await A("GET", "/susa?from=2026-01-01")).statusCode).toBe(400);
+    });
+  });
+}
