@@ -234,6 +234,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 
 ### Web interface — `packages/ui/test/`
 
+**[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
+
+| Test | What it protects |
+|---|---|
+| January fixture | the 30 bookings of Monat GmbH (`tests/fixtures/tenants/demo/companies/monat-gmbh/bookings-2026-01.csv`) are posted through the API with numbers 1–30, and the January SuSa equals `tests/fixtures/expected/monat-gmbh/susa-2026-01.csv` (calculated outside PayDay, awaiting the owner's review) |
+
 **[i18n.test.ts](../packages/ui/test/i18n.test.ts)** — translations
 
 | Test | What it protects |
@@ -465,6 +471,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | preview, save, locks, VAT, file | "Konfigurieren" opens the settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
+
+**[month.spec.ts](../tests/e2e/month.spec.ts)** — M2 exit criterion in the browser
+
+| Test | What it protects |
+|---|---|
+| January fixture | the same 30 bookings entered one by one in expert mode (tax code chosen or shown as automatic) get numbers 2026/1–30, and the SuSa screen shows the expected debit, credit and balance per account and the total |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 
