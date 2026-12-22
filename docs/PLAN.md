@@ -26,7 +26,7 @@ Status: draft v0.1 (2026-12-21)
 └───────────────▲────────────────────────────────────────────────┘
                 │ typed RPC (tRPC / OpenAPI)
 ┌───────────────┴────────────────────────────────────────────────┐
-│  App server (Node/Bun, Fastify)    ← same binary for all targets│
+│  App server (Node, Fastify)        ← same code for all targets  │
 │  ├─ api/          auth, sessions, RPC handlers                  │
 │  ├─ services/     import, rules, closing, reports, export      │
 │  ├─ bank/         BankConnector interface                       │
@@ -40,13 +40,14 @@ Status: draft v0.1 (2026-12-21)
 │  ledger · accounts (SKR03/04) · tax (USt) · closing · reports  │
 │  model · rules engine · e-bilanz mapping (prepared)            │
 ├────────────────────────────────────────────────────────────────┤
-│  Storage: SQLite (desktop) / Postgres (web) via Drizzle ORM     │
+│  Storage: SQLite (desktop) / Postgres (web), SQL migrations     │
 │  Documents: DocumentSource adapters (internal store, local/NAS   │
 │  path, Nextcloud WebDAV, later Paperless-ngx), SHA-256 tracked  │
 └────────────────────────────────────────────────────────────────┘
 
-Desktop:  Tauri 2 shell → starts the app server as a sidecar on 127.0.0.1
-          (compiled with `bun build --compile`). Secrets go to the OS keychain.
+Desktop:  Tauri 2 shell (from M6) → starts the app server as a sidecar on 127.0.0.1
+          (Node single executable application). Secrets go to the OS keychain.
+          "Remote mode": the desktop app connects to the office/rented server instead.
 Web:      the same server behind a reverse proxy, Postgres, multi-user.
 ```
 
@@ -62,7 +63,7 @@ payday/
   packages/
     core/          # ledger, accounting rules, closing, report model (pure)
     data/          # SKR03/SKR04 frames, tax rates, report layouts, taxonomy maps (JSON/YAML, versioned per year)
-    db/            # Drizzle schema + migrations (sqlite + pg)
+    db/            # SQL migrations (sqlite + pg), tenant-scoped repositories
     bank/          # BankConnector + fints/aqbanking/files adapters
     bank-worker/   # Python: python-fints wrapped in a small FastAPI service
     reports/       # PDF (Typst templates), ODS, CSV renderers
@@ -82,9 +83,9 @@ payday/
 | Concern | Choice | Reason |
 |---|---|---|
 | Language | TypeScript (strict) | one language, good agent support |
-| Runtime | Bun (Node-compatible) | single-file compile for the sidecar |
+| Runtime | Node (LTS or current) + pnpm workspaces | best library compatibility; single executable via Node SEA for the sidecar |
 | UI | **React** + Vite + TanStack Router/Query + Tailwind + shadcn/ui + ECharts; TanStack Table for booking grids; react-grid-layout for the dashboard | largest ecosystem for data grids and dashboards; coding agents are strongest with React |
-| DB | SQLite (better-sqlite3) / Postgres, Drizzle ORM | same schema for both targets |
+| DB | SQLite (built-in `node:sqlite`) / Postgres; **handwritten SQL migrations per dialect** (RLS, triggers, append-only rules need exact SQL) with a schema-parity test; typed queries via a query builder (Kysely, decided in M1) instead of a full ORM | same schema for both targets, no native build step |
 | Money | `bigint` cents + `Money` value type | no float errors |
 | PDF | **Typst** templates (CLI bundled) | print-quality Bilanz/GuV, easy to template |
 | ODS/XLSX | SheetJS CE or own ODS writer (zip + XML) | ODS is a simple format |
@@ -124,7 +125,7 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 | A4 | Users and roles per company (Owner, Admin, Buchhalter, Read-only). One user can belong to several companies and tenants. Used by several people in the company via the web version | MVP |
 | A4a | Consolidated overview across your companies (balances and results side by side, no consolidation bookings) | V1 |
 | A5 | Backup/restore (encrypted file), automatic daily backup | MVP |
-| A10 | **Import from other finance software** via an `Importer` plugin interface (see 3.8): GnuCash first, then DATEV, Lexware/Buhl (CSV), Ledger/hledger/Beancount, SEPA/CSV generic | V1 (M10) |
+| A10 | **Import from other finance software** via an `Importer` plugin interface (see 3.8): GnuCash first, then DATEV, Lexware/Buhl (CSV), Ledger/hledger/Beancount, SEPA/CSV generic | V1 (M7) |
 | A9 | **Company configuration export/import** (see 3.7): the whole configuration of a company as one file bundle, to copy a setup to a new company or server, keep it in git, or review it | MVP |
 | A6 | **Rechtsform as a profile file** (see 3.5): **GmbH** bundled. Other legal forms (e.g. UG with its gesetzliche Rücklage) can be added later as profile files | MVP (GmbH) |
 | A7 | **Größenklasse** from a data file of thresholds (§267/§267a HGB). Chosen in setup or computed; at each closing PayDay checks the last two years and warns when the class changes | MVP |
@@ -415,7 +416,7 @@ Tests:
 - Import of a damaged or incompatible bundle changes nothing.
 - Import of the Muster GmbH bundle plus its bookings gives the golden reports.
 
-### 3.8 Import interface for other finance software (M10)
+### 3.8 Import interface for other finance software (M7)
 
 One interface, one adapter per product. Every adapter converts its source into the same neutral **import bundle**, which is the config bundle format of 3.7 plus `bookings.csv`, `opening-balances.csv` and `documents/`. All further steps are shared.
 
@@ -439,9 +440,9 @@ Shared import wizard:
 Planned adapters:
 | Adapter | Source | Phase |
 |---|---|---|
-| GnuCash | `.gnucash` XML (gzip) and SQLite format; accounts, transactions, splits, commodities | M10 |
-| DATEV | EXTF Buchungsstapel + Kontenbeschriftungen + Debitoren/Kreditoren | M10 |
-| Generic CSV journal | date, account, counter-account, amount, text with column mapping | M10 |
+| GnuCash | `.gnucash` XML (gzip) and SQLite format; accounts, transactions, splits, commodities | M7 |
+| DATEV | EXTF Buchungsstapel + Kontenbeschriftungen + Debitoren/Kreditoren | M7 |
+| Generic CSV journal | date, account, counter-account, amount, text with column mapping | M7 |
 | hledger / Ledger / Beancount | plain-text journals (via `hledger print` export or a parser) | Later |
 | Lexware, Buhl (WISO/Mein Geld), MoneyMoney, others | their CSV/export formats | Later, on demand |
 
@@ -455,7 +456,7 @@ Tests:
 
 ### 3.9 Modules and Direktkredite (DKV2 functionality, later)
 
-[DKV2](https://github.com/Schachigel/DKV2) (GPL-3.0, C++/Qt, SQLite) manages **Direktkredite**: creditors, loan contracts (rate, amount, term, notice period), interest with day-count methods act/act and 30/360, interest models (paid out, accumulating, fixed, interest-free), yearly interest runs, and limit checks for investment groups. In PayDay this becomes a **Direktkredite module** (M11), a sub-ledger like the asset register.
+[DKV2](https://github.com/Schachigel/DKV2) (GPL-3.0, C++/Qt, SQLite) manages **Direktkredite**: creditors, loan contracts (rate, amount, term, notice period), interest with day-count methods act/act and 30/360, interest models (paid out, accumulating, fixed, interest-free), yearly interest runs, and limit checks for investment groups. In PayDay this becomes a **Direktkredite module** (M8), a sub-ledger like the asset register.
 
 **What the MVP prepares (so the module needs no core changes later):**
 
@@ -470,16 +471,16 @@ Tests:
 | **Letter/document templates** (Typst) with mail merge over contacts | `packages/reports` | yearly interest statements and contract letters to each lender |
 | **Importer interface** (3.8) also covers module data | importers | a DKV2 SQLite database can be imported later |
 
-**M11 Direktkredite module (later):** lenders and contracts; deposits/payouts matched from bank imports by rules; interest models and day-count methods like DKV2; yearly interest run as a closing step; per-lender statements and letters (PDF); notice periods and term-end reminders as widgets; limit checks per investment group; DKV2 database importer (creditors, contracts, bookings) with a reconciliation check.
+**M8 Direktkredite module (later):** lenders and contracts; deposits/payouts matched from bank imports by rules; interest models and day-count methods like DKV2; yearly interest run as a closing step; per-lender statements and letters (PDF); notice periods and term-end reminders as widgets; limit checks per investment group; DKV2 database importer (creditors, contracts, bookings) with a reconciliation check.
 
 Notes:
 - **Licence:** DKV2 is GPL-3.0 and PayDay AGPL-3.0; GPL-3.0 code may be combined with AGPL-3.0 code, so reusing DKV2's calculation logic is possible (keep the copyright notices). Re-implementing from its documentation with our tests is cleaner.
-- Tax and legal questions (e.g. withholding tax on interest paid to private lenders, Vermögensanlagengesetz limits) must be checked with the Steuerberater before M11; the rules go into data files like all legal values.
+- Tax and legal questions (e.g. withholding tax on interest paid to private lenders, Vermögensanlagengesetz limits) must be checked with the Steuerberater before M8; the rules go into data files like all legal values.
 
 Tests (prepared in the MVP):
 - Day-count functions against published reference examples for act/act and 30/360.
 - A dummy test module (fixture) registers a table, a closing step and a widget, and posts through the core API; the test proves no core change was needed.
-- Later (M11): DKV2 example database → import → interest of each contract equals DKV2's own result for the same year.
+- Later (M8): DKV2 example database → import → interest of each contract equals DKV2's own result for the same year.
 
 ### 3.10 Rental module: Mietverträge and Nebenkosten (later)
 
@@ -497,7 +498,7 @@ Based on the [mietvertragverwaltung](https://github.com/syndikat/mietvertragverw
 | Letter templates with mail merge (3.9) | contracts, rent increase letters, Nebenkostenabrechnung |
 | Closing/period hooks for modules (3.5) | yearly Nebenkosten run |
 
-**M12 Rental module (later):**
+**M9 Rental module (later):**
 - Houses, units/rooms (m², persons, features), meters and meter readings
 - Tenants and rental contracts (Kaltmiete, Nebenkostenvorauszahlung, Kaution, term, notice), contract PDFs from templates (incl. the Syndikat templates), rent changes with history
 - Monthly Sollstellung per contract, matching of rent payments from bank imports, arrears list and reminders
@@ -517,7 +518,7 @@ Notes:
 
 Tests also cover the Nebenkosten models: a Pauschale tenant gets no statement and the costs of their unit are not charged to the others; a Teilpauschale tenant is settled only for the non-Pauschale categories; a change from Vorauszahlung to Pauschale mid-year is settled pro rata.
 
-Tests (prepared in the MVP): contracts with amount history give the right expected payments for any period; payment matching marks missing/late payments; booking lines keep object and category through Storno and export. M12: a fixture house with 4 units, a tenant change mid-year and 10 cost categories gives the hand-calculated Nebenkostenabrechnung per tenant.
+Tests (prepared in the MVP): contracts with amount history give the right expected payments for any period; payment matching marks missing/late payments; booking lines keep object and category through Storno and export. M9: a fixture house with 4 units, a tenant change mid-year and 10 cost categories gives the hand-calculated Nebenkostenabrechnung per tenant.
 
 ### 3.11 Switchable modules
 
@@ -527,9 +528,9 @@ Everything outside the core bookkeeping is a **module** that can be switched on 
 modules:
   anlagen:        { enabled: true }   # asset register (H); on by default
   vertraege:      { enabled: true }   # contracts & regular payments (C7a–b); on by default
-  direktkredite:  { enabled: false }  # 3.9 (M11)
-  mietverwaltung: { enabled: false }  # houses, units, tenants, rental contracts, Sollstellung, Kaution (3.10, M12)
-  nebenkosten:    { enabled: false }  # cost objects/allocation, Pauschale models, Nebenkostenabrechnung (3.10, M12)
+  direktkredite:  { enabled: false }  # 3.9 (M8)
+  mietverwaltung: { enabled: false }  # houses, units, tenants, rental contracts, Sollstellung, Kaution (3.10, M9)
+  nebenkosten:    { enabled: false }  # cost objects/allocation, Pauschale models, Nebenkostenabrechnung (3.10, M9)
     # requires: mietverwaltung
 ```
 
@@ -553,6 +554,22 @@ Tests:
 - Off → on restores all module data.
 - With a module off, its rule actions and closing steps are not offered, and its bookings still show up in the journal and reports.
 - A module that tries to write a table of another module or journal lines directly fails a static check (import boundaries) and a runtime test.
+
+### 3.12 Sync between desktop and server
+
+| Level | How | When |
+|---|---|---|
+| Remote mode | the desktop app connects to the server; no local books | M6 |
+| Offline drafts | offline the desktop creates **drafts only** (bank imports, documents, booking proposals); they are uploaded when online. Master data (accounts, rules, contracts, config) flows server → desktop. **Posting and numbering happen only on the company's primary server** | M12 |
+| Full multi-master (both post) | **not planned**: conflicts with gapless numbering, hash chain and seals (GoBD) | never |
+
+**Prepared from M0/M1:**
+- All IDs are **UUIDv7** (no auto-increment identities).
+- Booking numbers are assigned **only at posting**, by the primary server; drafts have none.
+- Every table has `created_at`, `updated_at`, `version`, `origin_device`.
+- A **change log (outbox)** table records every insert/update with entity, id, version and time.
+
+Tests (from M0/M1): IDs from two devices never collide; drafts carry no number; every change appears in the change log; version increases on every update.
 
 ### C. Bookkeeping (Buchführung)
 | # | Feature | Phase |
@@ -578,16 +595,16 @@ Tests:
 | # | Feature | Phase |
 |---|---|---|
 | D0 | **Bank profiles as data files** (`data/banks/<bank>.yaml`: BLZ, CSV/CAMT preset; FinTS URL and TAN methods added with FinTS). First: **GLS Bank, DKB, ING**. Enabled per company in the config (3.6) | MVP (file import part) |
-| D1 | **FinTS 3.0 PIN/TAN** sync of balances and transactions (CAMT or MT940 over FinTS) | V1 (M8) |
-| D2 | **Decoupled SCA** (approve in the banking app; pushTAN), plus chipTAN/photoTAN entry dialogs | V1 (M8) |
-| D3 | Bank setup wizard: search by BLZ/BIC from the bank directory, auto-detect the FinTS URL, choose the TAN method in plain language | V1 (M8) |
-| D4 | Clear error messages in German that say what the user has to do ("Bitte in der App bestätigen", "PIN gesperrt"), not raw FinTS return codes | V1 (M8) |
-| D5 | Fallback adapter: AqBanking via `aqbanking-cli` (separate process) for banks where python-fints fails | V1 (M8, if needed) |
+| D1 | **FinTS 3.0 PIN/TAN** sync of balances and transactions (CAMT or MT940 over FinTS) | V1 (M10) |
+| D2 | **Decoupled SCA** (approve in the banking app; pushTAN), plus chipTAN/photoTAN entry dialogs | V1 (M10) |
+| D3 | Bank setup wizard: search by BLZ/BIC from the bank directory, auto-detect the FinTS URL, choose the TAN method in plain language | V1 (M10) |
+| D4 | Clear error messages in German that say what the user has to do ("Bitte in der App bestätigen", "PIN gesperrt"), not raw FinTS return codes | V1 (M10) |
+| D5 | Fallback adapter: AqBanking via `aqbanking-cli` (separate process) for banks where python-fints fails | V1 (M10, if needed) |
 | D6 | **File import** (the MVP's only bank path): CAMT.053/.052 (zip), MT940, CSV with column mapping presets (GLS, DKB, ING first; others as data files). Also a watched import folder | MVP |
 | D7 | **Duplicate detection across all imports and sources** (file now, FinTS later): see D7 details below | MVP |
 | D7a | **Balance check:** where the file contains opening/closing balances (CAMT, MT940, most CSV), PayDay checks start balance + transactions = end balance and that it continues the last imported balance; a gap or overlap in the date range is shown ("Lücke 03.–07.04.") | MVP |
 | D7b | Import history per bank account: which file, period, number of new / duplicate / uncertain transactions; an import can be undone as long as none of its transactions is posted | MVP |
-| D8 | Scheduled sync (desktop: on start and every N hours; web: job) | V1 (M8) |
+| D8 | Scheduled sync (desktop: on start and every N hours; web: job) | V1 (M10) |
 | D9 | PayPal / Stripe CSV import as virtual bank accounts | V1 |
 | D10 | SEPA transfers (sending payments) | Later |
 | D11 | PSD2 aggregator adapter (e.g. finAPI / GoCardless) as an optional paid connector | Later |
@@ -627,7 +644,7 @@ Tests: the same file twice → 0 new; overlapping files (Jan–Mar, then Feb–A
 | F2d | Document browser: list/filter by date, booking, account, counterparty, status, "without booking", "booking without document" | MVP |
 | F2e | **Document export by period:** all documents whose booking date, document date or posting date lies in a chosen range (also filtered by account, bank account, tag, with/without booking) → zip or folder, with structured file names (`2026-03-14_1234_Lieferant_119,00.pdf`) and an index CSV/ODS that lists document ↔ booking. Same function writes to a local folder or a Nextcloud folder | MVP |
 | F2f | Document export is part of the year report package (J8): the year's documents + index | MVP |
-| F6 | **Paperless-ngx** connector: link documents from Paperless by ID, use its tags/correspondents/dates for matching, push documents from PayDay to Paperless, open in Paperless | V1 (M9) |
+| F6 | **Paperless-ngx** connector: link documents from Paperless by ID, use its tags/correspondents/dates for matching, push documents from PayDay to Paperless, open in Paperless | V1 (M11) |
 | F3 | E-Rechnung reading: ZUGFeRD/XRechnung → booking proposal (amount, tax, supplier) | V1 |
 | F4 | OCR of paper receipts → proposal | Later |
 | F5 | Watched folder (local or Nextcloud) → documents land in the inbox; e-mail inbox import later | MVP (folder) / Later (e-mail) |
@@ -712,7 +729,7 @@ Until K4 exists, the Steuerberater takes over via the DATEV export (J9).
 | M3 | **Web version** (Docker compose: server + Postgres + reverse proxy) with logins (passkeys/TOTP) for the people in the company | MVP |
 | M3a | **Docker dev environment** (see 9a) | MVP (M0) |
 | M5 | **Open source on GitHub** (AGPL-3.0), CI with GitHub Actions | MVP (M0) |
-| M4 | Sync desktop ↔ server | Later |
+| M4 | Desktop ↔ server: **remote mode** (desktop uses the server directly) in M6; **offline drafts** sync in M12 (see 3.12) | M6 / M12 |
 
 ---
 
@@ -732,7 +749,7 @@ Until K4 exists, the Steuerberater takes over via the DATEV export (J9).
   | Licence | LGPL | GPL (fine, PayDay is open source) | ours |
 
   **Recommendation: python-fints** in a small **bank worker** (`packages/bank-worker`, Python, FastAPI, about 1–2k lines). The TS server calls it over localhost HTTP; the desktop app bundles it with PyInstaller, Docker runs it as its own container. This keeps the user-friendly wizard possible, which AqBanking makes hard. AqBanking stays the fallback (D5) for a bank python-fints can't handle. Writing our own FinTS client is not worth it.
-  - **First step in M8 is a spike:** connect GLS, DKB and ING with python-fints using your real accounts (balance + 90 days of transactions + one decoupled TAN approval). Record the dialogs (without secrets) as test fixtures. If a bank fails, try AqBanking for that bank before going on.
+  - **First step in M10 is a spike:** connect GLS, DKB and ING with python-fints using your real accounts (balance + 90 days of transactions + one decoupled TAN approval). Record the dialogs (without secrets) as test fixtures. If a bank fails, try AqBanking for that bank before going on.
   - Expected TAN methods (verify in the spike): GLS Bank via Atruvia/VR-Banking FinTS with SecureGo plus; DKB with approval in the DKB app; ING with approval in the ING app. All three are decoupled (approve on the phone).
   - **FinTS product ID:** register your own (free); it is stored in the local configuration, never in the public repo.
   1. **Always available:** CAMT/MT940/CSV file import, with presets for GLS, DKB and ING.
@@ -763,28 +780,28 @@ Estimates assume one developer working with Claude Code. "Weeks" means focused p
 
 | Milestone | Content | Exit criteria | Est. |
 |---|---|---|---|
-| **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, migrations, i18n setup, Tauri shell (Linux) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens on Linux and in the browser | 1–2 wk |
+| **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, sync-ready IDs/change log (3.12), migrations, i18n setup; all tools run inside Docker (9a) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens in the browser | 1–2 wk |
 | **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
 | **M2 Booking UI** | setup wizard, booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
 | **M3 Import + rules + documents** | CAMT/MT940/CSV import (GLS/DKB/ING presets), watched folder, dedupe, rules engine on all incoming items, inbox, "rule from booking"; documents: internal archive, file-system links, Nextcloud, matching, export by period; config export/import | the fixture bank files of Muster GmbH reach ≥ 80 % auto-proposals with its rules.yaml; document export of a quarter matches the expected index | 3 wk |
-| ~~M4~~ | *FinTS moved after the MVP → M8* | | |
-| **M5 Reports + exports** | GuV, Bilanz, BWA, UStVA calc; Typst PDF; ODS; DATEV EXTF; report package | golden tests pass; DATEV import is accepted by the Steuerberater | 2–3 wk |
-| **M6 Assets + year closing** | Anlagen module, Verträge module (C7a–c), AfA, closing wizard, Saldovortrag, E-Bilanz mapping prep | the golden sample company closes 2 consecutive years correctly | 2–3 wk |
-| **M7 Dashboard + web + polish** | widgets L1–L7, keyboard flows, dark mode, English translation, backups, web logins and roles, production Docker setup, Linux installer | several people use the web version daily; Linux AppImage/deb | 3 wk |
+| **M4 Reports + exports** | GuV, Bilanz, BWA, UStVA calc; Typst PDF; ODS; DATEV EXTF; report package | golden tests pass; DATEV import is accepted by the Steuerberater | 2–3 wk |
+| **M5 Assets + year closing** | Anlagen module, Verträge module (C7a–c), AfA, closing wizard, Saldovortrag, E-Bilanz mapping prep | the golden sample company closes 2 consecutive years correctly | 2–3 wk |
+| **M6 Dashboard + web + polish** | widgets L1–L7, keyboard flows, dark mode, English translation, backups, web logins and roles, production Docker setup, Tauri desktop shell + Linux installer, desktop remote mode | several people use the web version daily; Linux AppImage/deb works locally and in remote mode | 3–4 wk |
 
 **After the MVP (fixture-tested), real data starts:**
 
 | Milestone | Content | Exit criteria | Est. |
 |---|---|---|---|
-| **M8 FinTS** | spike with GLS/DKB/ING (9c), python-fints bank worker, decoupled TAN, setup wizard, scheduled sync, encrypted secrets, AqBanking fallback if needed | sync works against GLS, DKB and ING + the fints-mock; FinTS and file import of the same period agree | 3–4 wk |
-| **M9 Paperless-ngx** | connector (F6) | documents from a Paperless test instance (in Docker) link and match | 1 wk |
-| **M10 Import from other software** | importer interface + wizard, GnuCash, DATEV, generic CSV journal (3.8) | fixture files of each source import with a matching trial balance | 2–3 wk |
-| **M11 Direktkredite module** | DKV2 functionality as a module (3.9), DKV2 importer | interest results equal DKV2's for the fixture database; module balances reconcile with the ledger | 3–4 wk |
-| **M12 Rental module** | Mietverträge, Sollstellung, Kaution, Nebenkostenabrechnung, importer (3.10) | the fixture house's Nebenkostenabrechnung equals the hand-calculated values | 4–5 wk |
+| **M7 Import from other software** | importer interface + wizard, GnuCash, DATEV, generic CSV journal (3.8) | fixture files of each source import with a matching trial balance | 2–3 wk |
+| **M8 Direktkredite module** | DKV2 functionality as a module (3.9), DKV2 importer | interest results equal DKV2's for the fixture database; module balances reconcile with the ledger | 3–4 wk |
+| **M9 Rental module** | Mietverträge, Sollstellung, Kaution, Nebenkostenabrechnung, importer (3.10) | the fixture house's Nebenkostenabrechnung equals the hand-calculated values | 4–5 wk |
+| **M10 FinTS** | spike with GLS/DKB/ING (9c), python-fints bank worker, decoupled TAN, setup wizard, scheduled sync, encrypted secrets, AqBanking fallback if needed | sync works against GLS, DKB and ING + the fints-mock; FinTS and file import of the same period agree | 3–4 wk |
+| **M11 Paperless-ngx** | connector (F6) | documents from a Paperless test instance (in Docker) link and match | 1 wk |
+| **M12 Offline drafts sync** | desktop records drafts/imports/documents offline, uploads them; master data synced down; posting only on the primary server (3.12) | a day of offline work on the desktop arrives complete on the server, no duplicates, no number conflicts | 3 wk |
 
-**MVP total (M0–M7, without FinTS): about 14–17 weeks.** The MVP is complete when **every function works with the test fixtures** (7.3); real bank access comes after that. It's realistic to run the first real fiscal year in parallel with the Steuerberater (both books are compared monthly), then switch.
+**MVP total (M0–M6, without FinTS): about 14–17 weeks.** The MVP is complete when **every function works with the test fixtures** (7.3); real bank access comes after that. It's realistic to run the first real fiscal year in parallel with the Steuerberater (both books are compared monthly), then switch.
 
-**V1 (after the MVP):** FinTS (M8), Paperless-ngx (M9), ELSTER/ERiC UStVA sending, ZM, E-Rechnung import, Anlagenspiegel, Gewinnverwendung, GoBD Z3 export, Windows installer, auto-update.
+**V1 (after the MVP), in this order:** import from other software (M7), Direktkredite (M8), rental module (M9), FinTS (M10), Paperless-ngx (M11), offline sync (M12), then ELSTER/ERiC UStVA sending, ZM, E-Rechnung import, Anlagenspiegel, Gewinnverwendung, GoBD Z3 export, Windows installer, auto-update.
 
 **Later:** E-Bilanz XBRL + ERiC, OCR, LLM suggestions, sync, SEPA payments, aggregator connector.
 
@@ -818,7 +835,7 @@ Testing is the main protection against legal and money errors. Every milestone i
 - Booking into a locked period or a closed year is rejected.
 - Money: rounding of 19% VSt on 0.01 … 1,000,000.00 € (gross → net/tax) has the same results as the reference table; no float anywhere (lint rule).
 
-**Tax (M1/M5)**
+**Tax (M1/M4)**
 - Each tax code produces the right lines (e.g. 119 € gross, VSt19 → 100 expense + 19 VSt / 119 bank).
 - §13b reverse charge: USt and VSt both booked, Zahllast effect 0.
 - UStVA Kennzahlen (81, 86, 66, 46/47, 83 …) for a sample month match a hand-calculated reference.
@@ -832,12 +849,12 @@ Testing is the main protection against legal and money errors. Every milestone i
 - The rule preview count equals the number actually applied.
 - Splits by percent add up exactly to the amount (rounding remainder goes to the last line).
 
-**FinTS (M8, after the MVP)**
+**FinTS (M10, after the MVP)**
 - Dialog init, sync, end with recorded bank responses for: no TAN needed, pushTAN decoupled (polling until approved), chipTAN, wrong PIN, PIN locked, timeout, cancellation.
 - Every known return code maps to a German message.
 - The PIN is never written to logs or the DB (test greps logs and the DB file).
 
-**Reports (M5)**
+**Reports (M4)**
 - Golden company "Muster GmbH 2025": SuSa, GuV, Bilanz, BWA equal the stored expected values to the cent.
 - Bilanz: Aktiva = Passiva for every golden year.
 - GuV Jahresüberschuss = change of equity in the Bilanz (with no capital movements).
@@ -845,7 +862,7 @@ Testing is the main protection against legal and money errors. Every milestone i
 - PDF and ODS exports contain the same totals as the report model.
 - DATEV EXTF: header fields, encoding (Windows-1252), field order, number formatting checked against the format spec.
 
-**Assets + closing (M6)**
+**Assets + closing (M5)**
 - AfA linear, monthly pro rata, for acquisitions in each month; last-year residual value.
 - GWG ≤ 800 € net is fully written off in the acquisition year.
 - Closing: after closing, every GuV account has a balance of 0; next year's opening balances = closing balances of the Bilanz accounts; the profit lands in Gewinnvortrag.
@@ -853,7 +870,7 @@ Testing is the main protection against legal and money errors. Every milestone i
 - Two consecutive years (2025 → 2026) of the golden company close correctly.
 - E-Bilanz prep: every account in SKR04 used by the golden company has a taxonomy position; the taxonomy dataset sums equal the Bilanz/GuV totals.
 
-**UI / E2E (M2, M7)**
+**UI / E2E (M2, M6)**
 - New company setup → first booking → SuSa shows it.
 - Import CSV → create a rule from a transaction → the next import is auto-proposed → batch confirm.
 - Close the year → report package exists with PDF + ODS + DATEV files.
@@ -887,7 +904,7 @@ tests/fixtures/
   documents/                    # sample Belege PDF/JPG, ZUGFeRD and XRechnung invoices; a linked-folder tree
                                 # with moved/changed/missing cases; served also by a Nextcloud container in dev
   configs/                      # config bundles (3.7): valid ones + broken ones for import tests
-  imports/                      # M10: gnucash (xml + sqlite), datev, csv-journal sample files + expected bundles
+  imports/                      # M7: gnucash (xml + sqlite), datev, csv-journal sample files + expected bundles
   expected/                     # independently calculated results (see below)
 ```
 
@@ -947,10 +964,11 @@ Tips to keep costs down: keep sessions short and focused per feature (the contex
 ## 9a. Docker, GitHub and licence
 
 **Dev environment (`docker compose -f compose.dev.yml up`):**
-- `server` (Bun, hot reload, source mounted), `ui` (Vite dev server); `bank-worker` (python-fints) is added in M8
+- `dev` toolbox container (Node, pnpm, later Python and Rust/Tauri build deps): all commands (`pnpm install`, lint, tests, builds) run inside it; the host needs only Docker, git and VS Code
+- `server` (Node, hot reload, source mounted), `ui` (Vite dev server); `bank-worker` (python-fints) is added in M10
 - `postgres` (with RLS enabled, as in production) and an optional `sqlite` mode to test the desktop storage path
 - `nextcloud` (test instance with the fixture documents) for the WebDAV connector tests
-- later: `fints-mock` (M8, replays recorded FinTS dialogs) and `paperless` (M9, test instance)
+- later: `fints-mock` (M10, replays recorded FinTS dialogs) and `paperless` (M11, test instance)
 - `fixtures` one-shot job: loads the demo tenant (7.3)
 - `mailpit` for login/invite e-mails
 - `playwright` service to run the E2E tests in the same setup as CI
@@ -976,7 +994,7 @@ The same Docker setup runs in both places; only the `.env` differs.
 | Data | disk encryption recommended | encrypted volume; choose a German/EU provider (GDPR, GoBD storage in the EU) |
 | Backups | nightly encrypted backup (restic) to the other server or external storage | nightly encrypted backup to the office server or object storage |
 
-- **One of them is the primary** for a company's books; the other is a standby that receives backups (restore tested monthly by a script). Two servers writing to the same books at once is not supported (sync is "Later", M4).
+- **One of them is the primary** for a company's books; the other is a standby that receives backups (restore tested monthly by a script). Two servers writing to the same books at once is not supported (offline sync of drafts is M12).
 - Bank syncs run on the primary only, so a TAN approval never appears twice.
 - Tests: backup → restore on a fresh server gives identical reports; the hash chain verifies after restore.
 

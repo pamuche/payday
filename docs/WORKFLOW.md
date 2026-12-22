@@ -51,7 +51,7 @@ Then: tests green → commit → next feature. If something goes wrong, you only
 
 ## Rules for you
 
-- **Never put real bank data, PINs or passwords in the chat or the repository.** Only the fixtures are used until M8.
+- **Never put real bank data, PINs or passwords in the chat or the repository.** Only the fixtures are used until M10.
 - **If a test of expected values fails,** the agent must not change the expected value. You decide whether the code or the expected value is wrong. Ask the Steuerberater if unsure.
 - **If the agent gets stuck or goes in circles,** stop it (Esc), describe the problem in one sentence, or start a new session.
 - **If you change your mind about how something should work,** have the plan updated first ("update PLAN.md: …"), then the code.
@@ -61,4 +61,4 @@ Then: tests green → commit → next feature. If something goes wrong, you only
 
 - **Per day:** 1–3 features, each one tested and committed.
 - **Per milestone:** 1–3 weeks, ending with a review, merge, and a short look at the app.
-- **After the MVP:** use PayDay in parallel with your normal bookkeeping (or the Steuerberater's) for a while, compare the results monthly, then start M8 (FinTS) with your real accounts.
+- **After the MVP:** use PayDay in parallel with your normal bookkeeping (or the Steuerberater's) for a while, compare the results monthly, then start M10 (FinTS) with your real accounts.
