@@ -56,9 +56,17 @@ class PgClientDb implements Db {
 export class PgDb implements Db {
   readonly dialect = "pg" as const;
   private readonly pool: pg.Pool;
+  /** Last error of an idle pooled connection (for diagnostics). */
+  lastIdleError: Error | undefined;
 
   constructor(connectionString: string) {
     this.pool = new pg.Pool({ connectionString });
+    // An idle connection can be closed by the server (restart, admin command). Without a
+    // handler, pg raises it as an unhandled error and the process crashes. The pool opens a
+    // new connection on the next query, so the error is only remembered.
+    this.pool.on("error", (e) => {
+      this.lastIdleError = e;
+    });
   }
 
   async all<T>(sql: string, params: readonly Param[] = []): Promise<T[]> {
