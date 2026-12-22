@@ -247,6 +247,17 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
+**[reports.test.ts](../tests/ledger/reports.test.ts)** — SuSa and Kontoblatt read models (M2)
+
+| Test | Protects |
+|---|---|
+| SuSa columns | lines before the period go to the opening balance, period lines to debit/credit; closing = opening + debit − credit; rows sorted by account |
+| Kontoblatt | each line in date/number order with a running balance starting from the opening balance; Gegenkonten listed |
+| Storno | after a reversal every SuSa balance equals the balance before the wrong entry |
+| property | for random bookings and periods: Σ debit = Σ credit, Σ opening = Σ closing = 0, and each Kontoblatt ends at the SuSa balance |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
+
 ### Lint guards — `tests/lint/`
 
 **[guards.test.ts](../tests/lint/guards.test.ts)** — checks that the code rules really work
