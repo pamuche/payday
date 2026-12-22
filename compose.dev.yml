@@ -9,7 +9,7 @@ name: payday-dev
 x-node: &node
   build: { context: ., dockerfile: docker/dev.Dockerfile }
   image: payday-dev-toolbox
-  user: "${UID:-1000}:${GID:-1000}"
+  user: "${PAYDAY_UID:-1000}:${PAYDAY_GID:-1000}"
   working_dir: /workspace
   volumes: [".:/workspace"]
   environment: &node-env
@@ -85,7 +85,7 @@ services:
   e2e:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     profiles: [e2e]
-    user: "${UID:-1000}:${GID:-1000}"
+    user: "${PAYDAY_UID:-1000}:${PAYDAY_GID:-1000}"
     working_dir: /workspace
     volumes: [".:/workspace"]
     environment:
