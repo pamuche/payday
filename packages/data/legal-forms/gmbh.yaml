@@ -1,0 +1,21 @@
+id: gmbh
+name: "GmbH"
+law: "GmbHG, HGB §§ 264 ff."
+equity_roles:
+  - gezeichnetes_kapital
+  - kapitalruecklage
+  - gesetzliche_ruecklage
+  - gewinnvortrag
+  - verlustvortrag
+size_classes: hgb-267-2024
+layouts:
+  kleinst: { bilanz: hgb-266-kleinst, guv: hgb-275-5 }
+# Closing steps are executed from M5; here they are only validated against the known primitives.
+closing_steps:
+  - type: afa_run
+  - type: accruals_review
+  - type: tax_provision
+  - type: close_pl_accounts
+  - type: carry_forward
+disclosures:
+  kleinst: [bilanz, guv, angaben_unter_bilanz]

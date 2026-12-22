@@ -135,7 +135,7 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 | # | Feature | Phase |
 |---|---|---|
 | B1 | **Kontenrahmen as external files** (see 3.1): import and export of any chart of accounts. Nothing in the code depends on a specific chart | MVP |
-| B1s | **SKR04 bundled as the default chart file** (`packages/data/charts/skr04-<year>/`): a curated GmbH set (about 300–400 commonly used accounts) with roles, report positions and tax codes. The full chart can be added by importing the Steuerberater's DATEV Kontenbeschriftungen. Every account entry records its source; the file is checked against the official DATEV SKR04 list and by the Steuerberater | MVP |
+| B1s | **SKR04 as the default chart, installed locally** (`kontenrahmen/skr04-<year>/`, git-ignored because the account names belong to DATEV): `pnpm data:skr04` downloads the DATEV list and builds a curated GmbH set (about 400 accounts); roles, report positions and tax codes come from `packages/data/scripts/skr04/` in the repository. The invented test chart in `packages/data/charts/testframe/` is the only chart in the repository; tests needing SKR04 skip without it. The full chart can be added by importing the Steuerberater's DATEV Kontenbeschriftungen. Every account entry records its source; the file is checked against the official DATEV SKR04 list and by the Steuerberater | MVP |
 | B1t | SKR03 bundled as a second chart file | V1 |
 | B1a | Import validation with a readable error report (duplicate numbers, unknown report positions, missing types) | MVP |
 | B1b | Export the company's current chart (including own accounts and mappings) to the same format | MVP |
@@ -345,6 +345,7 @@ vat:
   filing_period: monthly        # monthly | quarterly | yearly
   dauerfristverlaengerung: true
   sondervorauszahlung: true     # computed 1/11 of prior-year Zahllast (monthly filers)
+  tax_codes: de-ust             # tax code file: codes, rates and rate history (see below)
   features:                     # tax cases offered in booking dialogs
     reverse_charge_13b: true
     eu_supplies: false          # ig. Lieferung / ig. Erwerb, ZM
@@ -359,6 +360,15 @@ banks:                          # enabled bank connections (D3)
     connector: fints            # fints | aqbanking | file
     sync: { on_start: true, every_hours: 6 }
 ```
+
+**Tax codes and rates are configurable files**, like the chart of accounts (3.1):
+- A tax code file (`packages/data/tax/<id>.yaml`, e.g. `de-ust`) lists each code (VSt19, USt7, RC13b19, IGE19, IGL, …) with its kind (input, output, reverse charge, EU acquisition, exempt, not taxable), the account roles it books to, and its **rates with validity dates** (e.g. 19 % → 16 % from 1.7.2020 → 19 % from 1.1.2021).
+- A company picks its file with `vat.tax_codes` (default `de-ust`), and can switch from a date like any other VAT setting. A chart names the file its `tax_code` column refers to (`tax_codes` in `manifest.yaml`); import checks every code exists in it and that every tax account role is in the chart.
+- On setup the file is **copied into the company** (like the chart), so a later update of the shipped file never changes posted bookings silently; a compare view shows the differences and lets the user take them over from a date.
+- Users can add their own codes or rates (e.g. a new temporary rate decided by law) by editing the company copy or importing a file. Export writes the same format. A rate change always gets a new validity period; existing periods with posted bookings can't be changed in GoBD strict mode.
+- No rate or code is written in code: the tax engine only reads the file.
+
+Tests (M1): rate by date including the 2020 temporary rates; several tax code files side by side; duplicate file ids refused; a chart checked against the file its manifest names; unknown files refused in the chart and in `company.yaml`; per-company file switching from a date.
 
 **VAT disabled** (`vat.enabled: false`, e.g. a company with only VAT-exempt revenue or Kleinunternehmer §19 UStG):
 - Booking dialogs hide all tax fields; amounts are booked gross. Input VAT is part of the cost.

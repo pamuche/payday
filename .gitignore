@@ -11,3 +11,7 @@ coverage/
 playwright-report/
 test-results/
 .DS_Store
+
+# Locally installed charts of accounts (DATEV names are not published), see kontenrahmen/README.md
+/kontenrahmen/*
+!/kontenrahmen/README.md

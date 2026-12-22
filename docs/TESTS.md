@@ -59,6 +59,76 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | two devices | 100,000 ids from two devices in the same millisecond never collide |
 | bad input | too few random bytes or invalid time are refused |
 
+**[dates.test.ts](../packages/core/test/dates.test.ts)** — calendar dates without time zones
+
+| Test | Protects |
+|---|---|
+| valid dates, leap years | 29 Feb only in leap years (1900 no, 2000 yes); impossible dates refused |
+| add days / months | month and year ends, end-of-month clamping (31 Jan + 1 month = 28/29 Feb) |
+| days between (property) | adding and counting days always agree, over 300 years |
+
+**[fiscal.test.ts](../packages/core/test/fiscal.test.ts)** — fiscal calendar and VAT periods (PLAN 3.6)
+
+| Test | Protects |
+|---|---|
+| calendar year, 1 July – 30 June | each date falls in the right fiscal year, with labels "2026" and "2025/26" |
+| short first year | Rumpfwirtschaftsjahr, then regular years without gaps; dates before the company existed are refused |
+| invalid settings | 29 Feb start, bad month, short year not ending before a regular year, longer than 12 months |
+| VAT periods | monthly, quarterly and yearly periods follow the calendar, not the fiscal year |
+
+**[config.test.ts](../packages/core/test/config.test.ts)** — `CompanyConfig` from `company.yaml`
+
+| Test | Protects |
+|---|---|
+| fixture companies | all `tests/fixtures/tenants/*/companies/*/company.yaml` files are valid |
+| defaults | GoBD strict, German, calendar fiscal year, Anlagen and Verträge on |
+| VAT over time | VAT off → Soll monthly → Ist quarterly: the right setting applies on each date |
+| tax code file | `de-ust` by default; a company can switch to another file from a date; unknown files and a file while VAT is off are refused |
+| invalid VAT | missing method, bad filing period, change not at a period start, settings while disabled, Sondervorauszahlung rules, entries out of order, VAT missing entirely |
+| modules | Nebenkosten needs Mietverwaltung; unknown modules refused; a module switched on later is off before its date |
+| other settings | unknown legal form/chart/size class/setting, bad GoBD mode, locale, fiscal year start |
+| banks | duplicate ids, IBAN check digits, ledger account must exist in the chart, unknown connector |
+
+### Legal data files — `packages/data/test/`
+
+These tests load the real files in `packages/data` (charts, tax codes, layouts, legal forms, size classes). If a data file is edited and breaks, they fail. SKR04 lives in the git-ignored `kontenrahmen/` folder (`pnpm data:skr04`); without it, the SKR04 tests are skipped, so **CI does not run them**.
+
+**[csv.test.ts](../packages/data/test/csv.test.ts)** — the semicolon CSV reader/writer
+
+| Test | Protects |
+|---|---|
+| quoted fields, BOM, CRLF, blank lines | files exported from Excel/LibreOffice/DATEV read correctly |
+| line numbers | error messages point to the right line, also after multi-line fields |
+| unterminated quote, text after quote, empty file | broken files are refused with file and line |
+| round trip (property) | anything written can be read back unchanged |
+
+**[tax.test.ts](../packages/data/test/tax.test.ts)** — `tax/de-ust.yaml`
+
+| Test | Protects |
+|---|---|
+| rate by date | 19/7 %, the temporary 16/5 % (1.7.–31.12.2020), nothing before the first period |
+| roles per kind | reverse charge and EU acquisition book both input and output tax; exempt codes book none |
+| broken files | unknown kind, missing role, rates on exempt codes, unquoted rates, bad dates, unsorted periods, YAML syntax errors |
+
+**[chart.test.ts](../packages/data/test/chart.test.ts)** — chart of accounts import/export (PLAN 3.1)
+
+| Test | Protects |
+|---|---|
+| charts load | the invented test frame (and SKR04 with 400 accounts, if installed) are valid |
+| report positions | every SKR04 account lands in a Bilanz/GuV position; sample accounts checked by hand |
+| roles | every system role points to an active account; the test frame has the same roles as SKR04 |
+| export → import | the chart comes back identical; exporting twice gives the same files |
+| invalid files (one test per kind) | missing file, bad date, unknown or wrong layout, unknown column, duplicate/wrong/non-digit numbers, unknown type or tax code, auto without tax code, bad flags, wrong field count, unknown or missing position, roles to missing/inactive accounts, unquoted role numbers, missing tax roles, overlapping ranges: each is refused with file and line |
+| all issues at once | the import lists every problem, not just the first |
+
+**[bundle.test.ts](../packages/data/test/bundle.test.ts)** — the data folder as a whole
+
+| Test | Protects |
+|---|---|
+| GmbH profile, size classes, layouts | Kleinst layouts, the 450 T€ / 900 T€ / 10 limits, the § 275 (5) GuV positions |
+| several tax code files | a second file loads next to `de-ust`; duplicate ids are refused; a chart is checked against the file its manifest names; unknown files are refused |
+| cross-file checks | a legal form needing a role the chart lacks, unknown closing steps and shrinking size limits are refused; chart issues name the chart folder |
+
 ### Database — `packages/db/test/`
 
 **[repo.test.ts](../packages/db/test/repo.test.ts)** — runs once on SQLite and once on Postgres

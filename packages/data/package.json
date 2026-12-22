@@ -1,0 +1,15 @@
+{
+  "name": "@payday/data",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fs": "./src/fs.ts"
+  },
+  "dependencies": {
+    "@payday/core": "workspace:*",
+    "yaml": "^2.9.1"
+  }
+}

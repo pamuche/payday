@@ -1,0 +1,46 @@
+id: hgb-275-5
+name: "Gewinn- und Verlustrechnung Kleinstkapitalgesellschaft (§ 275 Abs. 5 HGB)"
+statement: guv
+source: "§ 275 Abs. 5 HGB"
+positions:
+  - {
+      id: guv.1,
+      kind: revenue,
+      label: { de: "1. Umsatzerlöse", en: "1. Revenue" },
+    }
+  - {
+      id: guv.2,
+      kind: revenue,
+      label: { de: "2. Sonstige Erträge", en: "2. Other income" },
+    }
+  - {
+      id: guv.3,
+      kind: expense,
+      label: { de: "3. Materialaufwand", en: "3. Cost of materials" },
+    }
+  - {
+      id: guv.4,
+      kind: expense,
+      label: { de: "4. Personalaufwand", en: "4. Personnel expenses" },
+    }
+  - {
+      id: guv.5,
+      kind: expense,
+      label:
+        { de: "5. Abschreibungen", en: "5. Depreciation and amortisation" },
+    }
+  - {
+      id: guv.6,
+      kind: expense,
+      label: { de: "6. Sonstige Aufwendungen", en: "6. Other expenses" },
+    }
+  - { id: guv.7, kind: expense, label: { de: "7. Steuern", en: "7. Taxes" } }
+  - {
+      id: guv.8,
+      kind: result,
+      label:
+        {
+          de: "8. Jahresüberschuss/Jahresfehlbetrag",
+          en: "8. Net income/net loss for the year",
+        },
+    }
