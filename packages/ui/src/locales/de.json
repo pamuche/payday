@@ -1,0 +1,33 @@
+{
+  "app": {
+    "title": "PayDay",
+    "subtitle": "Buchhaltung für die GmbH"
+  },
+  "nav": {
+    "dashboard": "Übersicht",
+    "bookings": "Buchungen",
+    "rules": "Regeln",
+    "documents": "Belege",
+    "reports": "Berichte",
+    "settings": "Einstellungen"
+  },
+  "company": {
+    "switcher": "Firma",
+    "none": "Keine Firma ausgewählt"
+  },
+  "settings": {
+    "language": "Sprache",
+    "darkMode": "Dunkles Design",
+    "lightMode": "Helles Design"
+  },
+  "status": {
+    "server": "Server",
+    "connected": "verbunden, Version {{version}}",
+    "offline": "nicht erreichbar",
+    "loading": "wird geladen …"
+  },
+  "dashboard": {
+    "welcome": "Willkommen bei PayDay",
+    "empty": "Hier erscheinen bald Kontostände, Ergebnis und offene Buchungen."
+  }
+}

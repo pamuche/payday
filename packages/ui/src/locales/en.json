@@ -1,0 +1,33 @@
+{
+  "app": {
+    "title": "PayDay",
+    "subtitle": "Bookkeeping for the GmbH"
+  },
+  "nav": {
+    "dashboard": "Overview",
+    "bookings": "Bookings",
+    "rules": "Rules",
+    "documents": "Documents",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "company": {
+    "switcher": "Company",
+    "none": "No company selected"
+  },
+  "settings": {
+    "language": "Language",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode"
+  },
+  "status": {
+    "server": "Server",
+    "connected": "connected, version {{version}}",
+    "offline": "not reachable",
+    "loading": "loading …"
+  },
+  "dashboard": {
+    "welcome": "Welcome to PayDay",
+    "empty": "Bank balances, results and open bookings will appear here soon."
+  }
+}

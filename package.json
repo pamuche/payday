@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/ui",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

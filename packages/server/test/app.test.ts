@@ -1,0 +1,86 @@
+import { Writable } from "node:stream";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AdminRepo, SqliteDb, TenantRepo, migrate } from "@payday/db";
+import { buildApp } from "../src/app.js";
+import { REDACTED, redactSecrets } from "../src/redact.js";
+
+function captureLogs() {
+  const lines: string[] = [];
+  const stream = new Writable({
+    write(chunk, _enc, cb) {
+      lines.push(String(chunk));
+      cb();
+    },
+  });
+  return { lines, stream };
+}
+
+describe("server", () => {
+  const db = new SqliteDb(":memory:");
+  let tenantA: string;
+  let tenantB: string;
+  const logs = captureLogs();
+  let app: Awaited<ReturnType<typeof buildApp>>;
+
+  beforeAll(async () => {
+    await migrate(db);
+    const admin = new AdminRepo(db, "test");
+    tenantA = await admin.createTenant("A");
+    tenantB = await admin.createTenant("B");
+    await new TenantRepo(db, { tenantId: tenantA, companyIds: "*", deviceId: "t" }).createCompany("A GmbH");
+    await new TenantRepo(db, { tenantId: tenantB, companyIds: "*", deviceId: "t" }).createCompany("B GmbH");
+    app = await buildApp({ version: "1.2.3", db, logStream: logs.stream });
+  });
+  afterAll(async () => {
+    await app.close();
+    await db.close();
+  });
+
+  it("GET /health → 200", async () => {
+    const r = await app.inject("/health");
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ status: "ok" });
+  });
+
+  it("GET /api/version → 200 without tenant", async () => {
+    const r = await app.inject("/api/version");
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ name: "PayDay", version: "1.2.3" });
+  });
+
+  it("/api routes without tenant context → 400", async () => {
+    expect((await app.inject("/api/companies")).statusCode).toBe(400);
+    expect(
+      (await app.inject({ url: "/api/companies", headers: { "x-payday-tenant": "not-a-uuid" } })).statusCode,
+    ).toBe(400);
+  });
+
+  it("each tenant sees only its own companies", async () => {
+    const a = await app.inject({ url: "/api/companies", headers: { "x-payday-tenant": tenantA } });
+    const b = await app.inject({ url: "/api/companies", headers: { "x-payday-tenant": tenantB } });
+    expect(a.json().map((c: { name: string }) => c.name)).toEqual(["A GmbH"]);
+    expect(b.json().map((c: { name: string }) => c.name)).toEqual(["B GmbH"]);
+  });
+
+  it("logs never contain secrets", async () => {
+    app.log.info({ bank: { pin: "PIN-12345", login: "anna", nested: { password: "PW-geheim", tan: "TAN-999" } }, token: "TOKEN-abc" }, "test");
+    await app.inject({ url: "/api/version", headers: { authorization: "Bearer topsecret", cookie: "sid=xyz" } });
+    const all = logs.lines.join("\n");
+    for (const secret of ["PIN-12345", "PW-geheim", "TAN-999", "TOKEN-abc", "topsecret", "sid=xyz"]) {
+      expect(all).not.toContain(secret);
+    }
+    expect(all).toContain("anna");
+  });
+});
+
+describe("redactSecrets", () => {
+  it("does not redact harmless keys that contain the letters", () => {
+    expect(redactSecrets({ shipping: 1, opinion: 2, tanks: 3 })).toEqual({ shipping: 1, opinion: 2, tanks: 3 });
+  });
+
+  it("redacts by key name at any depth and keeps the rest", () => {
+    expect(
+      redactSecrets({ PIN: 1, user: { apiKey: "x", list: [{ secret: "y", ok: 1 }] }, amount: 5 }),
+    ).toEqual({ PIN: REDACTED, user: { apiKey: REDACTED, list: [{ secret: REDACTED, ok: 1 }] }, amount: 5 });
+  });
+});

@@ -1,4 +1,14 @@
 {
-  "files": [],
-  "references": [{ "path": "packages/core" }]
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "packages/core",
+    "packages/db",
+    "packages/server",
+    "tests/e2e",
+    "*.ts"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/dist"
+  ]
 }
