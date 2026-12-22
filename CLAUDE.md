@@ -13,6 +13,8 @@ Bookkeeping app for a German GmbH (doppelte Buchführung, HGB, GoBD). The full p
 - Every query is scoped by tenant and company. No legal-form logic in code: closing steps come from Rechtsform profile files (docs/PLAN.md, 3.4 and 3.5).
 - Banks, VAT (on/off, Soll/Ist, period) and the fiscal year come from the company configuration (`CompanyConfig`, docs/PLAN.md 3.6); never hard-code the calendar year or a VAT rule.
 - Feature areas outside core bookkeeping (Anlagen, Verträge, Direktkredite, Mietverwaltung, Nebenkosten) are switchable modules per company. They post only through the core posting API and use the core document, rules and contact services (docs/PLAN.md 3.11).
+- IDs are UUIDv7; booking numbers are assigned only at posting; every change goes to the change log (docs/PLAN.md 3.12).
+- All dev tooling runs in Docker (`compose.dev.yml`, the `dev` service); do not require tools on the host besides Docker and git.
 - PINs, TANs and credentials are never logged or stored in plain text.
 
 ## Working rules

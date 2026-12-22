@@ -1,0 +1,29 @@
+# Development environment. Usage: docker compose -f compose.dev.yml run --rm dev pnpm test
+name: payday-dev
+services:
+  dev:
+    build: { context: ., dockerfile: docker/dev.Dockerfile }
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    environment:
+      DATABASE_URL: postgres://payday:payday@postgres:5432/payday
+      HOME: /tmp
+    command: sleep infinity
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: payday
+      POSTGRES_PASSWORD: payday
+      POSTGRES_DB: payday
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payday"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  pgdata:

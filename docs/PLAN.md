@@ -26,7 +26,7 @@ Status: draft v0.1 (2026-12-21)
 └───────────────▲────────────────────────────────────────────────┘
                 │ typed RPC (tRPC / OpenAPI)
 ┌───────────────┴────────────────────────────────────────────────┐
-│  App server (Node/Bun, Fastify)    ← same binary for all targets│
+│  App server (Node, Fastify)        ← same code for all targets  │
 │  ├─ api/          auth, sessions, RPC handlers                  │
 │  ├─ services/     import, rules, closing, reports, export      │
 │  ├─ bank/         BankConnector interface                       │
@@ -45,8 +45,9 @@ Status: draft v0.1 (2026-12-21)
 │  path, Nextcloud WebDAV, later Paperless-ngx), SHA-256 tracked  │
 └────────────────────────────────────────────────────────────────┘
 
-Desktop:  Tauri 2 shell → starts the app server as a sidecar on 127.0.0.1
-          (compiled with `bun build --compile`). Secrets go to the OS keychain.
+Desktop:  Tauri 2 shell (from M7) → starts the app server as a sidecar on 127.0.0.1
+          (Node single executable application). Secrets go to the OS keychain.
+          "Remote mode": the desktop app connects to the office/rented server instead.
 Web:      the same server behind a reverse proxy, Postgres, multi-user.
 ```
 
@@ -82,7 +83,7 @@ payday/
 | Concern | Choice | Reason |
 |---|---|---|
 | Language | TypeScript (strict) | one language, good agent support |
-| Runtime | Bun (Node-compatible) | single-file compile for the sidecar |
+| Runtime | Node (LTS or current) + pnpm workspaces | best library compatibility; single executable via Node SEA for the sidecar |
 | UI | **React** + Vite + TanStack Router/Query + Tailwind + shadcn/ui + ECharts; TanStack Table for booking grids; react-grid-layout for the dashboard | largest ecosystem for data grids and dashboards; coding agents are strongest with React |
 | DB | SQLite (better-sqlite3) / Postgres, Drizzle ORM | same schema for both targets |
 | Money | `bigint` cents + `Money` value type | no float errors |
@@ -554,6 +555,22 @@ Tests:
 - With a module off, its rule actions and closing steps are not offered, and its bookings still show up in the journal and reports.
 - A module that tries to write a table of another module or journal lines directly fails a static check (import boundaries) and a runtime test.
 
+### 3.12 Sync between desktop and server
+
+| Level | How | When |
+|---|---|---|
+| Remote mode | the desktop app connects to the server; no local books | M7 |
+| Offline drafts | offline the desktop creates **drafts only** (bank imports, documents, booking proposals); they are uploaded when online. Master data (accounts, rules, contracts, config) flows server → desktop. **Posting and numbering happen only on the company's primary server** | M13 |
+| Full multi-master (both post) | **not planned**: conflicts with gapless numbering, hash chain and seals (GoBD) | never |
+
+**Prepared from M0/M1:**
+- All IDs are **UUIDv7** (no auto-increment identities).
+- Booking numbers are assigned **only at posting**, by the primary server; drafts have none.
+- Every table has `created_at`, `updated_at`, `version`, `origin_device`.
+- A **change log (outbox)** table records every insert/update with entity, id, version and time.
+
+Tests (from M0/M1): IDs from two devices never collide; drafts carry no number; every change appears in the change log; version increases on every update.
+
 ### C. Bookkeeping (Buchführung)
 | # | Feature | Phase |
 |---|---|---|
@@ -712,7 +729,7 @@ Until K4 exists, the Steuerberater takes over via the DATEV export (J9).
 | M3 | **Web version** (Docker compose: server + Postgres + reverse proxy) with logins (passkeys/TOTP) for the people in the company | MVP |
 | M3a | **Docker dev environment** (see 9a) | MVP (M0) |
 | M5 | **Open source on GitHub** (AGPL-3.0), CI with GitHub Actions | MVP (M0) |
-| M4 | Sync desktop ↔ server | Later |
+| M4 | Desktop ↔ server: **remote mode** (desktop uses the server directly) in M7; **offline drafts** sync in M13 (see 3.12) | M7 / M13 |
 
 ---
 
@@ -763,14 +780,14 @@ Estimates assume one developer working with Claude Code. "Weeks" means focused p
 
 | Milestone | Content | Exit criteria | Est. |
 |---|---|---|---|
-| **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, migrations, i18n setup, Tauri shell (Linux) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens on Linux and in the browser | 1–2 wk |
+| **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, sync-ready IDs/change log (3.12), migrations, i18n setup; all tools run inside Docker (9a) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens in the browser | 1–2 wk |
 | **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
 | **M2 Booking UI** | setup wizard, booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
 | **M3 Import + rules + documents** | CAMT/MT940/CSV import (GLS/DKB/ING presets), watched folder, dedupe, rules engine on all incoming items, inbox, "rule from booking"; documents: internal archive, file-system links, Nextcloud, matching, export by period; config export/import | the fixture bank files of Muster GmbH reach ≥ 80 % auto-proposals with its rules.yaml; document export of a quarter matches the expected index | 3 wk |
 | ~~M4~~ | *FinTS moved after the MVP → M8* | | |
 | **M5 Reports + exports** | GuV, Bilanz, BWA, UStVA calc; Typst PDF; ODS; DATEV EXTF; report package | golden tests pass; DATEV import is accepted by the Steuerberater | 2–3 wk |
 | **M6 Assets + year closing** | Anlagen module, Verträge module (C7a–c), AfA, closing wizard, Saldovortrag, E-Bilanz mapping prep | the golden sample company closes 2 consecutive years correctly | 2–3 wk |
-| **M7 Dashboard + web + polish** | widgets L1–L7, keyboard flows, dark mode, English translation, backups, web logins and roles, production Docker setup, Linux installer | several people use the web version daily; Linux AppImage/deb | 3 wk |
+| **M7 Dashboard + web + polish** | widgets L1–L7, keyboard flows, dark mode, English translation, backups, web logins and roles, production Docker setup, Tauri desktop shell + Linux installer, desktop remote mode | several people use the web version daily; Linux AppImage/deb works locally and in remote mode | 3–4 wk |
 
 **After the MVP (fixture-tested), real data starts:**
 
@@ -781,6 +798,7 @@ Estimates assume one developer working with Claude Code. "Weeks" means focused p
 | **M10 Import from other software** | importer interface + wizard, GnuCash, DATEV, generic CSV journal (3.8) | fixture files of each source import with a matching trial balance | 2–3 wk |
 | **M11 Direktkredite module** | DKV2 functionality as a module (3.9), DKV2 importer | interest results equal DKV2's for the fixture database; module balances reconcile with the ledger | 3–4 wk |
 | **M12 Rental module** | Mietverträge, Sollstellung, Kaution, Nebenkostenabrechnung, importer (3.10) | the fixture house's Nebenkostenabrechnung equals the hand-calculated values | 4–5 wk |
+| **M13 Offline drafts sync** | desktop records drafts/imports/documents offline, uploads them; master data synced down; posting only on the primary server (3.12) | a day of offline work on the desktop arrives complete on the server, no duplicates, no number conflicts | 3 wk |
 
 **MVP total (M0–M7, without FinTS): about 14–17 weeks.** The MVP is complete when **every function works with the test fixtures** (7.3); real bank access comes after that. It's realistic to run the first real fiscal year in parallel with the Steuerberater (both books are compared monthly), then switch.
 
@@ -947,7 +965,8 @@ Tips to keep costs down: keep sessions short and focused per feature (the contex
 ## 9a. Docker, GitHub and licence
 
 **Dev environment (`docker compose -f compose.dev.yml up`):**
-- `server` (Bun, hot reload, source mounted), `ui` (Vite dev server); `bank-worker` (python-fints) is added in M8
+- `dev` toolbox container (Node, pnpm, later Python and Rust/Tauri build deps): all commands (`pnpm install`, lint, tests, builds) run inside it; the host needs only Docker, git and VS Code
+- `server` (Node, hot reload, source mounted), `ui` (Vite dev server); `bank-worker` (python-fints) is added in M8
 - `postgres` (with RLS enabled, as in production) and an optional `sqlite` mode to test the desktop storage path
 - `nextcloud` (test instance with the fixture documents) for the WebDAV connector tests
 - later: `fints-mock` (M8, replays recorded FinTS dialogs) and `paperless` (M9, test instance)
