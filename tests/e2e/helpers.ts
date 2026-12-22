@@ -17,6 +17,6 @@ export async function createCompany(page: Page, prefix = "E2E GmbH"): Promise<st
   await page.getByLabel(/^Voranmeldungszeitraum/).selectOption("monthly");
   await page.getByTestId("setup-next").click();
   await page.getByTestId("setup-create").click();
-  await expect(page.getByTestId("company-switcher").locator("option:checked")).toHaveText(name);
+  await expect(page.getByTestId("current-company")).toHaveText(name);
   return name;
 }

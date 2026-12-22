@@ -14,31 +14,14 @@ export const NAV = [
   { to: "/settings", key: "settings" },
 ] as const;
 
-function CompanySwitcher() {
-  const { t } = useTranslation();
-  const { menuCompanies, current, select, loading } = useCompany();
+/** The company in use, shown in the menu. It is chosen in Settings › Firmen. */
+function CurrentCompany() {
+  const { current } = useCompany();
+  if (!current) return null;
   return (
-    <div className="mb-5 px-2">
-      <label htmlFor="company-switcher" className="text-xs text-nav-muted">{t("company.switcher")}</label>
-      <div className="mt-1 flex items-center gap-2">
-        {current && <CompanyLogo company={current} size={32} />}
-        <select
-          id="company-switcher"
-          data-testid="company-switcher"
-          value={current?.id ?? ""}
-          disabled={loading || menuCompanies.length === 0}
-          onChange={(e) => select(e.target.value)}
-          className="block min-h-8 w-full min-w-0 rounded-sm border border-nav-muted bg-nav px-1.5 text-sm text-nav-text"
-        >
-          {menuCompanies.length === 0 && <option value="">{t("company.none")}</option>}
-          {menuCompanies.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
-      </div>
-      <Link to="/settings" hash="companies" data-testid="manage-companies" className="mt-1 inline-block text-xs text-nav-text underline">
-        {t("company.manage")}
-      </Link>
+    <div className="mb-5 flex items-center gap-2 px-2">
+      <CompanyLogo company={current} size={32} />
+      <span data-testid="current-company" className="min-w-0 truncate text-sm font-semibold">{current.name}</span>
     </div>
   );
 }
@@ -52,7 +35,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <aside className="w-full shrink-0 bg-nav px-3 py-4 text-nav-text md:w-52">
         <h1 className="px-2 text-lg font-bold">{t("app.title")}</h1>
         <p className="mb-4 px-2 text-xs text-nav-muted">{t("app.subtitle")}</p>
-        <CompanySwitcher />
+        <CurrentCompany />
         <nav className="flex flex-wrap gap-0.5 md:flex-col">
           {NAV.map((n) => (
             <Link

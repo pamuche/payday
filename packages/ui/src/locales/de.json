@@ -13,11 +13,8 @@
     "setup": "Einrichtung"
   },
   "company": {
-    "switcher": "Firma",
-    "none": "Keine Firma ausgewählt",
     "noneYet": "Noch keine Firma angelegt.",
-    "new": "+ Neue Firma anlegen",
-    "manage": "Firmen verwalten"
+    "new": "+ Neue Firma anlegen"
   },
   "settings": {
     "language": "Sprache",
@@ -111,15 +108,15 @@
   "companies": {
     "title": "Firmen",
     "current": "aktuell ausgewählt",
-    "showInMenu": "Im Menü zeigen",
-    "menuHint": "Im Menü erscheinen nur die markierten Firmen. Die gerade ausgewählte Firma wird immer angezeigt. Wird in diesem Browser gespeichert.",
+    "showInMenu": "Im Menü anzeigen",
+    "menuHint": "Die gewählte Firma wird im Menü angezeigt; Buchen, Journal und Berichte beziehen sich auf sie. Wird in diesem Browser gespeichert.",
     "chooseLogo": "Logo wählen …",
     "replaceLogo": "Logo ersetzen …",
     "removeLogo": "Logo entfernen",
     "logoType": "Bitte ein PNG-, JPEG- oder WebP-Bild wählen.",
     "logoSize": "Das Logo darf höchstens 512 KB groß sein.",
-    "select": "Auswählen",
     "configure": "Konfigurieren",
-    "configureSoon": "Die Einstellungsseiten der Firma folgen in M2 (A11)."
+    "configureSoon": "Die Einstellungsseiten der Firma folgen in M2 (A11).",
+    "inUse": "Firma, mit der gearbeitet wird"
   }
 }

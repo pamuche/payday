@@ -352,7 +352,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | menu | the menu links open the screens and mark the current one |
 | colour palette | a palette chosen in the settings is applied and remembered after reload |
 
-**[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and appears selected in the company switcher (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
+**[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
 
 **[booking.spec.ts](../tests/e2e/booking.spec.ts)** — simple booking dialog
 
@@ -367,7 +367,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | logo | a PNG is uploaded, shown in the list and in the menu, and removed again |
 | SVG refused | an SVG logo is refused with a message; nothing is stored |
-| menu selection | an unticked company disappears from the menu's switcher, also after reload; the company in use cannot be hidden |
+| company in use | chosen with "Im Menü anzeigen" in the settings, shown in the menu (logo and name), remembered after reload; the menu has no company dropdown and no settings link besides its own menu item |
 
 Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data. The database is fresh each time the `e2e-server` container starts; to empty it between local runs: `docker compose -f compose.dev.yml --profile e2e up -d --force-recreate e2e-server`.
 | dark mode | can be switched and is remembered after reload |
