@@ -1,0 +1,54 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: payday, POSTGRES_PASSWORD: payday, POSTGRES_DB: payday }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U payday" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgres://payday:payday@localhost:5432/payday
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter @payday/ui build
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the dev environment
+        run: docker compose -f compose.dev.yml up -d --wait server ui
+      - name: Browser tests
+        run: docker compose -f compose.dev.yml --profile e2e run --rm e2e npx playwright test --reporter=line
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: playwright-report }
+      - if: always()
+        run: docker compose -f compose.dev.yml logs server ui | tail -100
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production image
+        run: docker build -f docker/server.Dockerfile -t payday-server:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name s -e PAYDAY_SQLITE=/tmp/p.sqlite -p 3000:3000 payday-server:ci
+          for i in $(seq 1 30); do curl -fs localhost:3000/health && break; sleep 1; done
+          curl -fs localhost:3000/api/version
+          curl -fs localhost:3000/ | grep -q '<div id="root">'

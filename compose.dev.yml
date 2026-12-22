@@ -1,16 +1,56 @@
-# Development environment. Usage: docker compose -f compose.dev.yml run --rm dev pnpm test
+# Development environment. Everything runs in containers; the host needs only Docker and git.
+#
+#   docker compose -f compose.dev.yml up              → app at http://localhost:5173
+#   docker compose -f compose.dev.yml run --rm dev pnpm test
+#   docker compose -f compose.dev.yml --profile full up   → also Nextcloud and Mailpit
+#   docker compose -f compose.dev.yml --profile e2e run --rm e2e
 name: payday-dev
+
+x-node: &node
+  build: { context: ., dockerfile: docker/dev.Dockerfile }
+  image: payday-dev-toolbox
+  user: "${UID:-1000}:${GID:-1000}"
+  working_dir: /workspace
+  volumes: [".:/workspace"]
+  environment: &node-env
+    HOME: /tmp
+    DATABASE_URL: postgres://payday:payday@postgres:5432/payday
+
 services:
+  # Toolbox for one-off commands: pnpm install, test, lint, build …
   dev:
-    build: { context: ., dockerfile: docker/dev.Dockerfile }
-    user: "${UID:-1000}:${GID:-1000}"
-    working_dir: /workspace
-    volumes:
-      - .:/workspace
+    <<: *node
+    profiles: [tools]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  install:
+    <<: *node
+    command: pnpm install --frozen-lockfile
+
+  server:
+    <<: *node
+    command: pnpm --filter @payday/server dev
+    ports: ["127.0.0.1:3000:3000"]
     environment:
-      DATABASE_URL: postgres://payday:payday@postgres:5432/payday
-      HOME: /tmp
-    command: sleep infinity
+      <<: *node-env
+      PAYDAY_LOG_LEVEL: debug
+    depends_on:
+      install: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  ui:
+    <<: *node
+    command: pnpm --filter @payday/ui dev
+    ports: ["127.0.0.1:5173:5173"]
+    environment:
+      <<: *node-env
+      PAYDAY_API_URL: http://server:3000
+    depends_on:
+      install: { condition: service_completed_successfully }
 
   postgres:
     image: postgres:17
@@ -25,5 +65,37 @@ services:
       interval: 2s
       retries: 30
 
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: [full]
+    ports: ["127.0.0.1:8025:8025"]
+
+  nextcloud:
+    image: nextcloud:31-apache
+    profiles: [full]
+    ports: ["127.0.0.1:8080:80"]
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: admin-dev-only
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost nextcloud
+    volumes: [nextcloud:/var/www/html]
+
+  # Browser tests against the running ui/server.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    profiles: [e2e]
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /workspace
+    volumes: [".:/workspace"]
+    environment:
+      HOME: /tmp
+      E2E_BASE_URL: http://ui:5173
+    command: npx playwright test
+    depends_on:
+      ui: { condition: service_started }
+      server: { condition: service_healthy }
+
 volumes:
   pgdata:
+  nextcloud:

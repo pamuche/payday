@@ -1,0 +1,8 @@
+**/node_modules
+.pnpm-store
+**/dist
+.git
+.env
+*.sqlite
+playwright-report
+test-results

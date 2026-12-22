@@ -40,7 +40,7 @@ Status: draft v0.1 (2026-12-21)
 │  ledger · accounts (SKR03/04) · tax (USt) · closing · reports  │
 │  model · rules engine · e-bilanz mapping (prepared)            │
 ├────────────────────────────────────────────────────────────────┤
-│  Storage: SQLite (desktop) / Postgres (web) via Drizzle ORM     │
+│  Storage: SQLite (desktop) / Postgres (web), SQL migrations     │
 │  Documents: DocumentSource adapters (internal store, local/NAS   │
 │  path, Nextcloud WebDAV, later Paperless-ngx), SHA-256 tracked  │
 └────────────────────────────────────────────────────────────────┘
@@ -63,7 +63,7 @@ payday/
   packages/
     core/          # ledger, accounting rules, closing, report model (pure)
     data/          # SKR03/SKR04 frames, tax rates, report layouts, taxonomy maps (JSON/YAML, versioned per year)
-    db/            # Drizzle schema + migrations (sqlite + pg)
+    db/            # SQL migrations (sqlite + pg), tenant-scoped repositories
     bank/          # BankConnector + fints/aqbanking/files adapters
     bank-worker/   # Python: python-fints wrapped in a small FastAPI service
     reports/       # PDF (Typst templates), ODS, CSV renderers
@@ -85,7 +85,7 @@ payday/
 | Language | TypeScript (strict) | one language, good agent support |
 | Runtime | Node (LTS or current) + pnpm workspaces | best library compatibility; single executable via Node SEA for the sidecar |
 | UI | **React** + Vite + TanStack Router/Query + Tailwind + shadcn/ui + ECharts; TanStack Table for booking grids; react-grid-layout for the dashboard | largest ecosystem for data grids and dashboards; coding agents are strongest with React |
-| DB | SQLite (better-sqlite3) / Postgres, Drizzle ORM | same schema for both targets |
+| DB | SQLite (built-in `node:sqlite`) / Postgres; **handwritten SQL migrations per dialect** (RLS, triggers, append-only rules need exact SQL) with a schema-parity test; typed queries via a query builder (Kysely, decided in M1) instead of a full ORM | same schema for both targets, no native build step |
 | Money | `bigint` cents + `Money` value type | no float errors |
 | PDF | **Typst** templates (CLI bundled) | print-quality Bilanz/GuV, easy to template |
 | ODS/XLSX | SheetJS CE or own ODS writer (zip + XML) | ODS is a simple format |
