@@ -5,20 +5,27 @@
   },
   "nav": {
     "dashboard": "Übersicht",
-    "bookings": "Buchungen",
-    "rules": "Regeln",
-    "documents": "Belege",
-    "reports": "Berichte",
+    "book": "Buchen",
+    "journal": "Journal",
+    "accounts": "Kontenblätter",
+    "trialBalance": "SuSa",
     "settings": "Einstellungen"
   },
   "company": {
     "switcher": "Firma",
-    "none": "Keine Firma ausgewählt"
+    "none": "Keine Firma ausgewählt",
+    "noneYet": "Noch keine Firma angelegt. Die Einrichtung folgt im nächsten Schritt."
   },
   "settings": {
     "language": "Sprache",
     "darkMode": "Dunkles Design",
-    "lightMode": "Helles Design"
+    "lightMode": "Helles Design",
+    "subtitle": "Darstellung und Sprache",
+    "appearance": "Darstellung",
+    "palette": "Farbpalette",
+    "mode": "Hell / Dunkel",
+    "modeSystem": "Wie das System",
+    "storedLocally": "Wird in diesem Browser gespeichert."
   },
   "status": {
     "server": "Server",
@@ -29,5 +36,8 @@
   "dashboard": {
     "welcome": "Willkommen bei PayDay",
     "empty": "Hier erscheinen bald Kontostände, Ergebnis und offene Buchungen."
+  },
+  "common": {
+    "comingSoon": "Diese Ansicht entsteht in den nächsten Schritten von M2."
   }
 }

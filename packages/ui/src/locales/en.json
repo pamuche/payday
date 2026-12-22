@@ -5,20 +5,27 @@
   },
   "nav": {
     "dashboard": "Overview",
-    "bookings": "Bookings",
-    "rules": "Rules",
-    "documents": "Documents",
-    "reports": "Reports",
+    "book": "Book",
+    "journal": "Journal",
+    "accounts": "Account ledgers",
+    "trialBalance": "Trial balance",
     "settings": "Settings"
   },
   "company": {
     "switcher": "Company",
-    "none": "No company selected"
+    "none": "No company selected",
+    "noneYet": "No company yet. Setup follows in the next step."
   },
   "settings": {
     "language": "Language",
     "darkMode": "Dark mode",
-    "lightMode": "Light mode"
+    "lightMode": "Light mode",
+    "subtitle": "Appearance and language",
+    "appearance": "Appearance",
+    "palette": "Colour palette",
+    "mode": "Light / dark",
+    "modeSystem": "Follow system",
+    "storedLocally": "Saved in this browser."
   },
   "status": {
     "server": "Server",
@@ -29,5 +36,8 @@
   "dashboard": {
     "welcome": "Welcome to PayDay",
     "empty": "Bank balances, results and open bookings will appear here soon."
+  },
+  "common": {
+    "comingSoon": "This screen is built in the next M2 steps."
   }
 }

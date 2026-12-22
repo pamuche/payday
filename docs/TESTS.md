@@ -198,6 +198,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | each tenant sees only its own companies | isolation through the API |
 | logs never contain secrets | PIN, password, TAN, token, authorization header and cookies never reach the log; normal values stay |
 | redactSecrets | secrets are hidden at any depth; harmless keys like `shipping` are kept |
+| local tenant | `ensureLocalTenant` creates the one local tenant once and returns the same id on every start; `/api/session` gives it without a tenant header, and answers 401 in multi-tenant mode |
 
 **[ledger-api.test.ts](../packages/server/test/ledger-api.test.ts)** — bookkeeping API for the booking UI (M2), once on SQLite and once on Postgres; uses the invented test chart
 
@@ -224,6 +225,23 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | same keys | every text exists in every language |
 | same placeholders | e.g. `{{version}}` appears in every translation |
 | nothing empty | no empty translation |
+
+**[theme.test.ts](../packages/ui/test/theme.test.ts)** — colour palettes ([palettes.ts](../packages/ui/src/theme/palettes.ts))
+
+| Test | What it protects |
+|---|---|
+| ids and default | palette ids are unique; an unknown id falls back to the default "Warm" |
+| every token | each palette defines every theme token in light and dark as `#RRGGBB` |
+| readable (WCAG) | text, muted text, links, buttons, menu, error and success colours reach 4.5:1 (second accent 3:1) on their backgrounds, for every palette and mode |
+| contrast() | the contrast formula gives the known WCAG values |
+
+**[settings.test.tsx](../packages/ui/test/settings.test.tsx)** — settings screen (jsdom)
+
+| Test | What it protects |
+|---|---|
+| palettes offered | every palette is shown; Warm is preselected and its colours are applied |
+| choose palette and mode | the page colours change at once, dark mode sets the `dark` class, the choice is remembered |
+| stored values | an unknown stored palette falls back to the default; the older dark switch is still honoured |
 
 ### Bookkeeping engine — `tests/ledger/`
 
@@ -283,6 +301,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | core rejects bad code | decimal money, `Math.round`, `parseFloat`, `Date.now`, `new Date`, file/network access and database drivers in `packages/core` fail lint ([bad example](../tests/lint-fixtures/core/bad.ts)) |
 | core accepts the Money API | the correct way passes ([good example](../tests/lint-fixtures/core/good.ts)) |
 | module boundaries | modules may not use the database driver or another package's internals ([bad example](../tests/lint-fixtures/module/bad.ts)) |
+| UI theme tokens only | raw colours and Tailwind colour classes in `packages/ui/src` fail lint ([bad example](../tests/lint-fixtures/ui/bad.tsx)); token classes pass ([good example](../tests/lint-fixtures/ui/good.tsx)) |
 | no account numbers in code | `packages/core/src` and `modules/` contain no quoted 3–5 digit numbers; special accounts are found by role |
 
 ### Browser tests — `tests/e2e/`
@@ -292,7 +311,9 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | app loads | the page shows "PayDay" and the server version from the API |
-| language switch | German ↔ English changes the texts and is remembered after reload |
+| language switch | German ↔ English in the settings changes the texts and is remembered after reload |
+| menu | the menu links open the screens and mark the current one |
+| colour palette | a palette chosen in the settings is applied and remembered after reload |
 | dark mode | can be switched and is remembered after reload |
 
 ## Planned tests

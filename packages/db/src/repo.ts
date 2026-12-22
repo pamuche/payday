@@ -100,6 +100,15 @@ export class AdminRepo {
     return id;
   }
 
+  /**
+   * The one local tenant of a desktop or single-user install (PLAN 3.4): the oldest tenant,
+   * created on first start. Placeholder for the tenant from the login session (M6).
+   */
+  async ensureLocalTenant(name: string): Promise<string> {
+    const [row] = await this.db.all<{ id: string }>("SELECT id FROM tenant ORDER BY id LIMIT 1");
+    return row ? String(row.id) : this.createTenant(name);
+  }
+
   async createUser(email: string, displayName: string): Promise<string> {
     const id = newId(this.env);
     const now = this.env.now().toISOString();

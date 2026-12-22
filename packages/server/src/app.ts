@@ -12,6 +12,11 @@ export interface AppOptions {
   /** Legal data and charts (packages/data); enables the bookkeeping API. */
   data?: DataBundle;
   deviceId?: string;
+  /**
+   * Single-tenant mode (desktop, dev): the UI gets this tenant from GET /api/session.
+   * Placeholder until logins (M6); in multi-tenant mode it is not set.
+   */
+  localTenantId?: string;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
   /** Where logs go (tests pass a stream to capture them). */
@@ -40,8 +45,14 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   // Tenant context. Placeholder until real logins arrive (M7): the tenant
   // comes from a header; every /api route except /api/version requires it.
+  app.get("/api/session", async (_req, reply) =>
+    opts.localTenantId
+      ? { tenantId: opts.localTenantId, mode: "local" }
+      : reply.code(401).send({ error: "no session (logins arrive in M6)" }),
+  );
+
   app.addHook("onRequest", async (req, reply) => {
-    if (!req.url.startsWith("/api/") || req.url === "/api/version") return;
+    if (!req.url.startsWith("/api/") || req.url === "/api/version" || req.url === "/api/session") return;
     const tenant = req.headers["x-payday-tenant"];
     if (typeof tenant !== "string" || !UUID_V7_PATTERN.test(tenant)) {
       return reply.code(400).send({ error: "missing or invalid tenant context" });
