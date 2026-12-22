@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { simpleLines } from "@payday/core";
+import { simpleLines, vatAt } from "@payday/core";
 import { ApiError, ledgerApi, type Account, type DraftDto, type LedgerIssueDto, type PostedDto, type PreviewDto, type TaxCode } from "../api/client";
 import { useCompany } from "../company";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
@@ -36,6 +36,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
   const money = useQuery({ queryKey: ["money-accounts", companyId], queryFn: api.moneyAccounts });
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes });
+  const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
 
   const [id, setId] = useState(newEntryId);
   const [direction, setDirection] = useState<"out" | "in">("out");
@@ -56,11 +57,13 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   const amount = parseAmount(amountText, lang);
   const amountInvalid = amountText.trim() !== "" && (!amount || amount.cents <= 0n);
 
+  // Without VAT on the booking date (company setting) there is no tax field and no tax at all.
+  const vatOn = config.data ? vatAt(config.data, date).enabled : true;
   // An automatic account fixes its tax code; otherwise "auto" means no tax.
   useEffect(() => {
     setTax("auto");
   }, [counter]);
-  const taxCode: string | null | undefined = counterAcc?.auto ? undefined : tax === "auto" || tax === "none" ? null : tax;
+  const taxCode: string | null | undefined = !vatOn ? null : counterAcc?.auto ? undefined : tax === "auto" || tax === "none" ? null : tax;
 
   const draft: DraftDto | undefined =
     moneyAccount && counter && amount && amount.cents > 0n
@@ -170,21 +173,23 @@ function SimpleBooking({ companyId }: { companyId: string }) {
             testId="book-counter"
           />
 
-          <label className="flex flex-col gap-1 text-sm text-muted">
-            {t("book.tax")}
-            {counterAcc?.auto ? (
-              <input readOnly value={t("book.taxAuto", { code: counterAcc.taxCode })} className={`${INPUT} bg-subtle`} />
-            ) : (
-              <select data-testid="book-tax" value={tax} onChange={(e) => setTax(e.target.value)} className={INPUT}>
-                <option value="auto">{t("book.noTax")}</option>
-                {codes.map((c: TaxCode) => (
-                  <option key={c.id} value={c.id}>
-                    {c.id} · {formatRate(rateOn(c, date)!, lang)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </label>
+          {vatOn && (
+            <label className="flex flex-col gap-1 text-sm text-muted">
+              {t("book.tax")}
+              {counterAcc?.auto ? (
+                <input readOnly value={t("book.taxAuto", { code: counterAcc.taxCode })} className={`${INPUT} bg-subtle`} />
+              ) : (
+                <select data-testid="book-tax" value={tax} onChange={(e) => setTax(e.target.value)} className={INPUT}>
+                  <option value="auto">{t("book.noTax")}</option>
+                  {codes.map((c: TaxCode) => (
+                    <option key={c.id} value={c.id}>
+                      {c.id} · {formatRate(rateOn(c, date)!, lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </label>
+          )}
 
           <label className="flex flex-col gap-1 text-sm text-muted">
             {t("book.text")}

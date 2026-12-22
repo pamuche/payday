@@ -1,3 +1,5 @@
+import type { CompanyConfig } from "@payday/core";
+
 // Typed access to the PayDay server. Every call carries the tenant; amounts are cent strings.
 
 export class ApiError extends Error {
@@ -145,6 +147,7 @@ export function ledgerApi(companyId: string) {
     accounts: (q = "") => api<Account[]>(c(`/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
     moneyAccounts: () => api<Account[]>(c("/money-accounts")),
     taxCodes: () => api<TaxCode[]>(c("/tax-codes")),
+    config: () => api<CompanyConfig>(c("/config")),
     preview: (d: DraftDto) => api<PreviewDto>(c("/preview"), { method: "POST", body: d }),
     saveDraft: (d: DraftDto) => api<{ id: string }>(c(`/drafts/${d.id}`), { method: "PUT", body: d }),
     post: (d: DraftDto) => api<PostedDto>(c("/entries"), { method: "POST", body: d }),

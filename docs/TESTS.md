@@ -360,6 +360,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | 119 € with VSt19 | counter-account found by search, the preview shows 100 / 19 / 119, posting gives no. 2026/1 and clears the form |
 | invalid amount | "12,3,4" is reported and cannot be posted |
+| company without VAT (C17) | no tax field is shown; the preview and the posted entry have only the two main lines |
 
 **[companies.spec.ts](../tests/e2e/companies.spec.ts)** — Settings › Firmen (A3b, A3c), with the logos in [tests/fixtures/logos/](../tests/fixtures/logos/)
 
