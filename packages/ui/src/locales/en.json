@@ -41,7 +41,8 @@
   "common": {
     "comingSoon": "This screen is built in the next M2 steps.",
     "yes": "yes",
-    "no": "no"
+    "no": "no",
+    "cancel": "Cancel"
   },
   "setup": {
     "title": "Set up a new company",
@@ -139,5 +140,68 @@
     "configure": "Configure",
     "configureSoon": "The company settings screens follow in M2 (A11).",
     "use": "Use"
+  },
+  "table": {
+    "columns": "Columns",
+    "reset": "Reset columns",
+    "left": "Move {{col}} left",
+    "right": "Move {{col}} right",
+    "views": "Choose view",
+    "viewName": "View name",
+    "saveView": "Save view",
+    "deleteView": "Delete view"
+  },
+  "journal": {
+    "title": "Journal",
+    "entries": "Entries",
+    "drafts_one": "{{count}} draft",
+    "drafts_other": "{{count}} drafts",
+    "post": "Post",
+    "discard": "Discard",
+    "posted": "Posted as no. {{no}}",
+    "fiscalYear": "FY {{label}}",
+    "prevYear": "Previous fiscal year",
+    "nextYear": "Next fiscal year",
+    "empty": "No entries found.",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "storno": "Reverse (Storno)",
+    "stornoDate": "Date of the reversal",
+    "stornoTextLabel": "Text",
+    "stornoText": "Reversal of no. {{no}}: {{text}}",
+    "stornoConfirm": "Post reversal",
+    "reversed": "No. {{no}} reversed by no. {{storno}}",
+    "reversesNo": "Reverses no. {{no}}",
+    "reversedByNo": "Reversed by no. {{no}}",
+    "status": {
+      "posted": "posted",
+      "reversed": "reversed",
+      "reversal": "reversal"
+    },
+    "filter": {
+      "text": "Text or no.",
+      "account": "Account",
+      "from": "Date from",
+      "to": "Date to",
+      "min": "Amount from",
+      "max": "Amount to",
+      "badAmount": "Invalid amount in the filter."
+    },
+    "col": {
+      "no": "No.",
+      "date": "Date",
+      "text": "Text",
+      "debit": "Debit",
+      "credit": "Credit",
+      "accounts": "Accounts",
+      "amount": "Amount",
+      "taxCode": "Tax code",
+      "tax": "Tax amount",
+      "status": "Status",
+      "lines": "Lines",
+      "postedAt": "Posted at",
+      "postedBy": "Posted by",
+      "id": "ID"
+    }
   }
 }

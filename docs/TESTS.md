@@ -261,6 +261,26 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
 | full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
 
+**[columns.test.ts](../packages/ui/test/columns.test.ts)** — adjustable list columns (C16)
+
+| Test | What it protects |
+|---|---|
+| default | the default columns show in definition order |
+| show and hide | the last visible column can never be hidden |
+| reorder | by drop target and by keyboard steps over the visible columns |
+| widths | clamped to 48–800 px |
+| sort | ascending → descending → off; empty values stay last |
+| stored layout | removed columns are dropped, new columns are added, bad widths are ignored |
+| views | named views are saved, applied and deleted; broken storage falls back to the default |
+
+**[journal-rows.test.ts](../packages/ui/test/journal-rows.test.ts)** — journal row model
+
+| Test | What it protects |
+|---|---|
+| entry values | number "2026/1", main debit/credit accounts, total, tax codes and tax amount |
+| Storno marks | the original is "reversed" with a link to its Storno, the Storno is "reversal"; neither can be reversed again |
+| number sort | booking numbers sort as numbers (9 before 10) |
+
 **[expert.test.ts](../packages/ui/test/expert.test.ts)** — expert grid logic (C2)
 
 | Test | What it protects |
@@ -362,6 +382,14 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | colour palette | a palette chosen in the settings is applied and remembered after reload |
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
+
+**[journal.spec.ts](../tests/e2e/journal.spec.ts)** — journal screen
+
+| Test | What it protects |
+|---|---|
+| drafts and search | a draft saved in the booking dialog is listed, posted from the journal (no. 2026/2) and leaves the draft list; the text and minimum-amount filters narrow the list |
+| Storno | the details show the lines; Storno posts a new numbered entry with a prefilled text; the original shows "storniert", the reversal "Storno", and neither offers Storno again |
+| columns (C16) | hide, show and move columns, sort by amount both ways, save a named view; the layout survives a reload; reset restores the default and the view brings the saved layout back |
 
 **[expert.spec.ts](../tests/e2e/expert.spec.ts)** — booking dialog, expert mode (C2)
 

@@ -41,7 +41,8 @@
   "common": {
     "comingSoon": "Diese Ansicht entsteht in den nächsten Schritten von M2.",
     "yes": "ja",
-    "no": "nein"
+    "no": "nein",
+    "cancel": "Abbrechen"
   },
   "setup": {
     "title": "Neue Firma einrichten",
@@ -139,5 +140,68 @@
     "configure": "Konfigurieren",
     "configureSoon": "Die Einstellungsseiten der Firma folgen in M2 (A11).",
     "use": "Verwenden"
+  },
+  "table": {
+    "columns": "Spalten",
+    "reset": "Spalten zurücksetzen",
+    "left": "{{col}} nach links",
+    "right": "{{col}} nach rechts",
+    "views": "Ansicht wählen",
+    "viewName": "Name der Ansicht",
+    "saveView": "Ansicht speichern",
+    "deleteView": "Ansicht löschen"
+  },
+  "journal": {
+    "title": "Journal",
+    "entries": "Buchungen",
+    "drafts_one": "{{count}} Entwurf",
+    "drafts_other": "{{count}} Entwürfe",
+    "post": "Buchen",
+    "discard": "Verwerfen",
+    "posted": "Gebucht als Nr. {{no}}",
+    "fiscalYear": "GJ {{label}}",
+    "prevYear": "Vorheriges Geschäftsjahr",
+    "nextYear": "Nächstes Geschäftsjahr",
+    "empty": "Keine Buchungen gefunden.",
+    "count_one": "{{count}} Buchung",
+    "count_other": "{{count}} Buchungen",
+    "storno": "Stornieren",
+    "stornoDate": "Datum der Stornobuchung",
+    "stornoTextLabel": "Buchungstext",
+    "stornoText": "Storno zu Nr. {{no}}: {{text}}",
+    "stornoConfirm": "Storno buchen",
+    "reversed": "Nr. {{no}} storniert durch Nr. {{storno}}",
+    "reversesNo": "Storniert Nr. {{no}}",
+    "reversedByNo": "Storniert durch Nr. {{no}}",
+    "status": {
+      "posted": "gebucht",
+      "reversed": "storniert",
+      "reversal": "Storno"
+    },
+    "filter": {
+      "text": "Text oder Nr.",
+      "account": "Konto",
+      "from": "Datum von",
+      "to": "Datum bis",
+      "min": "Betrag ab",
+      "max": "Betrag bis",
+      "badAmount": "Ungültiger Betrag im Filter."
+    },
+    "col": {
+      "no": "Nr.",
+      "date": "Datum",
+      "text": "Buchungstext",
+      "debit": "Soll",
+      "credit": "Haben",
+      "accounts": "Konten",
+      "amount": "Betrag",
+      "taxCode": "Steuer",
+      "tax": "Steuerbetrag",
+      "status": "Status",
+      "lines": "Zeilen",
+      "postedAt": "Gebucht am",
+      "postedBy": "Gebucht von",
+      "id": "ID"
+    }
   }
 }

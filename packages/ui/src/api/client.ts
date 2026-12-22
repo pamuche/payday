@@ -133,6 +133,22 @@ export interface PreparedDto {
 export interface PostedDto extends PreparedDto {
   number: number;
   postedAt: string;
+  postedBy?: string;
+  reverses?: string;
+}
+export interface JournalQuery {
+  fy?: string;
+  text?: string;
+  from?: string;
+  to?: string;
+  account?: string;
+  min?: string;
+  max?: string;
+}
+export interface FiscalYearDto {
+  start: string;
+  end: string;
+  label: string;
 }
 export interface LedgerIssueDto {
   code: string;
@@ -151,5 +167,14 @@ export function ledgerApi(companyId: string) {
     preview: (d: DraftDto) => api<PreviewDto>(c("/preview"), { method: "POST", body: d }),
     saveDraft: (d: DraftDto) => api<{ id: string }>(c(`/drafts/${d.id}`), { method: "PUT", body: d }),
     post: (d: DraftDto) => api<PostedDto>(c("/entries"), { method: "POST", body: d }),
+    fiscalYear: (date: string) => api<FiscalYearDto>(c(`/fiscal-year?date=${date}`)),
+    entries: (q: JournalQuery) => {
+      const p = new URLSearchParams(Object.entries(q).filter((kv): kv is [string, string] => !!kv[1]));
+      return api<PostedDto[]>(c(`/entries${p.size ? `?${p}` : ""}`));
+    },
+    drafts: () => api<DraftDto[]>(c("/drafts")),
+    deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
+    reverse: (id: string, date: string, text?: string) =>
+      api<PostedDto>(c(`/entries/${id}/reverse`), { method: "POST", body: { date, ...(text ? { text } : {}) } }),
   };
 }
