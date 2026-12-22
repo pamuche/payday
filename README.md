@@ -65,3 +65,14 @@ tests/           end-to-end tests, lint guards, fixtures
 ## Licence
 
 [AGPL-3.0](LICENSE)
+
+## Troubleshooting
+
+**"Failed to resolve import …" or "Cannot find module" after switching branches**
+The dev containers kept running while files changed underneath them. Stop them before switching branches, and if it already happened, reinstall cleanly:
+
+```bash
+docker compose -f compose.dev.yml down
+rm -rf node_modules packages/*/node_modules
+docker compose -f compose.dev.yml up      # reinstalls automatically
+```
