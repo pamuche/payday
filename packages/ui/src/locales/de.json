@@ -362,5 +362,49 @@
       "add": "+ Bankkonto"
     },
     "bankHint": "Die IBAN wird beim Speichern geprüft. PINs und Zugangsdaten werden hier nie gespeichert."
+  },
+  "chart": {
+    "title": "Kontenrahmen",
+    "linkHint": "Konten der ausgewählten Firma anlegen, umbenennen und deaktivieren.",
+    "open": "Kontenrahmen öffnen",
+    "noCompany": "Bitte zuerst eine Firma auswählen.",
+    "search": "Suche (Nummer oder Name)",
+    "onlyActive": "Nur aktive Konten",
+    "count": "{{shown}} von {{total}} Konten",
+    "col": {
+      "number": "Konto",
+      "name": "Name",
+      "type": "Typ",
+      "tax": "Steuer",
+      "position": "Bilanz/GuV",
+      "roles": "Systemrolle",
+      "status": "Status"
+    },
+    "type": {
+      "asset": "Aktiv",
+      "liability": "Verbindlichkeit",
+      "equity": "Eigenkapital",
+      "revenue": "Erlös",
+      "expense": "Aufwand",
+      "closing": "Abschluss"
+    },
+    "auto": "automatisch",
+    "inUse": "bebucht",
+    "inactive": "inaktiv",
+    "edit": "Bearbeiten",
+    "add": "+ Konto",
+    "newTitle": "Neues Konto",
+    "editTitle": "Konto {{number}} bearbeiten",
+    "active": "Aktiv",
+    "noTax": "keine",
+    "noPosition": "keine (nur Abschlusskonten)",
+    "usedHint": "Das Konto ist bebucht: nur der Name kann geändert werden.",
+    "roleHint": "Systemrolle {{roles}}: das Konto muss aktiv bleiben.",
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "saved": "Konto {{number}} gespeichert.",
+    "export": "accounts.csv exportieren",
+    "fileHint": "Die Konten im Kontenrahmen-Dateiformat. Ein Import mit Vergleich folgt in M6."
   }
 }

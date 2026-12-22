@@ -7,6 +7,7 @@ import { TrialBalancePage } from "./pages/TrialBalance";
 import { SettingsPage } from "./pages/Settings";
 import { BookPage } from "./pages/Book";
 import { CompanySettingsPage } from "./pages/CompanySettings";
+import { ChartPage } from "./pages/Chart";
 import { SetupPage } from "./pages/Setup";
 
 const root = createRootRoute({
@@ -30,6 +31,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/trial-balance", component: TrialBalancePage, validateSearch: reportSearch }),
   createRoute({ getParentRoute: () => root, path: "/settings", component: SettingsPage }),
   createRoute({ getParentRoute: () => root, path: "/setup", component: SetupPage }),
+  createRoute({ getParentRoute: () => root, path: "/chart", component: ChartPage }),
   createRoute({
     getParentRoute: () => root,
     path: "/company-settings",

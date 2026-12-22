@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
+  type AccountRecord,
   BUILTIN_MODULES,
   Money,
   UUID_V7_PATTERN,
@@ -217,6 +218,68 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const r = await ledger(req).updateConfig(company(req), raw, { expectedVersion: b.expectedVersion as number, preview: b.preview === true });
     return reply.code(r.ok ? 200 : 422).send(r);
   });
+
+  // ------------------------------------------------------------ chart of accounts (B2, A11)
+
+  const positionsOf = (layouts: Record<string, string>) =>
+    Object.values(layouts).flatMap((id) => {
+      const l = opts.data.layouts.get(id);
+      return l ? l.positions.map((p) => ({ id: p.id, label: p.label, statement: l.statement })) : [];
+    });
+
+  /** Every account with whether it is in use and its system roles, plus the report positions to choose from. */
+  app.get("/api/companies/:companyId/chart", async (req) => {
+    const t = await ledger(req).chartTable(company(req));
+    return { ...t, positions: positionsOf(t.layouts) };
+  });
+
+  /** The company's chart as accounts.csv (B1b), in the chart file format (PLAN 3.1). */
+  app.get("/api/companies/:companyId/chart/file", async (req, reply) => {
+    const t = await ledger(req).chartTable(company(req));
+    const cell = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    const lines = ["number;name;type;tax_code;auto;report_position;active"];
+    for (const a of t.accounts)
+      lines.push(
+        [a.number, cell(a.name), a.type, a.taxCode ?? "", a.auto ? "true" : "", a.reportPosition ?? "", String(a.active)].join(";"),
+      );
+    return reply
+      .type("text/csv; charset=utf-8")
+      .header("content-disposition", `attachment; filename="accounts.csv"`)
+      .send(lines.join("\n") + "\n");
+  });
+
+  const saveAccount = async (req: FastifyRequest, reply: FastifyReply, create: boolean) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const str = (k: string) => {
+      if (typeof b[k] !== "string") throw new BadRequest(`${k} must be text`);
+      return b[k] as string;
+    };
+    const opt = (k: string) => {
+      if (b[k] === undefined || b[k] === null || b[k] === "") return null;
+      return str(k);
+    };
+    const number = create ? str("number") : (req.params as { number: string }).number;
+    const input = {
+      number,
+      name: str("name"),
+      type: str("type") as AccountRecord["type"],
+      taxCode: opt("taxCode"),
+      auto: b.auto === true,
+      reportPosition: opt("reportPosition"),
+      active: b.active !== false,
+    };
+    const svc = ledger(req);
+    const id = company(req);
+    const t = await svc.chartTable(id);
+    const r = await svc.saveAccount(id, input, {
+      create,
+      positions: new Set(positionsOf(t.layouts).map((p) => p.id)),
+      preview: b.preview === true,
+    });
+    return reply.code(!r.ok ? 422 : create && b.preview !== true ? 201 : 200).send(r);
+  };
+  app.post("/api/companies/:companyId/accounts", (req, reply) => saveAccount(req, reply, true));
+  app.put("/api/companies/:companyId/accounts/:number", (req, reply) => saveAccount(req, reply, false));
 
   // ------------------------------------------------------------ batch editing (C15)
 

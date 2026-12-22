@@ -300,6 +300,43 @@ for (const h of harnesses) {
       expect((await api(tenantB, "PUT", `/api/companies/${co}/config`, { config: raw.config, expectedVersion: 1 })).statusCode).toBe(404);
     });
 
+    it("chart of accounts (B2, A11): table, add, rename, locks for accounts in use and role accounts, CSV export", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Konten GmbH" } })).json().id as string;
+      const C = (method: "GET" | "POST" | "PUT", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const table = (await C("GET", "/chart")).json();
+      expect(table.numberLength).toBe(3);
+      expect(table.positions.map((p: { id: string }) => p.id)).toContain("guv.6");
+      const roleAccount = table.accounts.find((a: { roles: string[] }) => a.roles.length > 0);
+      expect(roleAccount).toBeDefined();
+
+      const add = { number: "532", name: "Werbung", type: "expense", reportPosition: "guv.6" };
+      expect((await C("POST", "/accounts", { ...add, preview: true })).statusCode).toBe(200);
+      expect((await C("GET", "/chart")).json().accounts.some((a: { number: string }) => a.number === "532")).toBe(false);
+      const created = await C("POST", "/accounts", add);
+      expect(created.statusCode, created.body).toBe(201);
+      expect((await C("POST", "/accounts", add)).statusCode).toBe(422); // exists
+      expect((await C("POST", "/accounts", { ...add, number: "5321" })).statusCode).toBe(422); // length
+
+      // In use: only the name may change.
+      const posted = await C("POST", "/entries", { date: "2026-01-10", text: "Anzeige", lines: [line("532", "debit", "5000"), line(bank, "credit", "5000")] });
+      expect(posted.statusCode, posted.body).toBe(201);
+      const used = (await C("GET", "/chart")).json().accounts.find((a: { number: string }) => a.number === "532");
+      expect(used).toMatchObject({ used: true, name: "Werbung" });
+      expect((await C("PUT", "/accounts/532", { ...add, type: "revenue" })).json().issues[0].path).toBe("type");
+      expect((await C("PUT", "/accounts/532", { ...add, active: false })).statusCode).toBe(422);
+      const renamed = await C("PUT", "/accounts/532", { ...add, name: "Werbekosten" });
+      expect(renamed.json().changes).toEqual([{ path: "name", before: "Werbung", after: "Werbekosten" }]);
+      expect((await C("PUT", `/accounts/${roleAccount.number}`, { ...roleAccount, active: false })).statusCode).toBe(422);
+      expect((await C("PUT", "/accounts/999", add)).statusCode).toBe(422); // unknown
+
+      const file = await C("GET", "/chart/file");
+      expect(file.headers["content-type"]).toMatch(/csv/);
+      expect(file.body.split("\n")[0]).toBe("number;name;type;tax_code;auto;report_position;active");
+      expect(file.body).toContain("532;Werbekosten;expense;;;guv.6;true");
+      expect((await api(tenantB, "GET", `/api/companies/${co}/chart`)).statusCode).toBe(404);
+      expect((await api(tenantB, "POST", `/api/companies/${co}/accounts`, add)).statusCode).toBe(404);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

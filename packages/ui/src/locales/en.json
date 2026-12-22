@@ -362,5 +362,49 @@
       "add": "+ Bank account"
     },
     "bankHint": "The IBAN is checked when saving. PINs and credentials are never stored here."
+  },
+  "chart": {
+    "title": "Chart of accounts",
+    "linkHint": "Add, rename and deactivate the selected company's accounts.",
+    "open": "Open chart of accounts",
+    "noCompany": "Please select a company first.",
+    "search": "Search (number or name)",
+    "onlyActive": "Active accounts only",
+    "count": "{{shown}} of {{total}} accounts",
+    "col": {
+      "number": "Account",
+      "name": "Name",
+      "type": "Type",
+      "tax": "Tax",
+      "position": "Bilanz/GuV",
+      "roles": "System role",
+      "status": "Status"
+    },
+    "type": {
+      "asset": "Asset",
+      "liability": "Liability",
+      "equity": "Equity",
+      "revenue": "Revenue",
+      "expense": "Expense",
+      "closing": "Closing"
+    },
+    "auto": "automatic",
+    "inUse": "in use",
+    "inactive": "inactive",
+    "edit": "Edit",
+    "add": "+ Account",
+    "newTitle": "New account",
+    "editTitle": "Edit account {{number}}",
+    "active": "Active",
+    "noTax": "none",
+    "noPosition": "none (closing accounts only)",
+    "usedHint": "The account has postings: only the name can change.",
+    "roleHint": "System role {{roles}}: the account must stay active.",
+    "check": "Check changes",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Account {{number}} saved.",
+    "export": "Export accounts.csv",
+    "fileHint": "The accounts in the chart file format. Import with comparison follows in M6."
   }
 }

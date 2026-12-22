@@ -99,6 +99,14 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | allowed changes | a new VAT setting after the last posting date; anything before the first posting |
 | VAT as one setting or a list | both shapes compare equal; adding a second VAT setting lists only the new one in the preview |
 
+**[accounts.test.ts](../tests/ledger/accounts.test.ts)** — changes to the company's chart (B2, A11)
+
+| Test | Protects |
+|---|---|
+| new account | number must be free and have the chart's length; name, known tax code and report position required; automatic only with a tax code |
+| account in use | only the name can change: type, tax code, report position, number and active stay |
+| unused / role account | an unused account can change freely; an account with a system role can't be deactivated |
+
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
 | Test | Protects |
@@ -229,6 +237,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+| chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
 | company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
@@ -486,6 +495,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | January fixture | the same 30 bookings entered one by one in expert mode (tax code chosen or shown as automatic) get numbers 2026/1–30, and the SuSa screen shows the expected debit, credit and balance per account and the total |
+
+**[chart.spec.ts](../tests/e2e/chart.spec.ts)** — chart of accounts screen (B2, A11)
+
+| Test | What it protects |
+|---|---|
+| add, book, rename, role | a wrong number length is reported; a new account is previewed, saved and usable in the booking dialog; once booked it shows "bebucht" and only the name can be changed; a role account can't be deactivated |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 

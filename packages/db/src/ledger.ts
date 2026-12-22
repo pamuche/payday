@@ -28,6 +28,8 @@ import {
   categoriesChange,
   draftFromPosted,
   sameRecord,
+  checkAccount,
+  type AccountRecord,
   type BatchAction,
   type BatchChange,
   type ConfigIssue,
@@ -115,6 +117,14 @@ const opt = <T>(v: T | null | undefined): T | undefined =>
  * decisions are made by the core (prepareEntry, reverseEntry, GobdPolicy); this class only
  * persists them, numbers entries and keeps the hash chain head, inside one transaction.
  */
+export interface ChartTable {
+  chartId: string;
+  numberLength: number;
+  /** Layout ids by statement (bilanz, guv), for the report positions. */
+  layouts: Record<string, string>;
+  accounts: (AccountRecord & { used: boolean; roles: string[] })[];
+}
+
 export class LedgerService {
   private readonly repo: TenantRepo;
 
@@ -786,6 +796,130 @@ export class LedgerService {
         ),
         roles: { ...c.roles },
       };
+    });
+  }
+
+  // ---------------------------------------------------------------- chart of accounts (B2, A11)
+
+  /** The company's chart for the chart screen: every account with whether it is in use and its roles. */
+  chartTable(companyId: string): Promise<ChartTable> {
+    return this.tx(companyId, (db) => this.chartTableIn(db, companyId));
+  }
+
+  private async chartTableIn(db: Db, companyId: string): Promise<ChartTable> {
+    const [c] = await db.all<Row>("SELECT chart_id, manifest, roles FROM company_chart WHERE company_id = ? AND tenant_id = ?", [
+      companyId,
+      this.ctx.tenantId,
+    ]);
+    if (!c) throw new LedgerError("company has no chart");
+    const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string> };
+    const roles = json(c.roles) as Record<string, string>;
+    const used = new Set(
+      (
+        await db.all<Row>(
+          `SELECT DISTINCT l.account FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id
+           WHERE l.company_id = ? AND e.status = 'posted'`,
+          [companyId],
+        )
+      ).map((r) => String(r.account)),
+    );
+    const rows = await db.all<Row>(
+      "SELECT number, name, type, tax_code, auto, report_position, active FROM account WHERE company_id = ? AND tenant_id = ?",
+      [companyId, this.ctx.tenantId],
+    );
+    const accounts = rows
+      .map((a) => ({
+        number: String(a.number),
+        name: String(a.name),
+        type: a.type as AccountRecord["type"],
+        taxCode: a.tax_code == null ? null : String(a.tax_code),
+        auto: Number(a.auto) === 1,
+        reportPosition: a.report_position == null ? null : String(a.report_position),
+        active: Number(a.active) === 1,
+        used: used.has(String(a.number)),
+        roles: Object.entries(roles)
+          .filter(([, n]) => n === String(a.number))
+          .map(([r]) => r)
+          .sort(),
+      }))
+      .sort((a, b) => a.number.length - b.number.length || (a.number < b.number ? -1 : a.number > b.number ? 1 : 0));
+    return {
+      chartId: String(c.chart_id),
+      numberLength: Number(manifest.number_length ?? manifest.numberLength ?? 0),
+      layouts: manifest.layouts ?? {},
+      accounts,
+    };
+  }
+
+  /**
+   * Add an account or change one (`create` decides), after the core checks. `positions` are the
+   * report positions of the chart's layouts (from packages/data). Preview writes nothing.
+   */
+  saveAccount(
+    companyId: string,
+    input: AccountRecord,
+    opts: { create: boolean; positions: ReadonlySet<string>; preview?: boolean },
+  ): Promise<{ ok: boolean; issues: ConfigIssue[]; changes: ConfigChange[] }> {
+    return this.tx(companyId, async (db) => {
+      await this.lockLedger(db, companyId);
+      const table = await this.chartTableIn(db, companyId);
+      const stored = table.accounts.find((a) => a.number === input.number);
+      if (!opts.create && !stored) throw new LedgerError(`unknown account ${input.number}`);
+      const ctx = await this.loadContext(db, companyId);
+      const taxCodes = new Set<string>();
+      for (const f of ctx.taxFiles.values()) for (const code of f.codes.keys()) taxCodes.add(code);
+      const existing: AccountRecord | undefined =
+        opts.create || !stored
+          ? undefined
+          : {
+              number: stored.number,
+              name: stored.name,
+              type: stored.type,
+              taxCode: stored.taxCode,
+              auto: stored.auto,
+              reportPosition: stored.reportPosition,
+              active: stored.active,
+            };
+      const issues = checkAccount(input, {
+        ...(existing ? { existing } : {}),
+        numbers: new Set(table.accounts.map((a) => a.number)),
+        numberLength: table.numberLength,
+        used: stored?.used ?? false,
+        roles: stored?.roles ?? [],
+        taxCodes,
+        positions: opts.positions,
+      });
+      const changes = diffConfig(existing ?? {}, input);
+      if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
+      const vals = [input.name, input.type, input.taxCode, input.auto ? 1 : 0, input.reportPosition, input.active ? 1 : 0];
+      let id: string;
+      let version: number;
+      if (opts.create) {
+        id = newId(this.env);
+        version = 1;
+        await db.run(
+          `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, created_at, updated_at, origin_device)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [id, this.ctx.tenantId, companyId, input.number, ...vals, ...this.meta()],
+        );
+      } else {
+        const r = await db.all<Row>(
+          `UPDATE account SET name = ?, type = ?, tax_code = ?, auto = ?, report_position = ?, active = ?, updated_at = ?,
+             version = version + 1, origin_device = ? WHERE company_id = ? AND tenant_id = ? AND number = ? RETURNING id, version`,
+          [...vals, this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId, input.number],
+        );
+        id = String(r[0]!.id);
+        version = Number(r[0]!.version);
+      }
+      await this.repo.logChange(db, companyId, "account", id, version, opts.create ? "insert" : "update");
+      await this.repo.appendAuditIn(db, {
+        companyId,
+        action: opts.create ? "add_account" : "update_account",
+        entity: "account",
+        entityId: id,
+        data: { number: input.number, changes },
+      });
+      return { ok: true, issues: [], changes };
     });
   }
 

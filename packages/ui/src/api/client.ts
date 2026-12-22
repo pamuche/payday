@@ -116,6 +116,54 @@ export function settingsApi(companyId: string) {
   };
 }
 
+export interface ChartAccountDto {
+  number: string;
+  name: string;
+  type: string;
+  taxCode: string | null;
+  auto: boolean;
+  reportPosition: string | null;
+  active: boolean;
+  used: boolean;
+  roles: string[];
+}
+export interface ChartTableDto {
+  chartId: string;
+  numberLength: number;
+  accounts: ChartAccountDto[];
+  positions: { id: string; label: Record<string, string>; statement: string }[];
+}
+export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active">;
+export interface AccountSaveDto {
+  ok: boolean;
+  issues: ConfigIssueDto[];
+  changes: ConfigChangeDto[];
+}
+
+/** Chart of accounts (B2, A11). A refused save (422) is returned, not thrown. */
+export function chartApi(companyId: string) {
+  const base = `/companies/${companyId}`;
+  const send = async (method: "POST" | "PUT", path: string, body: unknown) => {
+    try {
+      return await api<AccountSaveDto>(path, { method, body });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 422 && (e.body as AccountSaveDto | null)?.issues) return e.body as AccountSaveDto;
+      throw e;
+    }
+  };
+  return {
+    table: () => api<ChartTableDto>(`${base}/chart`),
+    add: (a: AccountInput, preview: boolean) => send("POST", `${base}/accounts`, { ...a, preview }),
+    update: (a: AccountInput, preview: boolean) => send("PUT", `${base}/accounts/${a.number}`, { ...a, preview }),
+    file: async (): Promise<string> => {
+      const { tenantId } = await getSession();
+      const r = await fetch(`/api${base}/chart/file`, { headers: { "x-payday-tenant": tenantId } });
+      if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`, null);
+      return r.text();
+    },
+  };
+}
+
 export const setupApi = {
   catalog: () => api<Catalog>("/catalog"),
   createCompany: (config: Record<string, unknown>) =>

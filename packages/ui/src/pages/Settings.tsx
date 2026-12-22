@@ -9,6 +9,7 @@ import {
 import { PageHeader, Panel } from "../components/ui";
 import { CompaniesPanel } from "./Companies";
 import { CategoriesPanel } from "./Categories";
+import { ChartLinkPanel } from "./Chart";
 
 const SWATCHES = [
   "nav",
@@ -27,6 +28,7 @@ export function SettingsPage() {
       <div className="flex max-w-4xl flex-col gap-4">
         <CompaniesPanel />
         <CategoriesPanel />
+        <ChartLinkPanel />
         <AppearancePanel />
       </div>
     </>
