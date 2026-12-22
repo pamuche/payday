@@ -220,6 +220,7 @@ Behaviour:
 - **Switching to relaxed** is refused for a fiscal year that is already sealed. Entries that were posted in strict mode stay immutable: relaxed only affects entries created while relaxed.
 - Reports, exports and the report package of any period that contains entries made in relaxed mode carry a visible note: *"Enthält Buchungen, die nicht GoBD-konform erfasst wurden."*
 - The rules are enforced in one place (a `GobdPolicy` in `packages/core`) plus DB triggers that read the company setting, so no other code checks the mode.
+- **Booking categories (C14) are not part of the posted record.** They are stored outside the hashed entry, so changing them never touches immutability or the hash chain; every change is in the audit log. Everything that is part of the record (date, text, accounts, amounts, tax) is changed only by the rules above, also in batch editing (C15).
 
 Tests:
 - In strict mode, update/delete of posted entries fails (service and DB trigger).
@@ -627,6 +628,8 @@ Tests: every schema's form and file import accept and refuse the same inputs (pr
 | C11 | Foreign currency bookings | Later |
 | C12 | Hash chain + verify command (GoBD) | MVP |
 | C13 | Period lock (lock until date, e.g. after the UStVA is filed) | MVP |
+| C14 | **Booking categories (Kategorien):** up to 5 categories per company, defined in the company config (name, allowed values or free text, active from/to), e.g. "Projekt", "Bereich", "Förderung". Every booking line can carry one value per category. They are **annotations, not part of the posted record**: stored outside the hashed entry, editable at any time (also on posted entries in strict mode), every change goes to the change log and audit log (who, when, old → new). Journal, Kontoblatt, SuSa and search filter and group by them; exports can include them as extra columns | MVP (M2) |
+| C15 | **Batch editing (Stapelbearbeitung):** select many bookings in the journal or search result and change any field at once: date, text, account (also the Gegenkonto), tax code, amount split, contact, contract, cost object/category, categories (C14). A preview shows every resulting entry before anything is saved; the whole batch is applied in one transaction or not at all. How a change is applied is decided per entry by `GobdPolicy` only: **drafts** and entries in **relaxed** mode are changed in place (validated like new entries); **posted entries in strict mode** are corrected by an automatic **Storno + new corrected entry** (Umbuchung), both linked to the original and to the batch id; category changes (C14) never need a Storno. One batch can be undone as a whole (by the same rules) | MVP (M2) |
 
 ### D. Bank (FinTS) and import
 | # | Feature | Phase |
@@ -819,7 +822,7 @@ Estimates assume one developer working with Claude Code. "Weeks" means focused p
 |---|---|---|---|
 | **M0 Foundation** | GitHub repo (AGPL-3.0), monorepo, CI, Docker dev environment, Money type, DB schema with tenant/company + RLS, sync-ready IDs/change log (3.12), migrations, i18n setup; all tools run inside Docker (9a) | CI green; `docker compose -f compose.dev.yml up` starts everything; empty app opens in the browser | 1–2 wk |
 | **M1 Ledger core** | accounts, chart file import/export + SKR04 file, company config (VAT, fiscal year, modules), config schemas (3.13), contacts, module interface, journal entries, posting, Storno, sequence numbers, hash chain, tax codes, period lock | property tests: every posted entry balances; tampering is detected | 2–3 wk |
-| **M2 Booking UI** | setup wizard, settings screens (3.13), booking dialog (simple + expert), journal, Kontoblatt, SuSa, search | a full month of manual bookings is possible | 2 wk |
+| **M2 Booking UI** | theme tokens (one theme file, chosen direction "Warm + Dicht"), setup wizard, settings screens (3.13), booking dialog (simple + expert), journal, Kontoblatt, SuSa, search, booking categories (C14), batch editing (C15) | a full month of manual bookings is possible | 2 wk |
 | **M3 Import + rules + documents** | CAMT/MT940/CSV import (GLS/DKB/ING presets), watched folder, dedupe, rules engine on all incoming items, inbox, "rule from booking"; documents: internal archive, file-system links, Nextcloud, matching, export by period; config export/import | the fixture bank files of Muster GmbH reach ≥ 80 % auto-proposals with its rules.yaml; document export of a quarter matches the expected index | 3 wk |
 | **M4 Reports + exports** | GuV, Bilanz, BWA, UStVA calc; Typst PDF; ODS; DATEV EXTF; report package | golden tests pass; DATEV import is accepted by the Steuerberater | 2–3 wk |
 | **M5 Assets + year closing** | Anlagen module, Verträge module (C7a–c), AfA, closing wizard, Saldovortrag, E-Bilanz mapping prep | the golden sample company closes 2 consecutive years correctly | 2–3 wk |
@@ -906,6 +909,14 @@ Testing is the main protection against legal and money errors. Every milestone i
 - Closing is refused while the prechecks fail; each failed precheck is reported.
 - Two consecutive years (2025 → 2026) of the golden company close correctly.
 - E-Bilanz prep: every account in SKR04 used by the golden company has a taxonomy position; the taxonomy dataset sums equal the Bilanz/GuV totals.
+
+**Categories + batch editing (M2)**
+- Category values on a posted strict-mode entry can be changed; the entry's hash and the chain stay unchanged and `verify` passes; the change log and audit log record old → new.
+- A category value outside the allowed list, or for a category not active on the booking date, is refused.
+- Batch change of the account on N posted strict entries creates exactly N Storno + N new entries; the SuSa afterwards equals booking the corrected entries directly; numbering stays gapless; the hash chain verifies.
+- The same batch on drafts or in relaxed mode changes the entries in place, with no Storno.
+- A batch where one entry fails validation (e.g. unbalanced, locked period) changes nothing at all and reports every failing entry.
+- The preview count and content equal what is actually applied; undoing a batch restores the previous SuSa.
 
 **UI / E2E (M2, M6)**
 - New company setup → first booking → SuSa shows it.
