@@ -49,7 +49,7 @@ cp .env.example .env      # set real passwords first
 docker compose up -d --build
 ```
 
-Opens at <https://localhost> (Caddy, local certificate). Hardening, logins and backups follow in M7.
+Opens at <https://localhost> (Caddy, local certificate). Hardening, logins and backups follow in M6.
 
 ## Project layout
 
