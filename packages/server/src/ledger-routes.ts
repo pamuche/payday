@@ -12,6 +12,7 @@ import {
   fiscalYearsBetween,
   isIsoDate,
   matchEntry,
+  type SearchNames,
   moneyAccounts,
   COLLECTIVE_ROLES,
   parseCompanyConfig,
@@ -301,6 +302,7 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       auto: b.auto === true,
       reportPosition: opt("reportPosition"),
       active: b.active !== false,
+      color: opt("color"),
     };
     const svc = ledger(req);
     const id = company(req);
@@ -451,8 +453,15 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const entries = await svc.listEntries(company(req), fy);
     const cats = await svc.categories(company(req));
     const want = categoryFilter(p);
+    let names: SearchNames = {};
+    if (q.text) {
+      const [{ accounts }, parties] = await Promise.all([svc.chart(company(req)), svc.parties(company(req))]);
+      const acc = new Map(accounts.map((a) => [a.number, a.name]));
+      const par = new Map(parties.map((x) => [x.id, [x.name, x.debitorNo, x.kreditorNo].filter(Boolean).join(" ")]));
+      names = { account: (n) => acc.get(n), party: (id) => par.get(id) };
+    }
     return entries
-      .filter((e) => matchEntry(e, q) && matchCategories(cats.get(e.id), want))
+      .filter((e) => matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want))
       .map((e) => withCategories(e, cats));
   });
 

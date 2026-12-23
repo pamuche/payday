@@ -1,0 +1,14 @@
+key;name;roles;iban
+nord;Lieferant Nord GmbH;supplier;DE89370400440532013000
+sued;Lieferant Süd KG;supplier;
+west;Lieferant West OHG;supplier;
+buero;Bürobedarf Müller;supplier;
+kunde-a;Kunde A GmbH;customer;
+kunde-b;Kunde B e.K.;customer;
+kunde-c;Kunde C AG;customer;
+kunde-d;Kunde D;customer;
+kunde-e;Kunde E (EU);customer;
+vermieter;Vermieter Schmidt;supplier;
+bank;Hausbank;other;
+versicherung;Versicherung AG;supplier;
+meier;Anna Meier;employee;

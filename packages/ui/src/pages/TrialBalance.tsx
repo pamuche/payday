@@ -3,7 +3,12 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ledgerApi } from "../api/client";
+import { chartApi, ledgerApi, type ChartAccountDto } from "../api/client";
+import { Button } from "../components/ui";
+import { markStyle } from "../theme/marks";
+import { accountTree, type Sums, type TreeNode } from "../reports/tree";
+import { AccountForm } from "./Chart";
+import { useHasVat } from "../vat";
 import { formatCents } from "../booking/format";
 import { Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
@@ -45,6 +50,14 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const range: Range | undefined = useYearRange(search);
   const setRange = (r: Range) => void navigate({ to: "/trial-balance", search: r, replace: true });
   const [onlyBalance, setOnlyBalance] = useState(false);
+  const [tree, setTree] = useState(() => localStorage.getItem("payday.susa.tree") === "1");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<string>();
+  const vat = useHasVat();
+  const chart = useQuery({ queryKey: ["chart", companyId], queryFn: chartApi(companyId).table });
+  const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: vat });
+  const colorOf = useMemo(() => new Map((chart.data?.accounts ?? []).map((a) => [a.number, a.color])), [chart.data]);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
   const categories = config.data?.categories ?? [];
   const [catFilter, setCatFilter] = useState<Record<string, string>>({});
@@ -54,6 +67,43 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const susa = useQuery({ queryKey: ["susa", companyId, range, catFilter], queryFn: () => api.susa(range!.from, range!.to, catFilter), enabled: !!range });
   const rows = (susa.data?.rows ?? []).filter((r) => !onlyBalance || BigInt(r.closing) !== 0n);
   const num = "num py-1.5 pr-3 text-right";
+  const open = (a: ChartAccountDto) => range && void navigate({ to: "/accounts", search: { account: a.number, ...range } });
+  const nodes = tree && chart.data ? accountTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.groups, lang) : [];
+  const cells = (s: Sums, strong = false) => (
+    <>
+      <td className={num}><Balance cents={s.opening} lang={lang} /></td>
+      <td className={num}>{formatCents(s.debit, lang)}</td>
+      <td className={num}>{formatCents(s.credit, lang)}</td>
+      <td className={`${num} ${strong ? "font-semibold" : "font-medium"}`}><Balance cents={s.closing} lang={lang} /></td>
+    </>
+  );
+  const render = (n: TreeNode, depth: number): React.ReactNode[] => {
+    const pad = { paddingLeft: `${depth * 1.25}rem` };
+    if (n.kind === "account") {
+      if (onlyBalance && n.sums.closing === 0n) return [];
+      return [
+        <tr key={n.account.number} data-testid={`susa-${n.account.number}`} style={markStyle(n.account.color)} className={`cursor-pointer border-b border-border hover:bg-subtle ${n.account.used || n.sums.debit || n.sums.credit ? "" : "text-muted"}`} onClick={() => open(n.account)}>
+          <td className="num py-1.5 pr-3 text-left" style={pad}>{n.account.number}</td>
+          <td className="py-1.5 pr-3">{n.account.name}</td>
+          {cells(n.sums)}
+        </tr>,
+      ];
+    }
+    const key = n.prefix || "rest";
+    const shut = collapsed.has(key);
+    const toggle = () => setCollapsed((c) => { const x = new Set(c); if (x.has(key)) x.delete(key); else x.add(key); return x; });
+    return [
+      <tr key={`g-${key}`} data-testid={`susa-group-${key}`} className="cursor-pointer border-b border-border bg-subtle font-semibold" onClick={toggle}>
+        <td className="py-1.5 pr-3" style={pad} colSpan={2}>
+          <span aria-hidden className="mr-1 inline-block w-3">{shut ? "▸" : "▾"}</span>
+          <button type="button" aria-expanded={!shut} className="font-semibold">{n.prefix ? `${n.prefix} ${n.name}` : n.name}</button>
+        </td>
+        {cells(n.sums, true)}
+      </tr>,
+      ...(shut ? [] : n.children.flatMap((c) => render(c, depth + 1))),
+    ];
+  };
+  const treeRows = nodes.flatMap((g) => render(g, 0));
 
   return (
     <Panel
@@ -65,10 +115,47 @@ function TrialBalance({ companyId }: { companyId: string }) {
           <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
         </div>
       )}
-      <label className="mb-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" data-testid="only-balance" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)} />
-        {t("susa.onlyBalance")}
-      </label>
+      {added && (
+        <div data-testid="susa-added" className="mb-3">
+          <Notice>{t("chart.saved", { number: added })}</Notice>
+        </div>
+      )}
+      {adding && chart.data && (
+        <div className="mb-3">
+          <AccountForm
+            companyId={companyId}
+            table={chart.data}
+            taxCodes={(taxCodes.data ?? []).map((c) => c.id)}
+            vat={vat}
+            create
+            input={{ number: "", name: "", type: "expense", taxCode: null, auto: false, reportPosition: null, active: true, color: null }}
+            onDone={(n) => {
+              setAdding(false);
+              setAdded(n);
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        </div>
+      )}
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" data-testid="only-balance" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)} />
+          {t("susa.onlyBalance")}
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            data-testid="susa-tree"
+            checked={tree}
+            onChange={(e) => {
+              setTree(e.target.checked);
+              localStorage.setItem("payday.susa.tree", e.target.checked ? "1" : "0");
+            }}
+          />
+          {t("susa.tree", { chart: chart.data?.chartId ?? "" })}
+        </label>
+        <Button data-testid="susa-add-account" onClick={() => { setAdded(undefined); setAdding(true); }}>{t("susa.addAccount")}</Button>
+      </div>
       {susa.isError && <Notice tone="error">{errorText(susa.error)}</Notice>}
       <div className="overflow-x-auto">
         <table data-testid="susa-table" className="w-full text-sm">
@@ -83,17 +170,20 @@ function TrialBalance({ companyId }: { companyId: string }) {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && (
+            {!tree && rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="py-4 text-muted">
                   {susa.isLoading || !range ? t("status.loading") : t("susa.empty")}
                 </td>
               </tr>
             )}
+            {!tree && (
+            <>
             {rows.map((r) => (
               <tr
                 key={r.account}
                 data-testid={`susa-${r.account}`}
+                style={markStyle(colorOf.get(r.account))}
                 className="cursor-pointer border-b border-border hover:bg-subtle"
                 onClick={() => range && void navigate({ to: "/accounts", search: { account: r.account, ...range } })}
               >
@@ -105,6 +195,9 @@ function TrialBalance({ companyId }: { companyId: string }) {
                 <td className={`${num} font-medium`}><Balance cents={r.closing} lang={lang} /></td>
               </tr>
             ))}
+            </>
+            )}
+            {tree && treeRows}
           </tbody>
           {susa.data && susa.data.rows.length > 0 && (
             <tfoot>

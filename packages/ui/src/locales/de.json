@@ -199,7 +199,10 @@
       "min": "Betrag ab",
       "max": "Betrag bis",
       "badAmount": "Ungültiger Betrag im Filter.",
-      "partner": "Geschäftspartner …"
+      "partner": "Geschäftspartner …",
+      "all": "Suchen in allen Spalten: Text, Nr., Datum, Konto, Betrag, Partner …",
+      "more": "Filter",
+      "reset": "Filter zurücksetzen"
     },
     "col": {
       "no": "Nr.",
@@ -233,7 +236,9 @@
     "closing": "Saldo",
     "total": "Summe",
     "empty": "Keine Buchungen im Zeitraum.",
-    "onlyBalance": "Nur Konten mit Saldo"
+    "onlyBalance": "Nur Konten mit Saldo",
+    "tree": "Alle Konten des Kontenrahmens als Baum ({{chart}})",
+    "addAccount": "Konto anlegen"
   },
   "ledger": {
     "title": "Kontoblatt",
@@ -508,5 +513,17 @@
     "deleted": "{{name}} gelöscht.",
     "inUse": "Hat {{count}} Buchungszeilen: kann nicht gelöscht, aber deaktiviert werden.",
     "noChanges": "Keine Änderungen."
+  },
+  "color": {
+    "label": "Farbe",
+    "none": "Keine Farbe",
+    "red": "Rot",
+    "orange": "Orange",
+    "yellow": "Gelb",
+    "green": "Grün",
+    "teal": "Türkis",
+    "blue": "Blau",
+    "violet": "Violett",
+    "grey": "Grau"
   }
 }

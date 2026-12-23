@@ -158,6 +158,8 @@ export interface ChartTable {
   numberLength: number;
   /** Layout ids by statement (bilanz, guv), for the report positions. */
   layouts: Record<string, string>;
+  /** Account groups of the chart (tree view); empty for charts without them. */
+  groups: { prefix: string; name: Record<string, string> }[];
   accounts: (AccountRecord & { used: boolean; roles: string[] })[];
 }
 
@@ -995,7 +997,7 @@ export class LedgerService {
       this.ctx.tenantId,
     ]);
     if (!c) throw new LedgerError("company has no chart");
-    const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string> };
+    const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string>; groups?: { prefix: string; name: Record<string, string> }[] };
     const roles = json(c.roles) as Record<string, string>;
     const used = new Set(
       (
@@ -1007,7 +1009,7 @@ export class LedgerService {
       ).map((r) => String(r.account)),
     );
     const rows = await db.all<Row>(
-      "SELECT number, name, type, tax_code, auto, report_position, active FROM account WHERE company_id = ? AND tenant_id = ?",
+      "SELECT number, name, type, tax_code, auto, report_position, active, color FROM account WHERE company_id = ? AND tenant_id = ?",
       [companyId, this.ctx.tenantId],
     );
     const accounts = rows
@@ -1019,6 +1021,7 @@ export class LedgerService {
         auto: Number(a.auto) === 1,
         reportPosition: a.report_position == null ? null : String(a.report_position),
         active: Number(a.active) === 1,
+        color: a.color == null ? null : String(a.color),
         used: used.has(String(a.number)),
         roles: Object.entries(roles)
           .filter(([, n]) => n === String(a.number))
@@ -1030,6 +1033,7 @@ export class LedgerService {
       chartId: String(c.chart_id),
       numberLength: Number(manifest.number_length ?? manifest.numberLength ?? 0),
       layouts: manifest.layouts ?? {},
+      groups: manifest.groups ?? [],
       accounts,
     };
   }
@@ -1062,6 +1066,7 @@ export class LedgerService {
               auto: stored.auto,
               reportPosition: stored.reportPosition,
               active: stored.active,
+              color: stored.color ?? null,
             };
       const issues = checkAccount(input, {
         ...(existing ? { existing } : {}),
@@ -1072,22 +1077,22 @@ export class LedgerService {
         taxCodes,
         positions: opts.positions,
       });
-      const changes = diffConfig(existing ?? {}, input);
+      const changes = diffConfig(existing ?? {}, { ...input, color: input.color ?? null });
       if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
-      const vals = [input.name, input.type, input.taxCode, input.auto ? 1 : 0, input.reportPosition, input.active ? 1 : 0];
+      const vals = [input.name, input.type, input.taxCode, input.auto ? 1 : 0, input.reportPosition, input.active ? 1 : 0, input.color ?? null];
       let id: string;
       let version: number;
       if (opts.create) {
         id = newId(this.env);
         version = 1;
         await db.run(
-          `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, created_at, updated_at, origin_device)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, color, created_at, updated_at, origin_device)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [id, this.ctx.tenantId, companyId, input.number, ...vals, ...this.meta()],
         );
       } else {
         const r = await db.all<Row>(
-          `UPDATE account SET name = ?, type = ?, tax_code = ?, auto = ?, report_position = ?, active = ?, updated_at = ?,
+          `UPDATE account SET name = ?, type = ?, tax_code = ?, auto = ?, report_position = ?, active = ?, color = ?, updated_at = ?,
              version = version + 1, origin_device = ? WHERE company_id = ? AND tenant_id = ? AND number = ? RETURNING id, version`,
           [...vals, this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId, input.number],
         );

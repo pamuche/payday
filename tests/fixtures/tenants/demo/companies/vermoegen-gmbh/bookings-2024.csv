@@ -1,37 +1,37 @@
-nr;date;text;debit;credit;gross;tax_code
-1;2024-01-03;Mieteingang Wohnungen 01/2024;100;402;1.800,00;
-2;2024-01-28;Kontoführung 01/2024;590;100;9,90;
-3;2024-02-03;Mieteingang Wohnungen 02/2024;100;402;1.800,00;
-4;2024-02-15;Steuerberater Jahresabschluss 2023;220;100;1.500,00;
-5;2024-02-28;Kontoführung 02/2024;590;100;9,90;
-6;2024-03-03;Mieteingang Wohnungen 03/2024;100;402;1.800,00;
-7;2024-03-15;Hausverwaltung Quartal 1;531;100;450,00;
-8;2024-03-28;Kontoführung 03/2024;590;100;9,90;
-9;2024-04-03;Mieteingang Wohnungen 04/2024;100;402;1.800,00;
-10;2024-04-28;Kontoführung 04/2024;590;100;9,90;
-11;2024-05-03;Mieteingang Wohnungen 05/2024;100;402;1.800,00;
-12;2024-05-20;Gebäudeversicherung 2024;531;100;612,00;
-13;2024-05-28;Kontoführung 05/2024;590;100;9,90;
-14;2024-06-03;Mieteingang Wohnungen 06/2024;100;402;1.800,00;
-15;2024-06-15;Hausverwaltung Quartal 2;531;100;450,00;
-16;2024-06-28;Kontoführung 06/2024;590;100;9,90;
-17;2024-07-03;Mieteingang Wohnungen 07/2024;100;402;1.800,00;
-18;2024-07-10;Erstattung Nebenkosten Vorjahr;100;410;314,50;
-19;2024-07-28;Kontoführung 07/2024;590;100;9,90;
-20;2024-08-03;Mieteingang Wohnungen 08/2024;100;402;1.800,00;
-21;2024-08-11;Malerarbeiten Treppenhaus;531;200;925,00;
-22;2024-08-28;Kontoführung 08/2024;590;100;9,90;
-23;2024-08-30;Zahlung Handwerker;200;100;925,00;
-24;2024-09-03;Mieteingang Wohnungen 09/2024;100;402;1.800,00;
-25;2024-09-15;Hausverwaltung Quartal 3;531;100;450,00;
-26;2024-09-28;Kontoführung 09/2024;590;100;9,90;
-27;2024-10-03;Mieteingang Wohnungen 10/2024;100;402;1.800,00;
-28;2024-10-28;Kontoführung 10/2024;590;100;9,90;
-29;2024-11-02;Barentnahme für Kleinteile;105;100;200,00;
-30;2024-11-03;Mieteingang Wohnungen 11/2024;100;402;1.800,00;
-31;2024-11-05;Kleinteile Baumarkt (bar);531;105;88,90;
-32;2024-11-28;Kontoführung 11/2024;590;100;9,90;
-33;2024-12-03;Mieteingang Wohnungen 12/2024;100;402;1.800,00;
-34;2024-12-15;Hausverwaltung Quartal 4;531;100;450,00;
-35;2024-12-28;Kontoführung 12/2024;590;100;9,90;
-36;2024-12-31;Rückstellung Jahresabschluss 2024;531;220;1.500,00;
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2024-01-03;Mieteingang Wohnungen 01/2024;100;402;1.800,00;;mieter
+2;2024-01-28;Kontoführung 01/2024;590;100;9,90;;bank
+3;2024-02-03;Mieteingang Wohnungen 02/2024;100;402;1.800,00;;mieter
+4;2024-02-15;Steuerberater Jahresabschluss 2023;220;100;1.500,00;;stb
+5;2024-02-28;Kontoführung 02/2024;590;100;9,90;;bank
+6;2024-03-03;Mieteingang Wohnungen 03/2024;100;402;1.800,00;;mieter
+7;2024-03-15;Hausverwaltung Quartal 1;531;100;450,00;;hv
+8;2024-03-28;Kontoführung 03/2024;590;100;9,90;;bank
+9;2024-04-03;Mieteingang Wohnungen 04/2024;100;402;1.800,00;;mieter
+10;2024-04-28;Kontoführung 04/2024;590;100;9,90;;bank
+11;2024-05-03;Mieteingang Wohnungen 05/2024;100;402;1.800,00;;mieter
+12;2024-05-20;Gebäudeversicherung 2024;531;100;612,00;;versicherung
+13;2024-05-28;Kontoführung 05/2024;590;100;9,90;;bank
+14;2024-06-03;Mieteingang Wohnungen 06/2024;100;402;1.800,00;;mieter
+15;2024-06-15;Hausverwaltung Quartal 2;531;100;450,00;;hv
+16;2024-06-28;Kontoführung 06/2024;590;100;9,90;;bank
+17;2024-07-03;Mieteingang Wohnungen 07/2024;100;402;1.800,00;;mieter
+18;2024-07-10;Erstattung Nebenkosten Vorjahr;100;410;314,50;;hv
+19;2024-07-28;Kontoführung 07/2024;590;100;9,90;;bank
+20;2024-08-03;Mieteingang Wohnungen 08/2024;100;402;1.800,00;;mieter
+21;2024-08-11;Malerarbeiten Treppenhaus;531;200;925,00;;maler
+22;2024-08-28;Kontoführung 08/2024;590;100;9,90;;bank
+23;2024-08-30;Zahlung Handwerker;200;100;925,00;;heizung
+24;2024-09-03;Mieteingang Wohnungen 09/2024;100;402;1.800,00;;mieter
+25;2024-09-15;Hausverwaltung Quartal 3;531;100;450,00;;hv
+26;2024-09-28;Kontoführung 09/2024;590;100;9,90;;bank
+27;2024-10-03;Mieteingang Wohnungen 10/2024;100;402;1.800,00;;mieter
+28;2024-10-28;Kontoführung 10/2024;590;100;9,90;;bank
+29;2024-11-02;Barentnahme für Kleinteile;105;100;200,00;;
+30;2024-11-03;Mieteingang Wohnungen 11/2024;100;402;1.800,00;;mieter
+31;2024-11-05;Kleinteile Baumarkt (bar);531;105;88,90;;baumarkt
+32;2024-11-28;Kontoführung 11/2024;590;100;9,90;;bank
+33;2024-12-03;Mieteingang Wohnungen 12/2024;100;402;1.800,00;;mieter
+34;2024-12-15;Hausverwaltung Quartal 4;531;100;450,00;;hv
+35;2024-12-28;Kontoführung 12/2024;590;100;9,90;;bank
+36;2024-12-31;Rückstellung Jahresabschluss 2024;531;220;1.500,00;;

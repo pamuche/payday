@@ -39,10 +39,21 @@ test("a draft is posted from the journal; search finds entries by text and amoun
   await page.getByTestId("filter-text").fill("januar");
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("Kontoführung Januar");
+  // one search field over every column: amount, account name, date
+  await page.getByTestId("filter-text").fill("75,00");
+  await expect(rows(page)).toHaveCount(1);
+  await page.getByTestId("filter-text").fill("zinsen");
+  await expect(rows(page)).toHaveCount(2);
   await page.getByTestId("filter-text").fill("");
+  // detailed filters only on demand
+  await expect(page.getByTestId("filter-details")).toHaveCount(0);
+  await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-min").fill("60");
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("75,00");
+  await expect(page.getByTestId("filter-more")).toContainText("1");
+  await page.getByTestId("filter-reset").click();
+  await expect(rows(page)).toHaveCount(2);
 });
 
 test("Storno: the entry is reversed by a new numbered entry and both are marked", async ({ page }) => {

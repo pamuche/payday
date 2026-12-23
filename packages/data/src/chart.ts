@@ -63,6 +63,13 @@ export interface ChartManifest {
   review?: string;
   /** Number ranges for Personenkonten (contacts as Debitoren/Kreditoren), e.g. 10000–69999. */
   personalAccounts?: { debitor: DigitRange; kreditor: DigitRange };
+  /** Account groups for the tree view (Kontenklassen …): an account belongs to the group with the longest matching number prefix. */
+  groups?: AccountGroup[];
+}
+
+export interface AccountGroup {
+  prefix: string;
+  name: Record<string, string>;
 }
 
 export interface DigitRange {
@@ -258,6 +265,25 @@ function readManifest(
       else personal = { debitor, kreditor };
     }
   }
+  let groups: AccountGroup[] | undefined;
+  if (doc.groups !== undefined) {
+    if (!Array.isArray(doc.groups)) bad("groups must be a list");
+    else {
+      groups = [];
+      const seen = new Set<string>();
+      for (const [i, g] of doc.groups.entries()) {
+        const prefix = isRecord(g) ? String(g.prefix ?? "") : "";
+        const name = isRecord(g) && isRecord(g.name) ? Object.fromEntries(Object.entries(g.name).map(([k, v]) => [k, String(v)])) : undefined;
+        if (!/^\d+$/.test(prefix)) bad(`groups[${i}]: prefix must be digits`);
+        else if (seen.has(prefix)) bad(`groups[${i}]: prefix ${prefix} appears twice`);
+        else if (!name?.de) bad(`groups[${i}]: name.de is required`);
+        else {
+          seen.add(prefix);
+          groups.push({ prefix, name });
+        }
+      }
+    }
+  }
   if (issues.length > before) return undefined;
   const m: ChartManifest = {
     id: doc.id as string,
@@ -272,6 +298,7 @@ function readManifest(
   if (typeof doc.licence_note === "string") m.licenceNote = doc.licence_note;
   if (typeof doc.review === "string") m.review = doc.review;
   if (personal) m.personalAccounts = personal;
+  if (groups) m.groups = groups;
   return m;
 }
 
@@ -470,6 +497,7 @@ export function exportChart(chart: Chart): ChartFiles {
   if (m.licenceNote !== undefined) manifest.licence_note = m.licenceNote;
   if (m.review !== undefined) manifest.review = m.review;
   if (m.personalAccounts) manifest.personal_accounts = m.personalAccounts;
+  if (m.groups) manifest.groups = m.groups;
   const rows = chart.accounts.map((a) => [
     a.number,
     a.name,

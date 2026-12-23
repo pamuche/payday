@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui";
@@ -39,6 +40,8 @@ interface Props<R> {
   detail?: (row: R) => ReactNode;
   onRowClick?: (row: R) => void;
   rowClass?: (row: R) => string;
+  /** Inline style per row, e.g. the account colour (theme marks). */
+  rowStyle?: (row: R) => CSSProperties | undefined;
   empty: ReactNode;
   /** Row selection (batch editing): a checkbox column before the adjustable columns. */
   selected?: ReadonlySet<string>;
@@ -182,6 +185,7 @@ export function DataTable<R>(p: Props<R>) {
                   <tr
                     data-testid={`row-${k}`}
                     onClick={() => p.onRowClick?.(r)}
+                    style={p.rowStyle?.(r)}
                     className={`border-b border-border ${p.onRowClick ? "cursor-pointer hover:bg-subtle" : ""} ${p.rowClass?.(r) ?? ""}`}
                   >
                     {p.onSelect && (

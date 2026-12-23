@@ -7,14 +7,17 @@ import { parse as parseYaml } from "yaml";
 // app through its own API: company.yaml creates the company, bookings-*.csv are posted one by one
 // (gapless numbers, hash chain, all checks), exactly as the booking screens would.
 //
-// bookings CSV: nr;date;text;debit;credit;gross;tax_code — gross in German format ("1.234,56"),
-// tax on the P&L side (input codes on the debit line, output codes on the credit line).
+// bookings CSV: nr;date;text;debit;credit;gross;tax_code[;partner] — gross in German format ("1.234,56"),
+// tax on the P&L side (input codes on the debit line, output codes on the credit line). `partner` is a
+// key of partners.csv (key;name;roles;iban, roles separated by ","): set on both lines; contacts on a
+// Sammelkonto get their Personenkonto number at that posting (C18).
 
 export interface FixtureResult {
   name: string;
   status: "loaded" | "exists" | "skipped";
   reason?: string;
   bookings: number;
+  partners?: number;
 }
 
 const rows = (text: string) =>
@@ -44,10 +47,22 @@ export async function loadFixtureCompany(app: FastifyInstance, tenantId: string,
   const id = (created.body as { id: string }).id;
   const kinds = new Map(((await call("GET", `/api/companies/${id}/tax-codes`)).body as { id: string; kind: string }[]).map((t) => [t.id, t.kind]));
 
+  const partners = new Map<string, string>();
+  const pfile = join(dir, "partners.csv");
+  if (existsSync(pfile))
+    for (const [key, pname, roles, iban] of rows(readFileSync(pfile, "utf8"))) {
+      const r = await call("POST", `/api/companies/${id}/parties`, { name: pname, roles: (roles ?? "").split(",").filter(Boolean), ...(iban ? { iban } : {}) });
+      if (r.status !== 201) throw new Error(`partners.csv ${key}: refused: ${r.text}`);
+      partners.set(key!, (r.body as { id: string }).id);
+    }
+
   let count = 0;
   const files = readdirSync(dir).filter((f) => /^bookings-.*\.csv$/.test(f)).sort();
   for (const file of files)
-    for (const [nr, date, text, debit, credit, gross, tax] of rows(readFileSync(join(dir, file), "utf8"))) {
+    for (const [nr, date, text, debit, credit, gross, tax, partner] of rows(readFileSync(join(dir, file), "utf8"))) {
+      const partyId = partner ? partners.get(partner) : undefined;
+      if (partner && !partyId) throw new Error(`${file} #${nr}: unknown partner ${partner}`);
+      const party = partyId ? { partyId } : {};
       const amount = gross!.replace(/\./g, "").replace(",", "");
       const kind = tax ? kinds.get(tax) : undefined;
       if (tax && !kind) throw new Error(`${file} #${nr}: unknown tax code ${tax}`);
@@ -55,14 +70,14 @@ export async function loadFixtureCompany(app: FastifyInstance, tenantId: string,
         date,
         text,
         lines: [
-          { account: debit, side: "debit", amount, taxCode: kind === "input" ? tax : null },
-          { account: credit, side: "credit", amount, taxCode: kind === "output" ? tax : null },
+          { account: debit, side: "debit", amount, taxCode: kind === "input" ? tax : null, ...party },
+          { account: credit, side: "credit", amount, taxCode: kind === "output" ? tax : null, ...party },
         ],
       });
       if (r.status !== 201) throw new Error(`${file} #${nr} (${text}) refused: ${r.text}`);
       count++;
     }
-  return { name, status: "loaded", bookings: count };
+  return { name, status: "loaded", bookings: count, partners: partners.size };
 }
 
 /** Fixture company folders of a tenant, by folder name. */

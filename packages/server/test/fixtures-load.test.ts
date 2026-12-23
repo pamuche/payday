@@ -32,16 +32,25 @@ for (const h of harnesses) {
       const all = fixtureCompanies(root);
       expect([...all.keys()]).toContain("monat-gmbh");
       const r = await loadFixtureCompany(app, tenant, all.get("monat-gmbh")!);
-      expect(r).toEqual({ name: "Monat GmbH", status: "loaded", bookings: 30 });
+      expect(r).toEqual({ name: "Monat GmbH", status: "loaded", bookings: 30, partners: 13 });
       expect((await loadFixtureCompany(app, tenant, all.get("monat-gmbh")!)).status).toBe("exists");
       const companies = (await app.inject({ url: "/api/companies", headers: { "x-payday-tenant": tenant } })).json();
       expect(companies.filter((c: { name: string }) => c.name === "Monat GmbH")).toHaveLength(1);
+      // Personenkonten only for partners booked on a Sammelkonto, numbered in posting order (C18).
+      const co = companies.find((c: { name: string }) => c.name === "Monat GmbH").id;
+      const parties = (await app.inject({ url: `/api/companies/${co}/parties`, headers: { "x-payday-tenant": tenant } })).json() as { name: string; debitorNo?: string; kreditorNo?: string }[];
+      const no = Object.fromEntries(parties.map((p) => [p.name, p.kreditorNo ?? p.debitorNo ?? null]));
+      expect(no).toMatchObject({
+        "Lieferant Nord GmbH": "70000", "Lieferant Süd KG": "70001", "Bürobedarf Müller": "70002",
+        "Kunde A GmbH": "10000", "Kunde B e.K.": "10001", "Kunde C AG": "10002", "Kunde D": "10003", "Kunde E (EU)": "10004",
+        "Lieferant West OHG": null, "Vermieter Schmidt": null, "Hausbank": null, // paid at once: no Personenkonto
+      });
     });
 
     it("Vermögen GmbH: four years without VAT in relaxed mode, numbers per year, no tax lines", async () => {
       const all = fixtureCompanies(root);
       const r = await loadFixtureCompany(app, tenant, all.get("vermoegen-gmbh")!);
-      expect(r).toEqual({ name: "Vermögen GmbH", status: "loaded", bookings: 140 });
+      expect(r).toEqual({ name: "Vermögen GmbH", status: "loaded", bookings: 140, partners: 9 });
       const H = { "x-payday-tenant": tenant };
       const co = (await app.inject({ url: "/api/companies", headers: H })).json().find((c: { name: string }) => c.name === "Vermögen GmbH").id;
       const cfg = (await app.inject({ url: `/api/companies/${co}/config`, headers: H })).json();

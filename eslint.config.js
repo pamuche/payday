@@ -68,7 +68,7 @@ export default tseslint.config(
   { files: ["modules/*/src/**/*.ts", "tests/lint-fixtures/module/**/*.ts"], rules: moduleRules },
   {
     files: ["packages/ui/src/**/*.{ts,tsx}", "tests/lint-fixtures/ui/**/*.{ts,tsx}"],
-    ignores: ["packages/ui/src/theme/palettes.ts"],
+    ignores: ["packages/ui/src/theme/palettes.ts", "packages/ui/src/theme/marks.ts"],
     rules: uiRules,
   },
   { files: ["tests/lint-fixtures/**"], rules: { "@typescript-eslint/no-unused-vars": "off" } },

@@ -8,6 +8,9 @@ import type { AccountType } from "./types.js";
 //   and stays active: the chart in use allows only additions and renames;
 // - an account with a system role can't be deactivated (the role would point nowhere).
 
+/** Colours a user can mark an account with (presentation only; the theme has the values). */
+export const ACCOUNT_COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "violet", "grey"] as const;
+
 export const ACCOUNT_TYPES: readonly AccountType[] = ["asset", "liability", "equity", "revenue", "expense", "closing"];
 
 export interface AccountRecord {
@@ -18,6 +21,8 @@ export interface AccountRecord {
   auto: boolean;
   reportPosition: string | null;
   active: boolean;
+  /** One of ACCOUNT_COLORS or null; can always change, also on accounts in use. */
+  color?: string | null;
 }
 
 export interface AccountFacts {
@@ -45,6 +50,7 @@ export function checkAccount(input: AccountRecord, f: AccountFacts): ConfigIssue
   if (!input.name.trim()) bad("name", "a name is required");
   if (!ACCOUNT_TYPES.includes(input.type)) bad("type", `unknown account type ${String(input.type)}`);
   if (input.taxCode !== null && !f.taxCodes.has(input.taxCode)) bad("tax_code", `unknown tax code ${input.taxCode}`);
+  if (input.color != null && !(ACCOUNT_COLORS as readonly string[]).includes(input.color)) bad("color", `unknown colour ${input.color}`);
   if (input.auto && input.taxCode === null) bad("auto", "an automatic account needs a tax code");
   if (input.reportPosition !== null && !f.positions.has(input.reportPosition))
     bad("report_position", `unknown report position ${input.reportPosition}`);

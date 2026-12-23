@@ -121,6 +121,7 @@ test("Geschäftspartner column and filter in journal and Kontoblatt", async ({ p
   await expect(page.getByTestId("journal-table").getByRole("columnheader", { name: /Geschäftspartner/ })).toBeVisible();
   await expect(page.getByTestId("journal-table").getByTestId("partner-cell").filter({ hasText: "Lieferant Ost" })).toContainText("Kreditor");
 
+  await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-partner").fill("west");
   await page.getByRole("option", { name: /Lieferant West/ }).click();
   await expect(rows).toHaveCount(1);

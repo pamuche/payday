@@ -141,6 +141,18 @@ describe.each(charts)("journal search (%s)", (_id, chart) => {
     expect(numbers({ text: "stammkapital" })).toEqual([1]);
     expect(numbers({ text: "ZINS" })).toEqual([2]);
   });
+  it("free search over every column: date, account number and name, amount, partner, category; all words must match", () => {
+    const names = { account: (n: string) => (n === bank ? "Girokonto" : undefined), party: () => undefined };
+    const hit = (text: string) => list.filter((e) => matchEntry(e, { text }, names)).map((e) => e.number);
+    expect(hit("10.02.2026")).toEqual([2]);
+    expect(hit("2026-01-02")).toEqual([1]);
+    expect(hit(bank)).toEqual([1, 2]);
+    expect(hit("girokonto zins")).toEqual([2]);
+    expect(hit("25.000,00")).toEqual([1]);
+    expect(hit("25000.00")).toEqual([1]);
+    expect(hit("12,34")).toEqual([2]);
+    expect(matchEntry(list[0]!, { text: "projekt-a" }, { categories: ["Projekt-A"] })).toBe(true);
+  });
   it("matches by number, date range, account and amount range", () => {
     expect(numbers({ text: `${list[1]!.fiscalYear.label}/2` })).toEqual([2]);
     expect(numbers({ from: "2026-02-01" })).toEqual([2]);

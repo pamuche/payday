@@ -1,3 +1,4 @@
+import { markVars } from "./marks";
 import { createContext, useContext, useEffect, useState } from "react";
 import { DEFAULT_PALETTE, PALETTES, cssVars, paletteById, type Mode } from "./palettes";
 
@@ -36,7 +37,7 @@ export function resolveMode(mode: ModeSetting): Mode {
 export function applyTheme(t: ThemeSetting): void {
   const root = document.documentElement;
   const mode = resolveMode(t.mode);
-  for (const [k, v] of Object.entries(cssVars(paletteById(t.palette), mode))) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries({ ...cssVars(paletteById(t.palette), mode), ...markVars(mode) })) root.style.setProperty(k, v);
   root.classList.toggle("dark", mode === "dark");
   root.dataset.palette = t.palette;
   root.style.colorScheme = mode;

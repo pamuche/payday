@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+import { createCompany } from "./helpers.js";
+
+// SuSa: all accounts of the chart as a tree (groups from the chart data), an own account added
+// from the SuSa, account colours on SuSa, journal and Kontoblatt rows (B2).
+test("SuSa tree of all accounts, add an account, colour it", async ({ page }) => {
+  await createCompany(page, "Baum GmbH");
+  await page.getByRole("link", { name: "Buchen" }).click();
+  await page.getByTestId("direction-out").click();
+  await page.getByTestId("book-date").fill("2026-01-15");
+  await page.getByTestId("book-amount").fill("40,00");
+  await page.getByTestId("book-counter").fill("zins");
+  await page.getByRole("option", { name: /590\s*Zinsen/ }).click();
+  await page.getByTestId("book-post").click();
+  await expect(page.getByTestId("book-done")).toBeVisible();
+
+  await page.getByRole("link", { name: "SuSa" }).click();
+  await expect(page.getByTestId("susa-101")).toHaveCount(0); // flat: only accounts with bookings
+  await page.getByTestId("susa-tree").check();
+  await expect(page.getByTestId("susa-group-1")).toContainText("Aktiva");
+  await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // every account, with zeros
+  await expect(page.getByTestId("susa-group-5")).toContainText("40,00");
+  await page.getByTestId("susa-group-1").click(); // collapse
+  await expect(page.getByTestId("susa-101")).toHaveCount(0);
+  await page.getByTestId("susa-group-1").click();
+
+  await page.getByTestId("susa-add-account").click();
+  await page.getByTestId("acc-number").fill("532");
+  await page.getByTestId("acc-name").fill("Eigene Werbung");
+  await page.getByTestId("acc-position").selectOption("guv.6");
+  await page.getByTestId("acc-color-blue").click();
+  await page.getByTestId("acc-check").click();
+  await page.getByTestId("acc-save").click();
+  await expect(page.getByTestId("susa-added")).toContainText("532");
+  const own = page.getByTestId("susa-532");
+  await expect(own).toContainText("Eigene Werbung");
+  await expect(own).toHaveAttribute("style", /mark-blue/);
+
+  // the tree setting is remembered
+  await page.reload();
+  await expect(page.getByTestId("susa-tree")).toBeChecked();
+
+  // colour 590 in the chart: SuSa row and journal row are tinted
+  await page.goto("/chart");
+  await page.getByTestId("chart-edit-590").click();
+  await page.getByTestId("acc-color-orange").click();
+  await page.getByTestId("acc-check").click();
+  await page.getByTestId("acc-save").click();
+  await expect(page.getByTestId("chart-row-590")).toHaveAttribute("style", /mark-orange/);
+  await page.getByRole("link", { name: "Journal" }).click();
+  await expect(page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first()).toHaveAttribute("style", /mark-orange/);
+});

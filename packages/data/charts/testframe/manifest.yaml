@@ -12,3 +12,16 @@ layouts:
   bilanz: hgb-266-kleinst
   guv: hgb-275-5
 source: "Invented for tests. Proves that no code depends on SKR numbers."
+# Account groups for the tree view (SuSa "alle Konten"): longest matching number prefix wins.
+groups:
+  - { prefix: "1", name: { de: "Aktiva", en: "Assets" } }
+  - { prefix: "10", name: { de: "Geld und Forderungen", en: "Cash and receivables" } }
+  - { prefix: "12", name: { de: "Vorsteuer", en: "Input VAT" } }
+  - { prefix: "13", name: { de: "Anlagen", en: "Fixed assets" } }
+  - { prefix: "2", name: { de: "Verbindlichkeiten und Rückstellungen", en: "Liabilities and provisions" } }
+  - { prefix: "21", name: { de: "Umsatzsteuer", en: "Output VAT" } }
+  - { prefix: "3", name: { de: "Eigenkapital", en: "Equity" } }
+  - { prefix: "4", name: { de: "Erlöse", en: "Revenue" } }
+  - { prefix: "5", name: { de: "Aufwand", en: "Expenses" } }
+  - { prefix: "6", name: { de: "Sonstige Erträge und Aufwendungen", en: "Other income and expenses" } }
+  - { prefix: "9", name: { de: "Abschluss", en: "Closing" } }

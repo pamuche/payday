@@ -271,6 +271,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | load once | Monat GmbH is created with its 30 bookings through the API; a second run leaves it unchanged (no duplicate company) |
 | Vermögen GmbH | the no-VAT fixture (relaxed GoBD mode, short first year from 1 March 2023) loads 140 bookings over 2023–2026; numbers restart at 1 in every fiscal year; no tax lines |
 | missing chart | a company on SKR04 is skipped with a reason when SKR04 isn't installed, and loaded when it is |
+| partners in fixtures | Monat GmbH loads 13 partners; partners booked on Forderungen/Verbindlichkeiten get Debitor/Kreditor numbers in posting order, partners paid at once none; Vermögen GmbH loads 9 partners |
 
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
 
@@ -295,6 +296,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | every token | each palette defines every theme token in light and dark as `#RRGGBB` |
 | readable (WCAG) | text, muted text, links, buttons, menu, error and success colours reach 4.5:1 (second accent 3:1) on their backgrounds, for every palette and mode |
 | contrast() | the contrast formula gives the known WCAG values |
+| account colours | core colour names and theme marks are the same set; text and muted text are readable on every colour tint in every palette, light and dark |
 
 **[settings.test.tsx](../packages/ui/test/settings.test.tsx)** — settings screen (jsdom)
 
@@ -472,6 +474,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Storno | after a reversal every SuSa balance equals the balance before the wrong entry |
 | property | for random bookings and periods: Σ debit = Σ credit, Σ opening = Σ closing = 0, and each Kontoblatt ends at the SuSa balance |
 | journal search | text (entry and line texts, case-insensitive), booking number, date range, account and amount range; all criteria must match |
+| free search | one search text matches date (ISO and German), account number and name, amounts in German and English form, line texts and category values; every word must match |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
 
@@ -545,6 +548,19 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | pill and dropdown | the pill shows the year in use; the dropdown lists the years; choosing 2027 empties journal and SuSa, Escape closes the list, the choice survives a reload, and choosing 2026 brings the booking back |
 
+**[susa-tree.spec.ts](../tests/e2e/susa-tree.spec.ts)** — SuSa tree, accounts from the SuSa, account colours (J1, B2b)
+
+| Test | What it protects |
+|---|---|
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
+
+**[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
+
+| Test | What it protects |
+|---|---|
+| groups | accounts go to the group with the longest prefix; groups nest and carry the sums; accounts without a group go to "Sonstige" with zeros |
+| no groups | a chart without groups is grouped by first digit; inactive unused accounts are hidden unless asked for |
+
 **[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)
 
 | Test | What it protects |
@@ -574,6 +590,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | drafts and search | a draft saved in the booking dialog is listed, posted from the journal (no. 2026/2) and leaves the draft list; the text and minimum-amount filters narrow the list |
 | Storno | the details show the lines; Storno posts a new numbered entry with a prefilled text; the original shows "storniert", the reversal "Storno", and neither offers Storno again |
 | columns (C16) | hide, show and move columns, sort by amount both ways, save a named view; the layout survives a reload; reset restores the default and the view brings the saved layout back |
+| one search field | the search box finds by amount and account name; detailed filters are hidden until "Filter" is opened, show their count and can be reset |
 
 **[expert.spec.ts](../tests/e2e/expert.spec.ts)** — booking dialog, expert mode (C2)
 

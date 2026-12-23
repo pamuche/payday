@@ -20,3 +20,14 @@ licence_note: >-
   Account numbers and names follow the DATEV SKR 04. DATEV eG holds the
   rights to its account frame documents; check before redistributing.
 review: "Selection and report positions must be checked by a Steuerberater before productive use."
+# Account groups for the tree view (SuSa "alle Konten"): the SKR04 Kontenklassen.
+groups:
+  - { prefix: "0", name: { de: "Anlagevermögen", en: "Fixed assets" } }
+  - { prefix: "1", name: { de: "Umlaufvermögen", en: "Current assets" } }
+  - { prefix: "2", name: { de: "Eigenkapital", en: "Equity" } }
+  - { prefix: "3", name: { de: "Fremdkapital", en: "Liabilities" } }
+  - { prefix: "4", name: { de: "Betriebliche Erträge", en: "Operating income" } }
+  - { prefix: "5", name: { de: "Material- und Wareneinkauf", en: "Materials and goods" } }
+  - { prefix: "6", name: { de: "Betriebliche Aufwendungen", en: "Operating expenses" } }
+  - { prefix: "7", name: { de: "Weitere Erträge und Aufwendungen", en: "Other income and expenses" } }
+  - { prefix: "9", name: { de: "Vortrags-, Kapital- und statistische Konten", en: "Carry-forward, capital and statistical accounts" } }

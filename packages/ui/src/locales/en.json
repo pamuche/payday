@@ -199,7 +199,10 @@
       "min": "Amount from",
       "max": "Amount to",
       "badAmount": "Invalid amount in the filter.",
-      "partner": "Business partner …"
+      "partner": "Business partner …",
+      "all": "Search all columns: text, no., date, account, amount, partner …",
+      "more": "Filters",
+      "reset": "Reset filters"
     },
     "col": {
       "no": "No.",
@@ -233,7 +236,9 @@
     "closing": "Balance",
     "total": "Total",
     "empty": "No entries in this period.",
-    "onlyBalance": "Only accounts with a balance"
+    "onlyBalance": "Only accounts with a balance",
+    "tree": "All accounts of the chart as a tree ({{chart}})",
+    "addAccount": "Add account"
   },
   "ledger": {
     "title": "Account ledger",
@@ -508,5 +513,17 @@
     "deleted": "{{name}} deleted.",
     "inUse": "Has {{count}} booking lines: can't be deleted, but deactivated.",
     "noChanges": "No changes."
+  },
+  "color": {
+    "label": "Colour",
+    "none": "No colour",
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "violet": "Violet",
+    "grey": "Grey"
   }
 }

@@ -1,3 +1,5 @@
+import { ColorPicker } from "../components/ColorPicker";
+import { markStyle } from "../theme/marks";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -107,7 +109,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
               variant="primary"
               onClick={() => {
                 setSaved(undefined);
-                setEditing({ create: true, input: { number: "", name: "", type: "expense", taxCode: null, auto: false, reportPosition: null, active: true } });
+                setEditing({ create: true, input: { number: "", name: "", type: "expense", taxCode: null, auto: false, reportPosition: null, active: true, color: null } });
               }}
             >
               {t("chart.add")}
@@ -145,7 +147,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
           </thead>
           <tbody>
             {rows.map((a) => (
-              <tr key={a.number} data-testid={`chart-row-${a.number}`} className={`border-b border-border ${a.active ? "" : "text-muted"}`}>
+              <tr key={a.number} data-testid={`chart-row-${a.number}`} style={markStyle(a.color)} className={`border-b border-border ${a.active ? "" : "text-muted"}`}>
                 <td className="py-1 pr-3 font-mono">{a.number}</td>
                 <td className="py-1 pr-3">{a.name}</td>
                 <td className="py-1 pr-3">{t(`chart.type.${a.type}`)}</td>
@@ -161,7 +163,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
                     data-testid={`chart-edit-${a.number}`}
                     onClick={() => {
                       setSaved(undefined);
-                      setEditing({ create: false, stored: a, input: { number: a.number, name: a.name, type: a.type, taxCode: a.taxCode, auto: a.auto, reportPosition: a.reportPosition, active: a.active } });
+                      setEditing({ create: false, stored: a, input: { number: a.number, name: a.name, type: a.type, taxCode: a.taxCode, auto: a.auto, reportPosition: a.reportPosition, active: a.active, color: a.color } });
                     }}
                   >
                     {t("chart.edit")}
@@ -177,7 +179,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
   );
 }
 
-function AccountForm(p: {
+export function AccountForm(p: {
   companyId: string;
   table: ChartTableDto;
   taxCodes: string[];
@@ -266,6 +268,10 @@ function AccountForm(p: {
           <input type="checkbox" data-testid="acc-active" checked={a.active} disabled={locked} onChange={(e) => set({ active: e.target.checked })} />
           {t("chart.active")}
         </label>
+        <div className="flex flex-col gap-1 text-sm text-muted sm:col-span-3">
+          {t("color.label")}
+          <ColorPicker value={a.color} onChange={(color) => set({ color })} testId="acc-color" />
+        </div>
         {issue("active") && <p className="text-xs text-danger sm:col-span-2">{issue("active")}</p>}
       </div>
       {locked && <p className="mt-2 text-xs text-muted">{t("chart.usedHint")}</p>}

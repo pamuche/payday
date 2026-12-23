@@ -124,6 +124,7 @@ export interface ChartAccountDto {
   auto: boolean;
   reportPosition: string | null;
   active: boolean;
+  color: string | null;
   used: boolean;
   roles: string[];
 }
@@ -131,9 +132,10 @@ export interface ChartTableDto {
   chartId: string;
   numberLength: number;
   accounts: ChartAccountDto[];
+  groups: { prefix: string; name: Record<string, string> }[];
   positions: { id: string; label: Record<string, string>; statement: string }[];
 }
-export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active">;
+export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active" | "color">;
 export interface AccountSaveDto {
   ok: boolean;
   issues: ConfigIssueDto[];

@@ -1,10 +1,11 @@
+import { markStyle } from "../theme/marks";
 import { PartnerCell, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ledgerApi, type LedgerLineDto } from "../api/client";
+import { chartApi, ledgerApi, type LedgerLineDto } from "../api/client";
 import { AccountPicker } from "../booking/AccountPicker";
 import { formatCents } from "../booking/format";
 import { Notice, PageHeader, Panel } from "../components/ui";
@@ -59,6 +60,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const cols = hasVat(config.data) ? LEDGER_COLUMNS : LEDGER_COLUMNS.filter((c) => c.id !== "taxCode");
   const [store, setStore] = useLayoutStore("ledger", LEDGER_COLUMNS);
   const partners = usePartners(companyId);
+  const chartTable = useQuery({ queryKey: ["chart", companyId], queryFn: chartApi(companyId).table });
+  const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
 
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
@@ -118,6 +121,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
             onStore={setStore}
             empty={t("ledger.empty")}
             rowClass={(l) => (l.reverses ? "text-muted" : "")}
+            rowStyle={(l) => markStyle(l.counterAccounts.map((n) => colorOf.get(n)).find(Boolean))}
           />
           <dl data-testid="ledger-totals" className="mt-3 grid max-w-md grid-cols-2 gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">{t("book.debit")}</dt>

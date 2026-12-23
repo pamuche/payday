@@ -49,6 +49,7 @@ test("categories: define, book with them, change after posting, filter journal a
   await expect(rows).toHaveCount(2);
   await expect(rows.first().locator('td[data-col="cat.projekt"]')).toHaveText("Neubau");
   await expect(rows.first().locator('td[data-col="cat.bereich"]')).toHaveText("Vertrieb");
+  await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-cat-projekt").selectOption("Neubau");
   await expect(rows).toHaveCount(1);
   await page.getByTestId("filter-cat-projekt").selectOption("");

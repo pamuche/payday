@@ -1,8 +1,9 @@
+import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, partnerLabel, usePartners } from "../booking/PartnerPicker";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ApiError, ledgerApi, type Account, type DraftDto, type JournalQuery, type LedgerIssueDto } from "../api/client";
+import { ApiError, chartApi, ledgerApi, type Account, type DraftDto, type JournalQuery, type LedgerIssueDto } from "../api/client";
 import { formatCents, parseAmount } from "../booking/format";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
@@ -55,7 +56,19 @@ function Journal({ companyId }: { companyId: string }) {
   const fy = { data: fyCurrent };
   const [filter, setFilter] = useState({ text: "", from: "", to: "", account: "", min: "", max: "" });
   const [partyFilter, setPartyFilter] = useState<string>();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const detailCount =
+    [filter.account, filter.from, filter.to, filter.min, filter.max].filter((v) => v.trim()).length +
+    (partyFilter ? 1 : 0) +
+    Object.values(catFilter).filter((v) => v.trim()).length;
+  const resetDetails = () => {
+    setFilter((f) => ({ ...f, account: "", from: "", to: "", min: "", max: "" }));
+    setPartyFilter(undefined);
+    setCatFilter({});
+  };
   const partners = usePartners(companyId);
+  const chartTable = useQuery({ queryKey: ["chart", companyId], queryFn: chartApi(companyId).table });
+  const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
   const minC = parseAmount(filter.min, lang);
   const maxC = parseAmount(filter.max, lang);
@@ -208,20 +221,43 @@ function Journal({ companyId }: { companyId: string }) {
       )}
 
       <Panel title={t("journal.entries")}>
-        <form role="search" className="mb-3 grid gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6" onSubmit={(e) => e.preventDefault()}>
-          <input data-testid="filter-text" aria-label={t("journal.filter.text")} placeholder={t("journal.filter.text")} className={INPUT} value={filter.text} onChange={setF("text")} />
-          <input data-testid="filter-account" aria-label={t("journal.filter.account")} placeholder={t("journal.filter.account")} className={INPUT} value={filter.account} onChange={setF("account")} />
-          <input data-testid="filter-from" type="date" aria-label={t("journal.filter.from")} title={t("journal.filter.from")} className={INPUT} value={filter.from} onChange={setF("from")} />
-          <input data-testid="filter-to" type="date" aria-label={t("journal.filter.to")} title={t("journal.filter.to")} className={INPUT} value={filter.to} onChange={setF("to")} />
-          <input data-testid="filter-min" inputMode="decimal" aria-label={t("journal.filter.min")} placeholder={t("journal.filter.min")} className={INPUT} value={filter.min} onChange={setF("min")} />
-          <input data-testid="filter-max" inputMode="decimal" aria-label={t("journal.filter.max")} placeholder={t("journal.filter.max")} className={INPUT} value={filter.max} onChange={setF("max")} />
-          <div className="sm:col-span-3 lg:col-span-2">
-            <PartnerPicker hideLabel companyId={companyId} label={t("journal.filter.partner")} value={partyFilter} onChange={setPartyFilter} testId="filter-partner" />
-          </div>
+        <form role="search" className="mb-3 flex flex-wrap items-center gap-2 text-sm" onSubmit={(e) => e.preventDefault()}>
+          <input
+            data-testid="filter-text"
+            type="search"
+            aria-label={t("journal.filter.all")}
+            placeholder={t("journal.filter.all")}
+            className={`${INPUT} min-w-64 flex-1`}
+            value={filter.text}
+            onChange={setF("text")}
+          />
+          <Button type="button" data-testid="filter-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+            {t("journal.filter.more")}
+            {detailCount > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{detailCount}</span>}
+          </Button>
+          {detailCount > 0 && (
+            <Button type="button" variant="ghost" data-testid="filter-reset" onClick={resetDetails}>
+              {t("journal.filter.reset")}
+            </Button>
+          )}
         </form>
-        {categories.length > 0 && (
-          <div className="mb-3 rounded-sm border border-border p-3">
-            <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+        {moreOpen && (
+          <div data-testid="filter-details" className="mb-3 rounded-sm border border-border p-3">
+            <div className="grid gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+              <input data-testid="filter-account" aria-label={t("journal.filter.account")} placeholder={t("journal.filter.account")} className={INPUT} value={filter.account} onChange={setF("account")} />
+              <input data-testid="filter-from" type="date" aria-label={t("journal.filter.from")} title={t("journal.filter.from")} className={INPUT} value={filter.from} onChange={setF("from")} />
+              <input data-testid="filter-to" type="date" aria-label={t("journal.filter.to")} title={t("journal.filter.to")} className={INPUT} value={filter.to} onChange={setF("to")} />
+              <input data-testid="filter-min" inputMode="decimal" aria-label={t("journal.filter.min")} placeholder={t("journal.filter.min")} className={INPUT} value={filter.min} onChange={setF("min")} />
+              <input data-testid="filter-max" inputMode="decimal" aria-label={t("journal.filter.max")} placeholder={t("journal.filter.max")} className={INPUT} value={filter.max} onChange={setF("max")} />
+              <div className="sm:col-span-3 lg:col-span-1">
+                <PartnerPicker hideLabel companyId={companyId} label={t("journal.filter.partner")} value={partyFilter} onChange={setPartyFilter} testId="filter-partner" />
+              </div>
+            </div>
+            {categories.length > 0 && (
+              <div className="mt-3">
+                <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+              </div>
+            )}
           </div>
         )}
         {badAmount && <Notice tone="error">{t("journal.filter.badAmount")}</Notice>}
@@ -268,6 +304,7 @@ function Journal({ companyId }: { companyId: string }) {
           empty={entries.isLoading ? t("status.loading") : t("journal.empty")}
           onRowClick={(r) => setOpen((o) => (o === r.entry.id ? undefined : r.entry.id))}
           rowClass={(r) => (r.status === "posted" ? "" : "text-muted")}
+          rowStyle={(r) => markStyle([...r.debit, ...r.credit].map((n) => colorOf.get(n)).find(Boolean))}
           detail={(r) =>
             open === r.entry.id ? (
               <EntryDetail
