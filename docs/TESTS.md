@@ -89,11 +89,37 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | other settings | unknown legal form/chart/size class/setting, bad GoBD mode, locale, fiscal year start |
 | banks | duplicate ids, IBAN check digits, ledger account must exist in the chart, unknown connector |
 
+**[config-change.test.ts](../packages/core/test/config-change.test.ts)** — changing a company's settings (A11)
+
+| Test | Protects |
+|---|---|
+| diff | only changed settings are listed, with old and new value |
+| locks | the chart is always locked; after posting, the fiscal year and VAT settings in force up to the last posting date are locked |
+| refused changes | chart exchange; GoBD mode switch outside what `GobdPolicy` allows; fiscal year or a used VAT setting after posting |
+| allowed changes | a new VAT setting after the last posting date; anything before the first posting |
+| VAT as one setting or a list | both shapes compare equal; adding a second VAT setting lists only the new one in the preview |
+
+**[accounts.test.ts](../tests/ledger/accounts.test.ts)** — changes to the company's chart (B2, A11)
+
+| Test | Protects |
+|---|---|
+| new account | number must be free and have the chart's length; name, known tax code and report position required; automatic only with a tax code |
+| account in use | only the name can change: type, tax code, report position, number and active stay |
+| unused / role account | an unused account can change freely; an account with a system role can't be deactivated |
+
+**[tax-rates.test.ts](../tests/ledger/tax-rates.test.ts)** — rate periods of a tax code, "neuer Satz ab …" (PLAN 3.6, A11)
+
+| Test | Protects |
+|---|---|
+| new rate | a period after the last posting date is allowed; before any posting everything can change |
+| locked rates | rates in force on posted dates can't change or be removed, and no new period may start on or before the last posting |
+| format | periods in date order; valid dates; rate as percent with a dot, 0–100 |
+
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
 | Test | Protects |
 |---|---|
-| same keys | the schema and the parser know exactly the same settings, at every level (fiscal year, VAT, VAT features, modules, banks, sync) |
+| same keys | the schema and the parser know exactly the same settings, at every level (fiscal year, VAT, VAT features, modules, banks, sync, categories) |
 | unknown keys | a misspelled or unknown setting is refused at every level, e.g. `vat.filing_periode` or a `pin` in a bank entry |
 | enum values | every choice the settings screen offers is accepted by the file import, anything else is refused; each choice list needs a test case |
 | defaults | the defaults shown in the screen are the parser's defaults |
@@ -184,8 +210,11 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | closed years | posting and relaxed changes refused (service and database); a closed year can't be reopened |
 | period lock | postings, Storno and changes on or before the lock date are refused |
 | tenant isolation | another tenant can't read, verify or post in the company; a user limited to one company can't use another |
+| booking categories (C14) | definitions are checked with the whole config (a bad one changes nothing); category values on a posted strict-mode entry change without touching the entry, its hash or the chain, and the audit log records old → new; a value outside the list or a category not active on the date is refused; drafts keep their categories when posted, discarding a draft removes them; another tenant can neither read nor set them |
+| batch editing (C15) | strict: the preview changes nothing and shows the numbers that applying then uses; applying gives Storno + corrected entry per booking, categories carried over, chain intact; undo corrects again by the same rules and restores lines, text and categories; a second undo is refused; a category-only batch never touches the record; one booking that can't be changed (reversed) or an unknown account stops the whole batch and nothing changes; relaxed: changed in place with the same number, undo restores it; drafts change in place; another tenant can't use batches |
 | concurrency | 50 entries posted at the same moment get the numbers 1–50 without gaps, and the chain verifies (on Postgres: row lock; on SQLite: queued transactions) |
 | tampering | an amount changed directly in the database with the triggers switched off is found by the chain check at the right entry |
+| company settings (A11) | preview shows the changes and writes nothing; saving raises the version and logs the change; an unchanged save writes nothing; a stale version is refused; invalid settings and a chart change are refused; after posting, the fiscal year and the used VAT setting are locked while a later VAT setting is allowed; other tenants get nothing |
 
 ### Server — `packages/server/test/`
 
@@ -198,8 +227,45 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | each tenant sees only its own companies | isolation through the API |
 | logs never contain secrets | PIN, password, TAN, token, authorization header and cookies never reach the log; normal values stay |
 | redactSecrets | secrets are hidden at any depth; harmless keys like `shipping` are kept |
+| logo API (logo.test.ts) | PNG, JPEG and WebP are recognised by their content; SVG, other files, broken base64 and files over 512 KB are refused and nothing is stored; upload, list (`hasLogo`), read and remove work and are audited; another tenant gets 404 on read, set and remove (SQLite and Postgres) |
+| local tenant | `ensureLocalTenant` creates the one local tenant once and returns the same id on every start; `/api/session` gives it without a tenant header, and answers 401 in multi-tenant mode |
+
+**[ledger-api.test.ts](../packages/server/test/ledger-api.test.ts)** — bookkeeping API for the booking UI (M2), once on SQLite and once on Postgres; uses the invented test chart
+
+| Test | What it protects |
+|---|---|
+| catalog | the setup wizard gets legal forms (with names), size classes, charts and tax code files |
+| invalid configuration | a company with a broken config is refused with the config issues, nothing is created |
+| account search | search by number prefix and by name |
+| money accounts | the simple dialog gets bank and cash accounts with names, found by role |
+| preview | the booking dialog sees the VAT split from the core; nothing is written; an unbalanced draft is reported |
+| drafts | save, update, list and discard; amounts round-trip as cents |
+| posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
+| tenant isolation | another tenant gets 404 on every company route and cannot post |
+| booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
+| batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
+| bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+| fiscal years | the header list runs from the first booking (or today) to the next year, newest first, with closed flag; missing date is a 400; other tenants 404 |
+| tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
+| chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
+| company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
 
 ### Web interface — `packages/ui/test/`
+
+**[fixtures-load.test.ts](../packages/server/test/fixtures-load.test.ts)** — `make fixtures` / `pnpm fixtures:load`, once on SQLite and once on Postgres
+
+| Test | What it protects |
+|---|---|
+| load once | Monat GmbH is created with its 30 bookings through the API; a second run leaves it unchanged (no duplicate company) |
+| missing chart | a company on SKR04 is skipped with a reason when SKR04 isn't installed, and loaded when it is |
+
+**[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
+
+| Test | What it protects |
+|---|---|
+| January fixture | the 30 bookings of Monat GmbH (`tests/fixtures/tenants/demo/companies/monat-gmbh/bookings-2026-01.csv`) are posted through the API with numbers 1–30, and the January SuSa equals `tests/fixtures/expected/monat-gmbh/susa-2026-01.csv` (calculated outside PayDay, awaiting the owner's review) |
 
 **[i18n.test.ts](../packages/ui/test/i18n.test.ts)** — translations
 
@@ -209,6 +275,108 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | same keys | every text exists in every language |
 | same placeholders | e.g. `{{version}}` appears in every translation |
 | nothing empty | no empty translation |
+
+**[theme.test.ts](../packages/ui/test/theme.test.ts)** — colour palettes ([palettes.ts](../packages/ui/src/theme/palettes.ts))
+
+| Test | What it protects |
+|---|---|
+| ids and default | palette ids are unique; an unknown id falls back to the default "Warm" |
+| every token | each palette defines every theme token in light and dark as `#RRGGBB` |
+| readable (WCAG) | text, muted text, links, buttons, menu, error and success colours reach 4.5:1 (second accent 3:1) on their backgrounds, for every palette and mode |
+| contrast() | the contrast formula gives the known WCAG values |
+
+**[settings.test.tsx](../packages/ui/test/settings.test.tsx)** — settings screen (jsdom)
+
+| Test | What it protects |
+|---|---|
+| palettes offered | every palette is shown; Warm is preselected and its colours are applied |
+| choose palette and mode | the page colours change at once, dark mode sets the `dark` class, the choice is remembered |
+| stored values | an unknown stored palette falls back to the default; the older dark switch is still honoured |
+
+**[modulesBanks.test.ts](../packages/ui/test/modulesBanks.test.ts)** — modules and bank accounts in the company settings (A11)
+
+| Test | What it protects |
+|---|---|
+| modules | modules missing from the file use their default; values survive the round trip; a module whose dependency is off is reported |
+| banks | editing doesn't change the stored list; a new bank account gets a free id; empty optional texts are left out of company.yaml |
+
+**[schemaForm.test.ts](../packages/ui/test/schemaForm.test.ts)** — settings schema → form values (PLAN 3.13)
+
+| Test | What it protects |
+|---|---|
+| start values | defaults come from the schema; the short first year (an optional group) starts switched off |
+| hidden fields | fields with `when` are hidden and left out of the config (e.g. VAT method when VAT is off) |
+| setPath | nested values are set without changing the previous state |
+| issues per step | config issues are assigned to the step that owns the setting |
+| fromRaw | a stored company.yaml gives form values that turn back into the same settings (company settings screen, A11) |
+
+**[setup.test.tsx](../packages/ui/test/setup.test.tsx)** — setup wizard (A1, jsdom, mocked server)
+
+| Test | What it protects |
+|---|---|
+| missing fields | "Next" is refused while required settings are missing; the problem is shown at the field |
+| full walk | all steps → the review shows the choices → the server gets a config that `parseCompanyConfig` accepts (VAT valid-from prefilled with the fiscal year start) → the new company is selected |
+
+**[batchForm.test.ts](../packages/ui/test/batchForm.test.ts)** — the batch panel's form (C15)
+
+| Test | What it protects |
+|---|---|
+| untouched form | changes nothing |
+| sent change | only switched-on fields and complete account pairs; removing a category sends an empty value |
+
+**[categoryForm.test.ts](../packages/ui/test/categoryForm.test.ts)** — the category editor in the settings (C14)
+
+| Test | What it protects |
+|---|---|
+| ids from names | umlauts become ae/oe/ue/ss, other characters -, duplicates get -2 |
+| conversion | existing ids are kept (stored values stay linked); one value per line; empty fields are left out |
+
+**[columns.test.ts](../packages/ui/test/columns.test.ts)** — adjustable list columns (C16)
+
+| Test | What it protects |
+|---|---|
+| default | the default columns show in definition order |
+| show and hide | the last visible column can never be hidden |
+| reorder | by drop target and by keyboard steps over the visible columns |
+| widths | clamped to 48–800 px |
+| sort | ascending → descending → off; empty values stay last |
+| stored layout | removed columns are dropped, new columns are added, bad widths are ignored |
+| views | named views are saved, applied and deleted; broken storage falls back to the default |
+
+**[period.test.ts](../packages/ui/test/period.test.ts)** — report periods
+
+| Test | What it protects |
+|---|---|
+| calendar year | whole year, 4 quarters, 12 months with the right last days (February) |
+| fiscal year from July | quarters and months count from the fiscal year start |
+| short fiscal year | the first month starts on the start day; the last quarter is shorter |
+| balance side | positive balances show as S (Soll), negative as H (Haben) |
+
+**[journal-rows.test.ts](../packages/ui/test/journal-rows.test.ts)** — journal row model
+
+| Test | What it protects |
+|---|---|
+| entry values | number "2026/1", main debit/credit accounts, total, tax codes and tax amount |
+| Storno marks | the original is "reversed" with a link to its Storno, the Storno is "reversal"; neither can be reversed again |
+| number sort | booking numbers sort as numbers (9 before 10) |
+
+**[expert.test.ts](../packages/ui/test/expert.test.ts)** — expert grid logic (C2)
+
+| Test | What it protects |
+|---|---|
+| split booking | two expense rows against one bank row balance; the lines sent to core are exact cents |
+| row problems | missing account, missing amount and amounts on both sides are reported per row; empty rows are ignored |
+| difference and Ausgleichen | difference = Soll − Haben; Ausgleichen puts it into an empty row on the other side |
+| VAT | without VAT no row gets a tax code; with VAT an automatic account keeps its own code |
+
+**[booking-format.test.ts](../packages/ui/test/booking-format.test.ts)** — booking dialog helpers
+
+| Test | What it protects |
+|---|---|
+| amounts | German and English input (with € and spaces) become exact cents; invalid input is rejected, never guessed |
+| rates | tax rates show as percent; the rate valid on the booking date is used (rate history) |
+| draft lines | lines go to the server as cent strings |
+| account search | by number prefix or part of the name |
 
 ### Bookkeeping engine — `tests/ledger/`
 
@@ -247,6 +415,52 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
+**[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
+
+| Test | What it protects |
+|---|---|
+| expense with VSt19 | 119 € gross → 100 expense + 19 VSt / 119 bank |
+| income | the money account is debited; "no tax" gives two lines |
+| automatic account | without a tax code the account's automatic code applies |
+| property | every simple booking balances after tax expansion and the money account always gets the gross amount |
+| money accounts | configured banks first, then bank and cash by role; no inactive accounts, no duplicates |
+
+**[batch.test.ts](../tests/ledger/batch.test.ts)** — batch editing in the core (C15)
+
+| Test | What it protects |
+|---|---|
+| round trip (property) | a posted entry turned back into a draft posts to exactly the same lines again: every tax code, gross and net, any amount (400 random entries) |
+| rounding edge cases | amounts where gross and net round differently (e.g. 0,03 € at 19 %) keep their exact split |
+| changes | date, text, account replacement and tax code; a category-only change is not a record change |
+| category changes | only values that differ are changed |
+| decision | from GobdPolicy: strict or a chained entry → Storno + new entry; relaxed → in place; a locked period → Storno + new; drafts in place; categories only; unchanged |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/batch.test.ts`
+
+**[categories.test.ts](../tests/ledger/categories.test.ts)** — booking categories in the core (C14)
+
+| Test | What it protects |
+|---|---|
+| definitions | lists of allowed values, free text and active dates are read from the config |
+| limits | at most 5 categories; simple, unique ids; values unique and not empty; `active_to` not before `active_from`; unknown keys refused |
+| values on a booking | only allowed values; only categories active on the booking date; unknown categories refused |
+| empty value | removes a category and is always allowed, also for an inactive one |
+| active categories | the categories offered on a date |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/categories.test.ts`
+
+**[reports.test.ts](../tests/ledger/reports.test.ts)** — SuSa, Kontoblatt and journal search (M2)
+
+| Test | Protects |
+|---|---|
+| SuSa columns | lines before the period go to the opening balance, period lines to debit/credit; closing = opening + debit − credit; rows sorted by account |
+| Kontoblatt | each line in date/number order with a running balance starting from the opening balance; Gegenkonten listed |
+| Storno | after a reversal every SuSa balance equals the balance before the wrong entry |
+| property | for random bookings and periods: Σ debit = Σ credit, Σ opening = Σ closing = 0, and each Kontoblatt ends at the SuSa balance |
+| journal search | text (entry and line texts, case-insensitive), booking number, date range, account and amount range; all criteria must match |
+
+Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
+
 ### Lint guards — `tests/lint/`
 
 **[guards.test.ts](../tests/lint/guards.test.ts)** — checks that the code rules really work
@@ -256,6 +470,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | core rejects bad code | decimal money, `Math.round`, `parseFloat`, `Date.now`, `new Date`, file/network access and database drivers in `packages/core` fail lint ([bad example](../tests/lint-fixtures/core/bad.ts)) |
 | core accepts the Money API | the correct way passes ([good example](../tests/lint-fixtures/core/good.ts)) |
 | module boundaries | modules may not use the database driver or another package's internals ([bad example](../tests/lint-fixtures/module/bad.ts)) |
+| UI theme tokens only | raw colours and Tailwind colour classes in `packages/ui/src` fail lint ([bad example](../tests/lint-fixtures/ui/bad.tsx)); token classes pass ([good example](../tests/lint-fixtures/ui/good.tsx)) |
 | no account numbers in code | `packages/core/src` and `modules/` contain no quoted 3–5 digit numbers; special accounts are found by role |
 
 ### Browser tests — `tests/e2e/`
@@ -265,8 +480,98 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | Test | What it protects |
 |---|---|
 | app loads | the page shows "PayDay" and the server version from the API |
-| language switch | German ↔ English changes the texts and is remembered after reload |
-| dark mode | can be switched and is remembered after reload |
+| language switch | German ↔ English in the settings changes the texts and is remembered after reload |
+| menu | the menu links open the screens and mark the current one |
+| colour palette | a palette chosen in the settings is applied and remembered after reload |
+
+**[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
+
+**[reports.spec.ts](../tests/e2e/reports.spec.ts)** — SuSa and Kontoblatt; also the plan's end-to-end case (PLAN 7.2: set up a company, book, see it in the SuSa)
+
+| Test | What it protects |
+|---|---|
+| setup → SuSa → Kontoblatt | two bookings (one with VSt19) show in the SuSa with S/H balances; Σ Soll = Σ Haben and the balances add up to 0; for February the January booking is in the EB-Wert; a click opens the account's Kontoblatt for the same period (readable URL); running balance per line; another account via the picker |
+| empty period, quarter | an empty company shows "no entries"; in Q2 a March booking appears only as opening balance; "only accounts with a balance" keeps it |
+
+**[batch.spec.ts](../tests/e2e/batch.spec.ts)** — batch editing in the journal (C15)
+
+| Test | What it protects |
+|---|---|
+| replace account + undo | two selected posted bookings get the Barkasse instead of the Girokonto; the preview shows "Storno + Neubuchung" with the numbers and changes nothing; applying adds Storno and corrected entry for each, the unselected booking stays; undo from the history restores the Girokonto by the same rules |
+| refused batch | a selection with a reversed booking is shown as not possible, can't be applied, and nothing changes |
+
+**[company-settings.spec.ts](../tests/e2e/company-settings.spec.ts)** — company settings screen (A11)
+
+| Test | What it protects |
+|---|---|
+| modules and banks | Nebenkosten without Mietverwaltung is hinted and refused; a bank account with wrong IBAN check digits is refused, with a valid (public example) IBAN it is saved and still there after a reload |
+| preview, save, locks, VAT, file | "Konfigurieren" opens the settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
+
+**[month.spec.ts](../tests/e2e/month.spec.ts)** — M2 exit criterion in the browser
+
+| Test | What it protects |
+|---|---|
+| January fixture | the same 30 bookings entered one by one in expert mode (tax code chosen or shown as automatic) get numbers 2026/1–30, and the SuSa screen shows the expected debit, credit and balance per account and the total |
+
+**[chart.spec.ts](../tests/e2e/chart.spec.ts)** — chart of accounts screen (B2, A11)
+
+| Test | What it protects |
+|---|---|
+| add, book, rename, role | a wrong number length is reported; a new account is previewed, saved and usable in the booking dialog; once booked it shows "bebucht" and only the name can be changed; a role account can't be deactivated |
+
+**[tax-codes.spec.ts](../tests/e2e/tax-codes.spec.ts)** — tax codes screen (A11)
+
+| Test | What it protects |
+|---|---|
+| locked rates, new rate | after a posting the old periods are read-only; a new rate starting before the posting is refused; from 2027-01-01 it is saved, shown in the timeline and used by the booking dialog (121 € → 21 € Vorsteuer) |
+
+**[fiscal-year.spec.ts](../tests/e2e/fiscal-year.spec.ts)** — fiscal year pill in the top bar
+
+| Test | What it protects |
+|---|---|
+| pill and dropdown | the pill shows the year in use; the dropdown lists the years; choosing 2027 empties journal and SuSa, Escape closes the list, the choice survives a reload, and choosing 2026 brings the booking back |
+
+**[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
+
+| Test | What it protects |
+|---|---|
+| whole flow | categories defined in the settings (list and free text) appear in the booking dialog; the journal has a column per category and filters by value; a posted booking's category is changed in its details without Storno and without changing number or status; the SuSa filters by category |
+| limits | a sixth category can't be added; a removed category's column disappears from the journal |
+
+**[journal.spec.ts](../tests/e2e/journal.spec.ts)** — journal screen
+
+| Test | What it protects |
+|---|---|
+| drafts and search | a draft saved in the booking dialog is listed, posted from the journal (no. 2026/2) and leaves the draft list; the text and minimum-amount filters narrow the list |
+| Storno | the details show the lines; Storno posts a new numbered entry with a prefilled text; the original shows "storniert", the reversal "Storno", and neither offers Storno again |
+| columns (C16) | hide, show and move columns, sort by amount both ways, save a named view; the layout survives a reload; reset restores the default and the view brings the saved layout back |
+
+**[expert.spec.ts](../tests/e2e/expert.spec.ts)** — booking dialog, expert mode (C2)
+
+| Test | What it protects |
+|---|---|
+| split booking | Wareneinkauf (automatic VSt19) + Zinsen against the Girokonto: sums, "ausgeglichen", preview with the Vorsteuer line, posted as no. 2026/1 |
+| both sides | an amount in Soll and Haben of the same row is reported and blocks posting |
+| mode and no VAT | the chosen mode is remembered after a reload; a company without VAT has no tax column (C17) |
+
+**[booking.spec.ts](../tests/e2e/booking.spec.ts)** — simple booking dialog
+
+| Test | What it protects |
+|---|---|
+| 119 € with VSt19 | counter-account found by search, the preview shows 100 / 19 / 119, posting gives no. 2026/1 and clears the form |
+| invalid amount | "12,3,4" is reported and cannot be posted |
+| company without VAT (C17) | no tax field is shown; the preview and the posted entry have only the two main lines |
+
+**[companies.spec.ts](../tests/e2e/companies.spec.ts)** — Settings › Firmen (A3b, A3c), with the logos in [tests/fixtures/logos/](../tests/fixtures/logos/)
+
+| Test | What it protects |
+|---|---|
+| logo | a PNG is uploaded, shown in the list and in the menu, and removed again |
+| SVG refused | an SVG logo is refused with a message; nothing is stored |
+| menu logos | ticked companies appear as logos in the menu (no dropdown); a click switches the company in use; an unticked company disappears; the company in use cannot be unticked; "Verwenden" in the settings also switches; all remembered after reload |
+
+Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data. The database is fresh each time the `e2e-server` container starts; to empty it between local runs: `docker compose -f compose.dev.yml --profile e2e up -d --force-recreate e2e-server`.
+| dark mode | switched in Settings › Darstellung (no button in the top bar any more) and remembered after reload |
 
 ## Planned tests
 

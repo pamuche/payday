@@ -47,6 +47,7 @@ export interface Company {
   updated_at: string;
   version: number;
   origin_device: string;
+  has_logo: boolean;
 }
 
 export interface ChangeLogEntry {
@@ -98,6 +99,15 @@ export class AdminRepo {
       [id, name, now, now, this.deviceId],
     );
     return id;
+  }
+
+  /**
+   * The one local tenant of a desktop or single-user install (PLAN 3.4): the oldest tenant,
+   * created on first start. Placeholder for the tenant from the login session (M6).
+   */
+  async ensureLocalTenant(name: string): Promise<string> {
+    const [row] = await this.db.all<{ id: string }>("SELECT id FROM tenant ORDER BY id LIMIT 1");
+    return row ? String(row.id) : this.createTenant(name);
   }
 
   async createUser(email: string, displayName: string): Promise<string> {
@@ -176,11 +186,51 @@ export class TenantRepo {
   listCompanies(): Promise<Company[]> {
     return this.tx(async (db) => {
       const f = this.companyFilter("id");
-      const rows = await db.all<Company>(
-        `SELECT * FROM company WHERE tenant_id = ?${f.sql} ORDER BY name`,
+      const rows = await db.all<Omit<Company, "has_logo"> & { logo_mime: string | null }>(
+        `SELECT id, tenant_id, name, config, created_at, updated_at, version, origin_device, logo_mime
+         FROM company WHERE tenant_id = ?${f.sql} ORDER BY name`,
         [this.ctx.tenantId, ...f.params],
       );
-      return rows.map((r) => ({ ...r, config: parseJson(r.config), version: Number(r.version) }));
+      return rows.map(({ logo_mime, ...r }) => ({
+        ...r,
+        config: parseJson(r.config),
+        version: Number(r.version),
+        has_logo: logo_mime !== null && logo_mime !== undefined,
+      }));
+    });
+  }
+
+  /** The company's logo (base64) or undefined. */
+  async getCompanyLogo(id: string): Promise<{ mime: string; data: string } | undefined> {
+    this.assertCompanyAllowed(id);
+    return this.tx(async (db) => {
+      const [row] = await db.all<{ logo_mime: string | null; logo_data: string | null }>(
+        "SELECT logo_mime, logo_data FROM company WHERE id = ? AND tenant_id = ?",
+        [id, this.ctx.tenantId],
+      );
+      return row?.logo_mime && row.logo_data ? { mime: row.logo_mime, data: row.logo_data } : undefined;
+    });
+  }
+
+  /** Set or (with null) remove the logo. The caller has checked the file. Change log + audit. */
+  async setCompanyLogo(id: string, logo: { mime: string; data: string; sha256: string } | null): Promise<void> {
+    this.assertCompanyAllowed(id);
+    return this.tx(async (db) => {
+      const now = this.env.now().toISOString();
+      const rows = await db.all<{ version: number }>(
+        `UPDATE company SET logo_mime = ?, logo_data = ?, updated_at = ?, version = version + 1, origin_device = ?
+         WHERE id = ? AND tenant_id = ? RETURNING version`,
+        [logo?.mime ?? null, logo?.data ?? null, now, this.ctx.deviceId, id, this.ctx.tenantId],
+      );
+      if (rows.length !== 1) throw new Error("company not found");
+      await this.logChange(db, id, "company", id, Number(rows[0]!.version), "update");
+      await this.appendAuditIn(db, {
+        companyId: id,
+        action: logo ? "set_logo" : "remove_logo",
+        entity: "company",
+        entityId: id,
+        data: logo ? { mime: logo.mime, sha256: logo.sha256 } : {},
+      });
     });
   }
 

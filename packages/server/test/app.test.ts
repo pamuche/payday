@@ -73,6 +73,30 @@ describe("server", () => {
   });
 });
 
+describe("local tenant (single-tenant mode)", () => {
+  it("ensureLocalTenant creates the tenant once and returns it on every start", async () => {
+    const db = new SqliteDb(":memory:");
+    await migrate(db);
+    const admin = new AdminRepo(db, "t");
+    const first = await admin.ensureLocalTenant("Lokal");
+    expect(await admin.ensureLocalTenant("Lokal")).toBe(first);
+    await db.close();
+  });
+
+  it("GET /api/session gives the local tenant without a tenant header", async () => {
+    const db = new SqliteDb(":memory:");
+    await migrate(db);
+    const tenantId = await new AdminRepo(db, "t").ensureLocalTenant("Lokal");
+    const local = await buildApp({ version: "t", db, localTenantId: tenantId, logLevel: "silent" });
+    expect((await local.inject("/api/session")).json()).toEqual({ tenantId, mode: "local" });
+    await local.close();
+    const multi = await buildApp({ version: "t", db, logLevel: "silent" });
+    expect((await multi.inject("/api/session")).statusCode).toBe(401);
+    await multi.close();
+    await db.close();
+  });
+});
+
 describe("redactSecrets", () => {
   it("does not redact harmless keys that contain the letters", () => {
     expect(redactSecrets({ shipping: 1, opinion: 2, tanks: 3 })).toEqual({ shipping: 1, opinion: 2, tanks: 3 });

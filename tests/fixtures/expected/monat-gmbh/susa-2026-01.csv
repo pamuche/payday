@@ -1,0 +1,23 @@
+account;name;opening;debit;credit;closing
+100;Girokonto;0;3437000;908106;2528894
+105;Barkasse;0;36900;21250;15650
+110;Forderungen;0;1238999;902000;336999
+120;Vorsteuer normal;0;68822;0;68822
+121;Vorsteuer ermäßigt;0;4550;0;4550
+130;Büroausstattung;0;41933;0;41933
+200;Lieferantenschulden;0;238000;309977;-71977
+210;Umsatzsteuer normal;0;0;168726;-168726
+211;Umsatzsteuer ermäßigt;0;0;7140;-7140
+220;Rückstellung Abschluss;0;0;50000;-50000
+300;Stammkapital;0;0;2500000;-2500000
+400;Umsatz normal;0;0;888033;-888033
+401;Umsatz ermäßigt;0;0;102000;-102000
+402;Umsatz ohne Steuer;0;0;80000;-80000
+410;Sonstige Erträge;0;0;15000;-15000
+500;Wareneinkauf normal;0;303745;0;303745
+501;Wareneinkauf ermäßigt;0;65000;0;65000
+510;Gehälter;0;280000;0;280000
+530;Miete;0;165000;0;165000
+531;Bürokosten;0;67793;0;67793
+590;Zinsen;0;4490;0;4490
+total;;0;5952232;5952232;0

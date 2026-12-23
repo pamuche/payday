@@ -1,9 +1,14 @@
 -- PayDay schema 0001 (Postgres). Keep in step with sqlite/0001_init.sql.
 -- Every table has: id (UUIDv7), created_at, updated_at, version, origin_device.
 
+-- The role is cluster-wide: databases migrated at the same moment (parallel tests) may both
+-- try to create it, so a concurrent creation is not an error.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'payday_app') THEN
-    CREATE ROLE payday_app NOLOGIN;
+    BEGIN
+      CREATE ROLE payday_app NOLOGIN;
+    EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+    END;
   END IF;
   EXECUTE format('GRANT payday_app TO %I', current_user);
 END $$;

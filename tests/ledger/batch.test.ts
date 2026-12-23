@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import * as fc from "fast-check";
+import {
+  Money,
+  applyBatchChange,
+  batchAction,
+  categoriesChange,
+  draftFromPosted,
+  prepareEntry,
+  sameRecord,
+  type DraftLine,
+} from "../../packages/core/src/index.js";
+import { autoAccount, charts, ctxFor, draft, role } from "./setup.js";
+
+// Batch editing (C15) in the core: a posted entry back to a draft, the changes, the decision.
+
+const [, chart] = charts.find(([id]) => id === "testframe")!;
+const ctx = ctxFor(chart);
+const bank = role(chart, "bank_default");
+const interest = role(chart, "zinsaufwand");
+const goods = autoAccount(chart, "VSt19");
+
+const prepared = (lines: DraftLine[], date = "2026-03-10") => {
+  const r = prepareEntry(draft(date, lines), ctx);
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.value;
+};
+
+describe("a posted entry as a draft", () => {
+  // Symmetric pairs (the same line on both sides) are always balanced, whatever the tax.
+  const lineArb = fc.record({
+    cents: fc.bigInt({ min: 1n, max: 10_000_000n }),
+    tax: fc.constantFrom("VSt19", "VSt7", "USt19", "IGE19", "RC13b19", "EXP", "NSTB", "none", "auto"),
+    gross: fc.boolean(),
+  });
+
+  it("posts to exactly the same lines again (every tax code, gross and net, any amount)", () => {
+    fc.assert(
+      fc.property(fc.array(lineArb, { minLength: 1, maxLength: 4 }), (specs) => {
+        const lines: DraftLine[] = [];
+        for (const s of specs) {
+          const netOnly = s.tax.startsWith("IGE") || s.tax.startsWith("RC");
+          const extra: Partial<DraftLine> =
+            s.tax === "auto" ? {} : { taxCode: s.tax === "none" ? null : s.tax, amountIs: netOnly || !s.gross ? "net" : "gross" };
+          const account = s.tax === "auto" ? goods : interest;
+          const amount = Money.fromCents(s.cents);
+          lines.push({ account, side: "debit", amount, ...extra }, { account: s.tax === "auto" ? goods : bank, side: "credit", amount, ...extra });
+        }
+        const first = prepared(lines);
+        const again = prepareEntry(draftFromPosted(first), ctx);
+        expect(again.ok).toBe(true);
+        if (again.ok) expect(again.value.lines).toEqual(first.lines);
+      }),
+      { numRuns: 400 },
+    );
+  });
+
+  it("the cases where gross and net round differently (0,03 € at 19 %)", () => {
+    for (const cents of [3n, 9n, 16n, 22n, 28n]) {
+      const amount = Money.fromCents(cents);
+      for (const amountIs of ["gross", "net"] as const) {
+        const first = prepared([
+          { account: interest, side: "debit", amount, taxCode: "VSt19", amountIs },
+          { account: bank, side: "credit", amount, taxCode: "VSt19", amountIs },
+        ]);
+        const again = prepareEntry(draftFromPosted(first), ctx);
+        expect(again.ok && again.value.lines).toEqual(first.lines);
+      }
+    }
+  });
+});
+
+describe("batch changes", () => {
+  const base = draftFromPosted(prepared([{ account: interest, side: "debit", amount: Money.parse("119,00"), taxCode: "VSt19" }, { account: bank, side: "credit", amount: Money.parse("119,00"), taxCode: null }]));
+
+  it("date, text, account replacement and tax code", () => {
+    const other = role(chart, "kasse");
+    const d = applyBatchChange(base, { date: "2026-03-31", text: "Neu", replaceAccounts: [{ from: bank, to: other }], setTaxCode: { account: interest, code: null } });
+    expect(d.date).toBe("2026-03-31");
+    expect(d.text).toBe("Neu");
+    expect(d.lines.map((l) => l.account)).toEqual([interest, other]);
+    expect(d.lines[0]!.taxCode).toBeNull();
+    expect(sameRecord(base, d)).toBe(false);
+    expect(sameRecord(base, applyBatchChange(base, {}))).toBe(true);
+    expect(sameRecord(base, applyBatchChange(base, { categories: { projekt: "A" } }))).toBe(true);
+  });
+
+  it("category changes list only what differs", () => {
+    expect(categoriesChange({ projekt: "A", bereich: "B" }, { categories: { projekt: "A", bereich: "", foerderung: "KfW" } })).toEqual({ bereich: "", foerderung: "KfW" });
+  });
+
+  it("the action comes from GobdPolicy: strict → Storno + new, relaxed → in place, drafts in place", () => {
+    const posted = { status: "posted" as const, posted: { date: "2026-03-10", fiscalYear: { start: "2026-01-01", end: "2026-12-31", label: "2026" }, number: 1 } };
+    expect(batchAction(posted, true, false, { mode: "strict" })).toBe("storno_and_new");
+    expect(batchAction({ status: "posted", posted: { ...posted.posted, hash: "h" } }, true, false, { mode: "relaxed" })).toBe("storno_and_new");
+    expect(batchAction(posted, true, false, { mode: "relaxed" })).toBe("in_place");
+    expect(batchAction(posted, true, false, { mode: "relaxed", lockedUntil: "2026-03-31" })).toBe("storno_and_new");
+    expect(batchAction({ status: "draft" }, true, false, { mode: "strict" })).toBe("in_place");
+    expect(batchAction(posted, false, true, { mode: "strict" })).toBe("categories");
+    expect(batchAction(posted, false, false, { mode: "strict" })).toBe("unchanged");
+  });
+});

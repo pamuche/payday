@@ -16,9 +16,9 @@ jobs:
     env:
       DATABASE_URL: postgres://payday:payday@localhost:5432/payday
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
@@ -31,13 +31,13 @@ jobs:
     steps:
       - name: Run containers as the runner user
         run: echo "PAYDAY_UID=$(id -u)" >> "$GITHUB_ENV" && echo "PAYDAY_GID=$(id -g)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the dev environment
         run: docker compose -f compose.dev.yml up -d --wait server ui
       - name: Browser tests
         run: docker compose -f compose.dev.yml --profile e2e run --rm e2e npx playwright test --reporter=line
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: playwright-report, path: playwright-report }
       - if: always()
         run: docker compose -f compose.dev.yml logs server ui | tail -100
@@ -45,12 +45,14 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the production image
         run: docker build -f docker/server.Dockerfile -t payday-server:ci .
       - name: Smoke test
         run: |
           docker run -d --name payday-smoke -e PAYDAY_SQLITE=/tmp/p.sqlite -p 3000:3000 payday-server:ci
           for i in $(seq 1 30); do curl -fs localhost:3000/health && break; sleep 1; done
-          curl -fs localhost:3000/api/version
+          curl -fs localhost:3000/api/version || { docker logs payday-smoke; exit 1; }
+          T=$(curl -fs localhost:3000/api/session | node -p 'JSON.parse(require("fs").readFileSync(0)).tenantId')
+          curl -fs -H "x-payday-tenant: $T" localhost:3000/api/catalog | grep -q '"taxSets":\[{' || { docker logs payday-smoke; exit 1; }
           curl -fs localhost:3000/ | grep -q '<div id="root">'

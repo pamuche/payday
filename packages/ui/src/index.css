@@ -1,2 +1,70 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * PayDay theme "Warm + Dicht". Screens use only these tokens (bg-surface, text-muted,
+ * border-border, bg-accent …). Tailwind's default colours are switched off, so a raw
+ * colour class like bg-slate-100 does not exist. Values come from the active palette
+ * (src/theme/palettes.ts), set as --pd-* variables on <html> by src/theme/theme.ts.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--pd-bg);
+  --color-surface: var(--pd-surface);
+  --color-subtle: var(--pd-subtle);
+  --color-border: var(--pd-border);
+  --color-border-strong: var(--pd-border-strong);
+  --color-text: var(--pd-text);
+  --color-muted: var(--pd-muted);
+  --color-accent: var(--pd-accent);
+  --color-accent-hover: var(--pd-accent-hover);
+  --color-accent-soft: var(--pd-accent-soft);
+  --color-on-accent: var(--pd-on-accent);
+  --color-accent-2: var(--pd-accent-2);
+  --color-nav: var(--pd-nav);
+  --color-nav-text: var(--pd-nav-text);
+  --color-nav-muted: var(--pd-nav-muted);
+  --color-nav-active: var(--pd-nav-active);
+  --color-on-nav-active: var(--pd-on-nav-active);
+  --color-danger: var(--pd-danger);
+  --color-danger-soft: var(--pd-danger-soft);
+  --color-success: var(--pd-success);
+
+  --font-sans: "Figtree Variable", Figtree, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-full: 9999px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    background: var(--pd-bg);
+    color: var(--pd-text);
+  }
+  :focus-visible {
+    outline: 2px solid var(--pd-accent);
+    outline-offset: 1px;
+  }
+  a {
+    color: var(--pd-accent);
+  }
+}
+
+/* Amounts: monospace, right-aligned, equal digit widths. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}

@@ -42,6 +42,23 @@ const moduleRules = {
   ],
 };
 
+/**
+ * Screens use only theme tokens (src/theme): no raw colours, no Tailwind default colour classes.
+ * Tailwind's default palette is switched off in index.css, so such classes would silently do nothing.
+ */
+const COLOUR_NAMES = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white";
+const COLOUR_CLASS = `(^|\\s|:)(bg|text|border|ring|fill|stroke|outline|divide|from|to|via|placeholder|caret|decoration|shadow|accent)-(${COLOUR_NAMES})(-\\d{2,3})?(\\/\\d+)?($|\\s)`;
+const HEX = "#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?\\b";
+const uiRules = {
+  "no-restricted-syntax": [
+    "error",
+    { selector: `Literal[value=/${COLOUR_CLASS}/]`, message: "Use theme tokens (bg-surface, text-muted, bg-accent …), not Tailwind colour classes." },
+    { selector: `TemplateElement[value.raw=/${COLOUR_CLASS}/]`, message: "Use theme tokens (bg-surface, text-muted, bg-accent …), not Tailwind colour classes." },
+    { selector: `Literal[value=/${HEX}/]`, message: "No raw colours in screens: add a token in src/theme/palettes.ts." },
+    { selector: `TemplateElement[value.raw=/${HEX}/]`, message: "No raw colours in screens: add a token in src/theme/palettes.ts." },
+  ],
+};
+
 export default tseslint.config(
   { ignores: ["**/dist/**", "**/node_modules/**", ".pnpm-store/**", "playwright-report/**", "test-results/**"] },
   js.configs.recommended,
@@ -49,5 +66,10 @@ export default tseslint.config(
   { languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ["packages/core/src/**/*.ts", "tests/lint-fixtures/core/**/*.ts"], rules: coreRules },
   { files: ["modules/*/src/**/*.ts", "tests/lint-fixtures/module/**/*.ts"], rules: moduleRules },
+  {
+    files: ["packages/ui/src/**/*.{ts,tsx}", "tests/lint-fixtures/ui/**/*.{ts,tsx}"],
+    ignores: ["packages/ui/src/theme/palettes.ts"],
+    rules: uiRules,
+  },
   { files: ["tests/lint-fixtures/**"], rules: { "@typescript-eslint/no-unused-vars": "off" } },
 );
