@@ -12,12 +12,15 @@ export interface EntryQuery {
   /** Amount range in cents, matched against each line amount. */
   minCents?: bigint;
   maxCents?: bigint;
+  /** Entries with at least one line for this Geschäftspartner (C18). */
+  partyId?: string;
 }
 
 export function matchEntry(e: PostedEntry, q: EntryQuery): boolean {
   if (q.from && e.date < q.from) return false;
   if (q.to && e.date > q.to) return false;
   if (q.account && !e.lines.some((l) => l.account === q.account)) return false;
+  if (q.partyId && !e.lines.some((l) => l.partyId === q.partyId)) return false;
   if (q.minCents !== undefined || q.maxCents !== undefined) {
     const hit = e.lines.some(
       (l) =>

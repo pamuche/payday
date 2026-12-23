@@ -8,14 +8,17 @@ export const LEDGER_COLUMNS: ColumnDef[] = [
   { id: "date", defaultVisible: true, width: 100 },
   { id: "text", defaultVisible: true, width: 240 },
   { id: "counter", defaultVisible: true, width: 200 },
+  { id: "partner", defaultVisible: true, width: 200 },
   { id: "taxCode", defaultVisible: true, width: 80 },
   { id: "debit", defaultVisible: true, width: 110 },
   { id: "credit", defaultVisible: true, width: 110 },
   { id: "balance", defaultVisible: true, width: 130 },
 ];
 
-export function ledgerSortValue(l: LedgerLineDto, id: string): string | number | bigint | undefined {
+export function ledgerSortValue(l: LedgerLineDto, id: string, partnerName?: (id: string) => string | undefined): string | number | bigint | undefined {
   switch (id) {
+    case "partner":
+      return l.partyIds?.[0] ? (partnerName?.(l.partyIds[0]) ?? l.partyIds[0]).toLowerCase() : undefined;
     case "no":
       return l.fiscalYear + String(l.number).padStart(10, "0");
     case "date":

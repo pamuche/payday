@@ -74,6 +74,8 @@ export interface AccountLedgerLine {
   counterAccounts: string[];
   taxCode?: string;
   reverses?: string;
+  /** Geschäftspartner of the entry's lines (C18), without duplicates. */
+  partyIds?: string[];
 }
 
 export interface AccountLedger {
@@ -128,6 +130,8 @@ export function accountLedger(
     };
     if (taxCode) line.taxCode = taxCode;
     if (e.reverses) line.reverses = e.reverses;
+    const parties = [...new Set(e.lines.flatMap((l) => (l.partyId ? [l.partyId] : [])))];
+    if (parties.length) line.partyIds = parties;
     return line;
   });
   return {

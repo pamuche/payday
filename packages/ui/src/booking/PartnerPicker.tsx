@@ -113,3 +113,24 @@ export function PartnerPicker({
     </div>
   );
 }
+
+/** List cell (C18): "70000 Name" with a Debitor/Kreditor badge per partner. */
+export function PartnerCell({ ids, byId }: { ids: readonly string[] | undefined; byId: ReadonlyMap<string, PartyDto> }) {
+  const { t } = useTranslation();
+  if (!ids?.length) return null;
+  return (
+    <span data-testid="partner-cell" className="inline-flex flex-wrap gap-x-2">
+      {ids.map((id) => {
+        const p = byId.get(id);
+        if (!p) return <span key={id}>…</span>;
+        return (
+          <span key={id} className="inline-flex items-center gap-1">
+            <span>{partnerLabel(p)}</span>
+            {p.kreditorNo && <span className="rounded-full bg-subtle px-1.5 text-xs">{t("partners.badge.kreditor")}</span>}
+            {p.debitorNo && <span className="rounded-full bg-accent-soft px-1.5 text-xs">{t("partners.badge.debitor")}</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
+}

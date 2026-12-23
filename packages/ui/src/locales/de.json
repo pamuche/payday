@@ -191,7 +191,8 @@
       "to": "Datum bis",
       "min": "Betrag ab",
       "max": "Betrag bis",
-      "badAmount": "Ungültiger Betrag im Filter."
+      "badAmount": "Ungültiger Betrag im Filter.",
+      "partner": "Geschäftspartner …"
     },
     "col": {
       "no": "Nr.",
@@ -207,7 +208,8 @@
       "lines": "Zeilen",
       "postedAt": "Gebucht am",
       "postedBy": "Gebucht von",
-      "id": "ID"
+      "id": "ID",
+      "partner": "Geschäftspartner"
     }
   },
   "reports": {
@@ -241,7 +243,8 @@
       "taxCode": "Steuer",
       "debit": "Soll",
       "credit": "Haben",
-      "balance": "Saldo"
+      "balance": "Saldo",
+      "partner": "Geschäftspartner"
     }
   },
   "categories": {

@@ -191,7 +191,8 @@
       "to": "Date to",
       "min": "Amount from",
       "max": "Amount to",
-      "badAmount": "Invalid amount in the filter."
+      "badAmount": "Invalid amount in the filter.",
+      "partner": "Business partner …"
     },
     "col": {
       "no": "No.",
@@ -207,7 +208,8 @@
       "lines": "Lines",
       "postedAt": "Posted at",
       "postedBy": "Posted by",
-      "id": "ID"
+      "id": "ID",
+      "partner": "Business partner"
     }
   },
   "reports": {
@@ -241,7 +243,8 @@
       "taxCode": "Tax code",
       "debit": "Debit",
       "credit": "Credit",
-      "balance": "Balance"
+      "balance": "Balance",
+      "partner": "Business partner"
     }
   },
   "categories": {

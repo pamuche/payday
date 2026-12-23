@@ -16,6 +16,8 @@ export interface JournalRow {
   amount: bigint;
   taxCodes: string[];
   tax: bigint;
+  /** Geschäftspartner ids of the lines (C18), without duplicates. */
+  partners: string[];
   reversedBy?: string | undefined;
 }
 
@@ -26,6 +28,7 @@ export const JOURNAL_COLUMNS: ColumnDef[] = [
   { id: "debit", defaultVisible: true, width: 180 },
   { id: "credit", defaultVisible: true, width: 180 },
   { id: "amount", defaultVisible: true, width: 110 },
+  { id: "partner", defaultVisible: true, width: 200 },
   { id: "taxCode", defaultVisible: true, width: 90 },
   { id: "tax", defaultVisible: false, width: 100 },
   { id: "status", defaultVisible: true, width: 110 },
@@ -57,6 +60,7 @@ export function journalRows(entries: PostedDto[]): JournalRow[] {
       amount: e.lines.filter((l) => l.side === "debit").reduce((a, l) => a + BigInt(l.amount), 0n),
       taxCodes: uniq(e.lines.flatMap((l) => (l.taxCode ? [l.taxCode] : []))),
       tax: e.lines.filter((l) => l.kind === "tax").reduce((a, l) => a + BigInt(l.amount), 0n),
+      partners: uniq(e.lines.flatMap((l) => (l.partyId ? [l.partyId] : []))),
       reversedBy: by,
     };
   });
@@ -66,9 +70,11 @@ export function journalRows(entries: PostedDto[]): JournalRow[] {
 export const canReverse = (r: JournalRow) => r.status === "posted";
 
 /** Sort value of a column. */
-export function sortValue(r: JournalRow, id: string): string | number | bigint | undefined {
+export function sortValue(r: JournalRow, id: string, partnerName?: (id: string) => string | undefined): string | number | bigint | undefined {
   const e = r.entry;
   switch (id) {
+    case "partner":
+      return r.partners[0] ? (partnerName?.(r.partners[0]) ?? r.partners[0]).toLowerCase() : undefined;
     case "no":
       return e.fiscalYear.start + String(e.number).padStart(10, "0");
     case "date":
@@ -104,3 +110,4 @@ export const accountLabel = (no: string, byNo: Map<string, Account>) => {
   const a = byNo.get(no);
   return a ? `${no} ${a.name}` : no;
 };
+

@@ -86,3 +86,47 @@ test("booking with a Geschäftspartner: shown in the journal, rename follows", a
   await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().click();
   await expect(page.getByTestId("detail-partner").first()).toHaveText("70000 Hausbank AG");
 });
+
+// C18: the Geschäftspartner column with badge in journal and Kontoblatt; the journal filters by partner.
+test("Geschäftspartner column and filter in journal and Kontoblatt", async ({ page }) => {
+  await createCompany(page, "Partnerspalte GmbH");
+  await page.getByRole("link", { name: "Geschäftspartner" }).click();
+  for (const name of ["Lieferant Ost", "Lieferant West"]) {
+    await page.getByTestId("partner-add").click();
+    await page.getByTestId("partner-name").fill(name);
+    await page.getByTestId("partner-create").click();
+    await expect(page.getByTestId(`partner-row-${name}`)).toBeVisible();
+  }
+  for (const [amount, partner] of [["10,00", "Ost"], ["20,00", "West"], ["30,00", ""]] as const) {
+    await page.getByRole("link", { name: "Buchen" }).click();
+    await page.getByTestId("direction-out").click();
+    await page.getByTestId("book-date").fill("2026-01-15");
+    await page.getByTestId("book-amount").fill(amount);
+    await page.getByTestId("book-counter").fill("zins");
+    await page.getByRole("option", { name: /590\s*Zinsen/ }).click();
+    if (partner) {
+      await page.getByTestId("book-partner").fill(partner);
+      await page.getByRole("option", { name: new RegExp(`Lieferant ${partner}`) }).click();
+    }
+    await page.getByTestId("book-post").click();
+    await expect(page.getByTestId("book-done")).toBeVisible();
+  }
+
+  await page.getByRole("link", { name: "Journal" }).click();
+  const rows = page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByTestId("journal-table").getByRole("columnheader", { name: /Geschäftspartner/ })).toBeVisible();
+  await expect(page.getByTestId("journal-table").getByTestId("partner-cell").filter({ hasText: "Lieferant Ost" })).toContainText("Kreditor");
+
+  await page.getByTestId("filter-partner").fill("west");
+  await page.getByRole("option", { name: /Lieferant West/ }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("20,00");
+  await page.getByTestId("filter-partner").fill("");
+  await expect(rows).toHaveCount(3);
+
+  await page.goto("/accounts?account=590&from=2026-01-01&to=2026-12-31");
+  const ledger = page.getByTestId("partner-cell");
+  await expect(ledger).toHaveCount(2);
+  await expect(ledger.filter({ hasText: "Lieferant West" })).toContainText("Kreditor");
+});

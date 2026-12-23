@@ -297,6 +297,7 @@ export interface JournalQuery {
   from?: string;
   to?: string;
   account?: string;
+  party?: string;
   min?: string;
   max?: string;
 }
@@ -324,6 +325,7 @@ export interface LedgerLineDto {
   counterAccounts: string[];
   taxCode?: string;
   reverses?: string;
+  partyIds?: string[];
 }
 export interface AccountLedgerDto {
   account: string;

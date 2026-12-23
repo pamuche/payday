@@ -405,6 +405,12 @@ for (const h of harnesses) {
       });
       expect(foreign.statusCode).toBe(422); // contact of another company
 
+      await C("POST", "/entries", { date: "2026-02-02", text: "ohne Partner", lines: [line(interest, "debit", "500"), line(bank, "credit", "500")] });
+      const byParty = (await C("GET", `/entries?party=${id}`)).json();
+      expect(byParty.map((e: { text: string }) => e.text)).toEqual(["Rechnung Nord"]);
+      const kb = (await C("GET", `/accounts/${bank}/ledger?from=2026-01-01&to=2026-12-31`)).json();
+      expect(kb.lines.map((l: { partyIds?: string[] }) => l.partyIds ?? [])).toEqual([[id], []]);
+
       const renamed = await C("PUT", `/parties/${id}`, { name: "Nord Handel GmbH", roles: ["supplier"] });
       expect(renamed.json().changes.map((c: { path: string }) => c.path)).toEqual(["iban", "name"]);
       const list = (await C("GET", "/parties")).json();

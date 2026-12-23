@@ -1,3 +1,4 @@
+import { PartnerCell, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -57,6 +58,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
   });
   const cols = hasVat(config.data) ? LEDGER_COLUMNS : LEDGER_COLUMNS.filter((c) => c.id !== "taxCode");
   const [store, setStore] = useLayoutStore("ledger", LEDGER_COLUMNS);
+  const partners = usePartners(companyId);
+  const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
 
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
     ...c,
@@ -72,6 +75,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
           return l.text;
         case "counter":
           return l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+        case "partner":
+          return <PartnerCell ids={l.partyIds} byId={partyById} />;
         case "taxCode":
           return l.taxCode ?? "";
         case "debit":
@@ -108,7 +113,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
             columns={columns}
             rows={d.lines}
             rowKey={(l) => l.entryId}
-            sortValue={ledgerSortValue}
+            sortValue={(l: LedgerLineDto, id: string) => ledgerSortValue(l, id, (pid) => partyById.get(pid)?.name)}
             store={store}
             onStore={setStore}
             empty={t("ledger.empty")}

@@ -430,7 +430,7 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return e ?? reply.code(404).send({ error: "entry not found" });
   });
 
-  /** Journal with search: fy (fiscal year start), text, from, to, account, min, max (cents). */
+  /** Journal with search: fy (fiscal year start), text, from, to, account, party, min, max (cents). */
   app.get("/api/companies/:companyId/entries", async (req) => {
     const p = req.query as Record<string, string | undefined>;
     const fy = p.fy ? dateParam(req, "fy", true) : undefined;
@@ -439,6 +439,7 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     if (p.from) q.from = dateParam(req, "from", true);
     if (p.to) q.to = dateParam(req, "to", true);
     if (p.account) q.account = p.account;
+    if (p.party) q.partyId = p.party;
     if (p.min) q.minCents = centsParam(p.min, "min");
     if (p.max) q.maxCents = centsParam(p.max, "max");
     const svc = ledger(req);

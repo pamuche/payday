@@ -1,4 +1,4 @@
-import { partnerLabel, usePartners } from "../booking/PartnerPicker";
+import { PartnerCell, PartnerPicker, partnerLabel, usePartners } from "../booking/PartnerPicker";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -54,6 +54,9 @@ function Journal({ companyId }: { companyId: string }) {
   const { current: fyCurrent } = useFiscalYear();
   const fy = { data: fyCurrent };
   const [filter, setFilter] = useState({ text: "", from: "", to: "", account: "", min: "", max: "" });
+  const [partyFilter, setPartyFilter] = useState<string>();
+  const partners = usePartners(companyId);
+  const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
   const minC = parseAmount(filter.min, lang);
   const maxC = parseAmount(filter.max, lang);
   const badAmount = (filter.min && !minC) || (filter.max && !maxC);
@@ -63,6 +66,7 @@ function Journal({ companyId }: { companyId: string }) {
     from: filter.from,
     to: filter.to,
     account: filter.account.trim(),
+    ...(partyFilter ? { party: partyFilter } : {}),
     ...(minC ? { min: minC.cents.toString() } : {}),
     ...(maxC ? { max: maxC.cents.toString() } : {}),
     ...Object.fromEntries(Object.entries(catFilter).filter(([, v]) => v.trim()).map(([k, v]) => [`cat.${k}`, v.trim()])),
@@ -113,6 +117,8 @@ function Journal({ companyId }: { companyId: string }) {
           return accs(r.credit);
         case "amount":
           return amount(r.amount);
+        case "partner":
+          return <PartnerCell ids={r.partners} byId={partyById} />;
         case "taxCode":
           return r.taxCodes.join(", ");
         case "tax":
@@ -209,6 +215,9 @@ function Journal({ companyId }: { companyId: string }) {
           <input data-testid="filter-to" type="date" aria-label={t("journal.filter.to")} title={t("journal.filter.to")} className={INPUT} value={filter.to} onChange={setF("to")} />
           <input data-testid="filter-min" inputMode="decimal" aria-label={t("journal.filter.min")} placeholder={t("journal.filter.min")} className={INPUT} value={filter.min} onChange={setF("min")} />
           <input data-testid="filter-max" inputMode="decimal" aria-label={t("journal.filter.max")} placeholder={t("journal.filter.max")} className={INPUT} value={filter.max} onChange={setF("max")} />
+          <div className="sm:col-span-3 lg:col-span-2">
+            <PartnerPicker hideLabel companyId={companyId} label={t("journal.filter.partner")} value={partyFilter} onChange={setPartyFilter} testId="filter-partner" />
+          </div>
         </form>
         {categories.length > 0 && (
           <div className="mb-3 rounded-sm border border-border p-3">
@@ -253,7 +262,7 @@ function Journal({ companyId }: { companyId: string }) {
           columns={columns}
           rows={rows}
           rowKey={(r) => r.entry.id}
-          sortValue={sortValue}
+          sortValue={(r: JournalRow, id: string) => sortValue(r, id, (pid) => partyById.get(pid)?.name)}
           store={store}
           onStore={setStore}
           empty={entries.isLoading ? t("status.loading") : t("journal.empty")}
