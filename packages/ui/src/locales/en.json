@@ -10,7 +10,8 @@
     "accounts": "Account ledgers",
     "trialBalance": "Trial balance",
     "settings": "Settings",
-    "setup": "Setup"
+    "setup": "Setup",
+    "partners": "Business partners"
   },
   "company": {
     "noneYet": "No company yet.",
@@ -427,5 +428,69 @@
   "fiscalYear": {
     "choose": "Choose fiscal year",
     "closed": "closed"
+  },
+  "partners": {
+    "title": "Business partners",
+    "subtitle": "Debtors (customers), creditors (suppliers) and other contacts",
+    "add": "+ Business partner",
+    "search": "Search (name, number, IBAN)",
+    "filter": {
+      "all": "All",
+      "debitor": "Debtors",
+      "kreditor": "Creditors",
+      "other": "Others"
+    },
+    "onlyActive": "Active only",
+    "count": "{{count}} business partners",
+    "empty": "No business partners yet. Add the first one, e.g. a supplier.",
+    "col": {
+      "name": "Name",
+      "roles": "Role",
+      "debitorNo": "Debitor",
+      "kreditorNo": "Creditor",
+      "iban": "IBAN",
+      "uses": "Bookings",
+      "status": "Status"
+    },
+    "role": {
+      "customer": "Customer (debtor)",
+      "supplier": "Supplier (creditor)",
+      "tenant": "Tenant",
+      "lender": "Lender",
+      "employee": "Employee",
+      "authority": "Authority",
+      "other": "Other"
+    },
+    "badge": {
+      "debitor": "Debitor",
+      "kreditor": "Creditor"
+    },
+    "inactive": "inactive",
+    "edit": "Edit",
+    "newTitle": "New business partner",
+    "editTitle": "Edit {{name}}",
+    "field": {
+      "name": "Name",
+      "roles": "Roles",
+      "iban": "IBAN",
+      "vatId": "VAT id",
+      "email": "Email",
+      "address": "Address",
+      "debitorNo": "Debtor no.",
+      "kreditorNo": "Creditor no.",
+      "active": "Active"
+    },
+    "autoNumber": "assigned automatically",
+    "numbersHint": "Personal account numbers come from the chart (debtors 10000–69999, creditors 70000–99999) and are fixed once there are bookings. Name, address and IBAN can change any time; bookings then show the new name. Every change is logged.",
+    "check": "Check changes",
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel",
+    "saved": "{{name}} saved.",
+    "delete": "Delete",
+    "confirmDelete": "Really delete?",
+    "deleted": "{{name}} deleted.",
+    "inUse": "Has {{count}} booking lines: can't be deleted, but deactivated.",
+    "noChanges": "No changes."
   }
 }

@@ -115,6 +115,14 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | locked rates | rates in force on posted dates can't change or be removed, and no new period may start on or before the last posting |
 | format | periods in date order; valid dates; rate as percent with a dot, 0–100 |
 
+**[party.test.ts](../tests/ledger/party.test.ts)** — contacts as Personenkonten (C18)
+
+| Test | Protects |
+|---|---|
+| next number | the first free number of the range, one above the highest used; none when the range is full |
+| assign | customers get a Debitor, suppliers a Kreditor number, a contact with both roles gets both; existing numbers stay; no ranges, no numbers |
+| change in use | a contact with bookings can be renamed (bookings store only its id), but its numbers can't change |
+
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
 | Test | Protects |
@@ -156,6 +164,7 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 | roles | every system role points to an active account; the test frame has the same roles as SKR04 |
 | export → import | the chart comes back identical; exporting twice gives the same files |
 | invalid files (one test per kind) | missing file, bad date, unknown or wrong layout, unknown column, duplicate/wrong/non-digit numbers, unknown type or tax code, auto without tax code, bad flags, wrong field count, unknown or missing position, roles to missing/inactive accounts, unquoted role numbers, missing tax roles, overlapping ranges: each is refused with file and line |
+| personal account ranges | Debitor and Kreditor ranges (Personenkonten, C18) are read and exported; wrong lengths or overlapping ranges are refused; the section is optional |
 | all issues at once | the import lists every problem, not just the first |
 
 **[bundle.test.ts](../packages/data/test/bundle.test.ts)** — the data folder as a whole
@@ -245,6 +254,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+| contacts (C18) | Kreditor 70000 / Debitor 10000 numbers assigned; IBAN normalised; invalid contact 422; a contact of another company can't be put on a booking; renaming lists the changes and every booking shows the new name; numbers fixed once in use; a contact in use can't be deleted but can be deactivated; an unused one is deleted; other tenants 404 |
 | fiscal years | the header list runs from the first booking (or today) to the next year, newest first, with closed flag; missing date is a 400; other tenants 404 |
 | tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
@@ -530,6 +540,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | pill and dropdown | the pill shows the year in use; the dropdown lists the years; choosing 2027 empties journal and SuSa, Escape closes the list, the choice survives a reload, and choosing 2026 brings the booking back |
+
+**[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)
+
+| Test | What it protects |
+|---|---|
+| numbers, filter, rename, delete | an empty list says what to do; a supplier gets Kreditor 70000, a customer Debitor 10000; filter Kreditoren and search by number; an empty name is refused; renaming is previewed and saved; an unused contact is deleted after a second click |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 

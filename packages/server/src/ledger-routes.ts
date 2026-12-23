@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   type AccountRecord,
+  type Party,
   BUILTIN_MODULES,
   Money,
   UUID_V7_PATTERN,
@@ -319,6 +320,56 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       preview: b.preview === true,
     });
     return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
+  // ------------------------------------------------------------ contacts (C18)
+
+  const rangesFor = async (req: FastifyRequest) => {
+    const cfg = await ledger(req).config(company(req));
+    return opts.data.charts.get(cfg.chart)?.manifest.personalAccounts;
+  };
+  const partyBody = (body: unknown): Omit<Party, "id"> => {
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (typeof b.name !== "string") throw new BadRequest("name must be text");
+    if (!Array.isArray(b.roles) || !b.roles.every((r) => typeof r === "string")) throw new BadRequest("roles must be a list");
+    const p: Omit<Party, "id"> = { name: b.name, roles: b.roles as Party["roles"], active: b.active !== false };
+    for (const k of ["iban", "vatId", "email", "address", "debitorNo", "kreditorNo"] as const) {
+      const v = b[k];
+      if (v === undefined || v === null || v === "") continue;
+      if (typeof v !== "string") throw new BadRequest(`${k} must be text`);
+      p[k] = k === "iban" || k === "vatId" ? v.replace(/\s+/g, "").toUpperCase() : v.trim();
+    }
+    return p;
+  };
+
+  app.get("/api/companies/:companyId/parties", async (req) => ledger(req).parties(company(req)));
+
+  app.post("/api/companies/:companyId/parties", async (req, reply) => {
+    try {
+      const id = await ledger(req).createParty(company(req), partyBody(req.body), { ranges: await rangesFor(req) });
+      const created = (await ledger(req).parties(company(req))).find((p) => p.id === id);
+      return reply.code(201).send(created);
+    } catch (e) {
+      if (e instanceof LedgerError && /invalid contact/.test(e.message)) return reply.code(422).send({ ok: false, issues: [e.message.replace("invalid contact: ", "")], changes: [] });
+      throw e;
+    }
+  });
+
+  app.put("/api/companies/:companyId/parties/:id", async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid contact id");
+    const r = await ledger(req).updateParty(company(req), id, partyBody(req.body), {
+      ranges: await rangesFor(req),
+      preview: (req.body as { preview?: unknown } | null)?.preview === true,
+    });
+    return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
+  app.delete("/api/companies/:companyId/parties/:id", async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid contact id");
+    await ledger(req).deleteParty(company(req), id);
+    return reply.code(204).send();
   });
 
   // ------------------------------------------------------------ batch editing (C15)

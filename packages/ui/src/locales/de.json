@@ -10,7 +10,8 @@
     "accounts": "Kontenblätter",
     "trialBalance": "SuSa",
     "settings": "Einstellungen",
-    "setup": "Einrichtung"
+    "setup": "Einrichtung",
+    "partners": "Geschäftspartner"
   },
   "company": {
     "noneYet": "Noch keine Firma angelegt.",
@@ -427,5 +428,69 @@
   "fiscalYear": {
     "choose": "Geschäftsjahr wählen",
     "closed": "abgeschlossen"
+  },
+  "partners": {
+    "title": "Geschäftspartner",
+    "subtitle": "Debitoren (Kunden), Kreditoren (Lieferanten) und weitere Kontakte",
+    "add": "+ Geschäftspartner",
+    "search": "Suche (Name, Nummer, IBAN)",
+    "filter": {
+      "all": "Alle",
+      "debitor": "Debitoren",
+      "kreditor": "Kreditoren",
+      "other": "Sonstige"
+    },
+    "onlyActive": "Nur aktive",
+    "count": "{{count}} Geschäftspartner",
+    "empty": "Noch keine Geschäftspartner. Lege den ersten an, z. B. einen Lieferanten.",
+    "col": {
+      "name": "Name",
+      "roles": "Rolle",
+      "debitorNo": "Debitor",
+      "kreditorNo": "Kreditor",
+      "iban": "IBAN",
+      "uses": "Buchungen",
+      "status": "Status"
+    },
+    "role": {
+      "customer": "Kunde (Debitor)",
+      "supplier": "Lieferant (Kreditor)",
+      "tenant": "Mieter",
+      "lender": "Darlehensgeber",
+      "employee": "Mitarbeiter",
+      "authority": "Behörde",
+      "other": "Sonstige"
+    },
+    "badge": {
+      "debitor": "Debitor",
+      "kreditor": "Kreditor"
+    },
+    "inactive": "inaktiv",
+    "edit": "Bearbeiten",
+    "newTitle": "Neuer Geschäftspartner",
+    "editTitle": "{{name}} bearbeiten",
+    "field": {
+      "name": "Name",
+      "roles": "Rollen",
+      "iban": "IBAN",
+      "vatId": "USt-IdNr.",
+      "email": "E-Mail",
+      "address": "Anschrift",
+      "debitorNo": "Debitor-Nr.",
+      "kreditorNo": "Kreditor-Nr.",
+      "active": "Aktiv"
+    },
+    "autoNumber": "wird automatisch vergeben",
+    "numbersHint": "Die Personenkonto-Nummern kommen aus dem Kontenrahmen (Debitoren 10000–69999, Kreditoren 70000–99999) und sind fest, sobald es Buchungen gibt. Name, Anschrift und IBAN können jederzeit geändert werden; die Buchungen zeigen dann den neuen Namen. Jede Änderung wird protokolliert.",
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "saved": "{{name}} gespeichert.",
+    "delete": "Löschen",
+    "confirmDelete": "Wirklich löschen?",
+    "deleted": "{{name}} gelöscht.",
+    "inUse": "Hat {{count}} Buchungszeilen: kann nicht gelöscht, aber deaktiviert werden.",
+    "noChanges": "Keine Änderungen."
   }
 }

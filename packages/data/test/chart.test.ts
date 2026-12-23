@@ -233,6 +233,24 @@ describe("invalid chart files are rejected as a whole, with file and line", () =
     }
   });
 
+  it("personal account ranges (Personenkonten): read, exported, refused when wrong or overlapping", () => {
+    const ok = parseChart(chartFiles("testframe"), ctx);
+    expect(ok.ok && ok.value.manifest.personalAccounts).toEqual({
+      debitor: { from: "10000", to: "69999" },
+      kreditor: { from: "70000", to: "99999" },
+    });
+    const withRanges = (yaml: string) => {
+      const f = chartFiles("testframe");
+      f["manifest.yaml"] = f["manifest.yaml"]!.replace(/personal_accounts:[\s\S]*?kreditor:[^\n]*\n/, yaml);
+      return parseChart(f, ctx);
+    };
+    const overlap = withRanges('personal_accounts:\n  debitor: { from: "10000", to: "79999" }\n  kreditor: { from: "70000", to: "99999" }\n');
+    expect(!overlap.ok && overlap.issues.map((i) => i.message)).toContainEqual(expect.stringMatching(/overlap/));
+    const bad = withRanges('personal_accounts:\n  debitor: { from: "1000", to: "69999" }\n  kreditor: { from: "70000", to: "99999" }\n');
+    expect(!bad.ok && bad.issues.map((i) => i.message)).toContainEqual(expect.stringMatching(/personal_accounts.debitor/));
+    expect(withRanges("").ok).toBe(true); // optional
+  });
+
   it("collects all issues at once instead of stopping at the first", () => {
     const f = broken("accounts.csv", (t) =>
       addRow("199;X;aktiv;;;;ja")(addRow("1;Y;asset;;;aktiva.B;true")(t)),

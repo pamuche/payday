@@ -4,6 +4,10 @@ version: "2026.1"
 valid_from: 2026-01-01
 number_length: 4
 tax_codes: de-ust
+# Personenkonten: contacts get a number from these ranges (Debitoren = customers, Kreditoren = suppliers).
+personal_accounts:
+  debitor: { from: "10000", to: "69999" }
+  kreditor: { from: "70000", to: "99999" }
 layouts:
   bilanz: hgb-266-kleinst
   guv: hgb-275-5

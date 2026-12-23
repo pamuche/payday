@@ -380,6 +380,44 @@ for (const h of harnesses) {
       expect((await api(tenantB, "GET", `/api/companies/${co}/fiscal-years?date=2026-06-01`)).statusCode).toBe(404);
     });
 
+    it("contacts (C18): Personenkonto numbers, rename shows on bookings, numbers fixed in use, delete only unused", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Kontakt GmbH" } })).json().id as string;
+      const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const sup = await C("POST", "/parties", { name: "Lieferant Nord", roles: ["supplier"], iban: "DE89 3704 0044 0532 0130 00" });
+      expect(sup.statusCode, sup.body).toBe(201);
+      expect(sup.json()).toMatchObject({ kreditorNo: "70000", iban: "DE89370400440532013000", uses: 0, active: true });
+      const both = (await C("POST", "/parties", { name: "Partner AG", roles: ["customer", "supplier"] })).json();
+      expect(both).toMatchObject({ debitorNo: "10000", kreditorNo: "70001" });
+      expect((await C("POST", "/parties", { name: "", roles: [] })).statusCode).toBe(422);
+
+      const id = sup.json().id as string;
+      const posted = await C("POST", "/entries", {
+        date: "2026-02-01",
+        text: "Rechnung Nord",
+        lines: [line(interest, "debit", "1000", { partyId: id }), line(bank, "credit", "1000", { partyId: id })],
+      });
+      expect(posted.statusCode, posted.body).toBe(201);
+      const otherCo = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Fremd GmbH" } })).json().id as string;
+      const foreign = await api(tenantA, "POST", `/api/companies/${otherCo}/entries`, {
+        date: "2026-02-01",
+        text: "x",
+        lines: [line(interest, "debit", "1", { partyId: id }), line(bank, "credit", "1")],
+      });
+      expect(foreign.statusCode).toBe(422); // contact of another company
+
+      const renamed = await C("PUT", `/parties/${id}`, { name: "Nord Handel GmbH", roles: ["supplier"] });
+      expect(renamed.json().changes.map((c: { path: string }) => c.path)).toEqual(["iban", "name"]);
+      const list = (await C("GET", "/parties")).json();
+      expect(list.find((p: { id: string }) => p.id === id)).toMatchObject({ name: "Nord Handel GmbH", uses: 2, kreditorNo: "70000" });
+      expect((await C("PUT", `/parties/${id}`, { name: "Nord", roles: ["supplier"], kreditorNo: "70009" })).statusCode).toBe(422);
+      expect((await C("DELETE", `/parties/${id}`)).statusCode).toBe(422);
+      expect((await C("PUT", `/parties/${id}`, { name: "Nord", roles: ["supplier"], active: false })).json().changes.map((c: { path: string }) => c.path)).toContain("active");
+      const del = await C("DELETE", `/parties/${both.id}`);
+      expect(del.statusCode, del.body).toBe(204);
+      expect((await api(tenantB, "GET", `/api/companies/${co}/parties`)).statusCode).toBe(404);
+      expect((await api(tenantB, "PUT", `/api/companies/${co}/parties/${id}`, { name: "x", roles: ["supplier"] })).statusCode).toBe(404);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

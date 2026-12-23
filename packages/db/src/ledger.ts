@@ -5,6 +5,9 @@ import {
   Money,
   Rate,
   checkParty,
+  checkPartyChange,
+  assignPersonalNumbers,
+  type PersonalAccountRanges,
   parseCompanyConfig,
   postEntry,
   prepareEntry,
@@ -119,6 +122,25 @@ const opt = <T>(v: T | null | undefined): T | undefined =>
  * decisions are made by the core (prepareEntry, reverseEntry, GobdPolicy); this class only
  * persists them, numbers entries and keeps the hash chain head, inside one transaction.
  */
+export type PartyRow = Party & { uses: number };
+
+function partyOf(r: Row): Party {
+  const p: Party = { id: String(r.id), name: String(r.name), roles: json(r.roles) as Party["roles"], active: Number(r.active ?? 1) === 1 };
+  if (r.iban != null) p.iban = String(r.iban);
+  if (r.vat_id != null) p.vatId = String(r.vat_id);
+  if (r.email != null) p.email = String(r.email);
+  if (r.address != null) p.address = String(r.address);
+  if (r.debitor_no != null) p.debitorNo = String(r.debitor_no);
+  if (r.kreditor_no != null) p.kreditorNo = String(r.kreditor_no);
+  return p;
+}
+
+function stripId<T extends { id?: string }>(p: T): Omit<T, "id"> {
+  const rest: Partial<T> = { ...p };
+  delete rest.id;
+  return rest as Omit<T, "id">;
+}
+
 export interface TaxCodeRow {
   id: string;
   kind: string;
@@ -260,34 +282,129 @@ export class LedgerService {
     });
   }
 
-  async createParty(
-    companyId: string,
-    party: Omit<Party, "id">,
-  ): Promise<string> {
+  // ---------------------------------------------------------------- contacts (C18)
+
+  /** Contacts with their number of booking lines (posted and drafts). */
+  parties(companyId: string): Promise<PartyRow[]> {
+    return this.tx(companyId, async (db) => {
+      const uses = new Map(
+        (
+          await db.all<Row>("SELECT party_id, count(*) AS n FROM journal_line WHERE company_id = ? AND party_id IS NOT NULL GROUP BY party_id", [
+            companyId,
+          ])
+        ).map((r) => [String(r.party_id), Number(r.n)]),
+      );
+      const rows = await db.all<Row>("SELECT * FROM party WHERE company_id = ? AND tenant_id = ? ORDER BY name", [companyId, this.ctx.tenantId]);
+      return rows.map((r) => ({ ...partyOf(r), uses: uses.get(String(r.id)) ?? 0 }));
+    });
+  }
+
+  /**
+   * A new contact; customers and suppliers get their next Personenkonto number from `ranges`
+   * (the chart's personal_accounts).
+   */
+  async createParty(companyId: string, party: Omit<Party, "id">, opts: { ranges?: PersonalAccountRanges | undefined } = {}): Promise<string> {
     const id = newId(this.env);
     const problems = checkParty({ ...party, id });
-    if (problems.length)
-      throw new LedgerError(`invalid contact: ${problems.join(", ")}`);
+    if (problems.length) throw new LedgerError(`invalid contact: ${problems.join(", ")}`);
     return this.tx(companyId, async (db) => {
+      const nums = assignPersonalNumbers(party, opts.ranges, await this.usedPersonalNumbers(db, companyId));
       await db.run(
-        `INSERT INTO party (id, tenant_id, company_id, name, roles, iban, vat_id, email, address, created_at, updated_at, origin_device)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO party (id, tenant_id, company_id, name, roles, iban, vat_id, email, address, debitor_no, kreditor_no, active, created_at, updated_at, origin_device)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id,
           this.ctx.tenantId,
           companyId,
-          party.name,
+          party.name.trim(),
           JSON.stringify(party.roles),
           party.iban ?? null,
           party.vatId ?? null,
           party.email ?? null,
           party.address ?? null,
+          nums.debitorNo ?? null,
+          nums.kreditorNo ?? null,
+          party.active === false ? 0 : 1,
           ...this.meta(),
         ],
       );
       await this.repo.logChange(db, companyId, "party", id, 1, "insert");
+      await this.repo.appendAuditIn(db, { companyId, action: "create_party", entity: "party", entityId: id, data: { name: party.name, ...nums } });
       return id;
     });
+  }
+
+  /**
+   * Change a contact's master data. Names, address, IBAN and roles can change at any time (the
+   * bookings show the new name: they store only the contact's id); the Personenkonto numbers are
+   * fixed once the contact has bookings. Preview writes nothing.
+   */
+  updateParty(
+    companyId: string,
+    id: string,
+    next: Omit<Party, "id">,
+    opts: { ranges?: PersonalAccountRanges | undefined; preview?: boolean } = {},
+  ): Promise<{ ok: boolean; issues: string[]; changes: ConfigChange[] }> {
+    return this.tx(companyId, async (db) => {
+      const [row] = await db.all<Row>("SELECT * FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [id, companyId, this.ctx.tenantId]);
+      if (!row) throw new LedgerError("contact not found");
+      const before = partyOf(row);
+      const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
+      const inUse = Number(u?.n ?? 0) > 0;
+      const used = await this.usedPersonalNumbers(db, companyId, id);
+      const wanted: Party = { ...next, id, name: next.name.trim() };
+      if (wanted.debitorNo === undefined && before.debitorNo) wanted.debitorNo = before.debitorNo;
+      if (wanted.kreditorNo === undefined && before.kreditorNo) wanted.kreditorNo = before.kreditorNo;
+      Object.assign(wanted, assignPersonalNumbers(wanted, opts.ranges, used));
+      const issues = checkPartyChange(before, wanted, inUse);
+      for (const [k, list] of [["debitorNo", used.debitor], ["kreditorNo", used.kreditor]] as const)
+        if (wanted[k] && list.includes(wanted[k]!)) issues.push(`number ${wanted[k]} is used by another contact`);
+      const changes = diffConfig(stripId(before), stripId(wanted));
+      if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
+      const r = await db.all<Row>(
+        `UPDATE party SET name = ?, roles = ?, iban = ?, vat_id = ?, email = ?, address = ?, debitor_no = ?, kreditor_no = ?, active = ?,
+           updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? RETURNING version`,
+        [
+          wanted.name,
+          JSON.stringify(wanted.roles),
+          wanted.iban ?? null,
+          wanted.vatId ?? null,
+          wanted.email ?? null,
+          wanted.address ?? null,
+          wanted.debitorNo ?? null,
+          wanted.kreditorNo ?? null,
+          wanted.active === false ? 0 : 1,
+          this.now(),
+          this.ctx.deviceId,
+          id,
+        ],
+      );
+      await this.repo.logChange(db, companyId, "party", id, Number(r[0]!.version), "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "update_party", entity: "party", entityId: id, data: { changes } });
+      return { ok: true, issues: [], changes };
+    });
+  }
+
+  /** Delete a contact that has no booking lines; otherwise deactivate it instead. */
+  deleteParty(companyId: string, id: string): Promise<void> {
+    return this.tx(companyId, async (db) => {
+      const [row] = await db.all<Row>("SELECT name FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [id, companyId, this.ctx.tenantId]);
+      if (!row) throw new LedgerError("contact not found");
+      const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
+      if (Number(u?.n ?? 0) > 0) throw new LedgerError("the contact has bookings and can't be deleted; deactivate it instead");
+      await db.run("DELETE FROM party WHERE id = ?", [id]);
+      await this.repo.logChange(db, companyId, "party", id, 2, "delete");
+      await this.repo.appendAuditIn(db, { companyId, action: "delete_party", entity: "party", entityId: id, data: { name: row.name } });
+    });
+  }
+
+  private async usedPersonalNumbers(db: Db, companyId: string, except?: string): Promise<{ debitor: string[]; kreditor: string[] }> {
+    const rows = await db.all<Row>("SELECT id, debitor_no, kreditor_no FROM party WHERE company_id = ?", [companyId]);
+    const others = rows.filter((r) => String(r.id) !== except);
+    return {
+      debitor: others.map((r) => r.debitor_no).filter((x) => x != null).map(String),
+      kreditor: others.map((r) => r.kreditor_no).filter((x) => x != null).map(String),
+    };
   }
 
   /** Period lock: no postings or changes on or before `date`. */
@@ -438,11 +555,23 @@ export class LedgerService {
     });
   }
 
+  /** Every contact on the lines must belong to this company (C18). */
+  private async checkPartiesIn(db: Db, companyId: string, d: EntryDraft): Promise<void> {
+    const ids = [...new Set(d.lines.map((l) => l.partyId).filter((x): x is string => !!x))];
+    if (!ids.length) return;
+    const found = await db.all<Row>(
+      `SELECT id FROM party WHERE company_id = ? AND tenant_id = ? AND id IN (${ids.map(() => "?").join(", ")})`,
+      [companyId, this.ctx.tenantId, ...ids],
+    );
+    if (found.length !== ids.length) throw new LedgerError("unknown contact on a booking line", [{ code: "party", message: "unknown contact" }]);
+  }
+
   private async upsertDraftRow(
     db: Db,
     companyId: string,
     d: EntryDraft,
   ): Promise<void> {
+    await this.checkPartiesIn(db, companyId, d);
     const [existing] = await db.all<Row>(
       "SELECT status FROM journal_entry WHERE id = ? AND company_id = ?",
       [d.id, companyId],

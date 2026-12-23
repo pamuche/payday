@@ -185,6 +185,44 @@ export function taxCodesApi(companyId: string) {
   };
 }
 
+export const PARTY_ROLES = ["customer", "supplier", "tenant", "lender", "employee", "authority", "other"] as const;
+export type PartyRole = (typeof PARTY_ROLES)[number];
+export interface PartyDto {
+  id: string;
+  name: string;
+  roles: PartyRole[];
+  iban?: string;
+  vatId?: string;
+  email?: string;
+  address?: string;
+  debitorNo?: string;
+  kreditorNo?: string;
+  active: boolean;
+  uses: number;
+}
+export type PartyInput = Omit<PartyDto, "id" | "uses">;
+export interface PartySaveDto {
+  ok: boolean;
+  issues: string[];
+  changes: ConfigChangeDto[];
+}
+
+/** Contacts / Geschäftspartner (C18). A refused save (422) is returned, not thrown. */
+export function partiesApi(companyId: string) {
+  const base = `/companies/${companyId}/parties`;
+  const refused = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 422 && (e.body as PartySaveDto | null)?.issues) return e.body as PartySaveDto;
+    throw e;
+  };
+  return {
+    list: () => api<PartyDto[]>(base),
+    create: (p: PartyInput) => api<PartyDto>(base, { method: "POST", body: p }).catch(refused),
+    update: (id: string, p: PartyInput, preview: boolean) =>
+      api<PartySaveDto>(`${base}/${id}`, { method: "PUT", body: { ...p, preview } }).catch(refused),
+    remove: (id: string) => api<void>(`${base}/${id}`, { method: "DELETE" }),
+  };
+}
+
 export const setupApi = {
   catalog: () => api<Catalog>("/catalog"),
   createCompany: (config: Record<string, unknown>) =>

@@ -61,6 +61,13 @@ export interface ChartManifest {
   source?: string;
   licenceNote?: string;
   review?: string;
+  /** Number ranges for Personenkonten (contacts as Debitoren/Kreditoren), e.g. 10000–69999. */
+  personalAccounts?: { debitor: DigitRange; kreditor: DigitRange };
+}
+
+export interface DigitRange {
+  from: string;
+  to: string;
 }
 
 export interface NumberRange {
@@ -230,6 +237,27 @@ function readManifest(
     else if (layout.statement !== kind)
       bad(`layouts.${kind}: layout ${id} is a ${layout.statement} layout`);
   }
+  let personal: ChartManifest["personalAccounts"];
+  if (doc.personal_accounts !== undefined) {
+    const pa = doc.personal_accounts;
+    const range = (k: string): DigitRange | undefined => {
+      const r = isRecord(pa) ? pa[k] : undefined;
+      const from = isRecord(r) ? String(r.from ?? "") : "";
+      const to = isRecord(r) ? String(r.to ?? "") : "";
+      if (!/^\d+$/.test(from) || !/^\d+$/.test(to) || from.length !== to.length || from > to) {
+        bad(`personal_accounts.${k}: from and to must be numbers of the same length, from ≤ to`);
+        return undefined;
+      }
+      return { from, to };
+    };
+    const debitor = range("debitor");
+    const kreditor = range("kreditor");
+    if (debitor && kreditor) {
+      if (debitor.from.length === kreditor.from.length && !(debitor.to < kreditor.from || kreditor.to < debitor.from))
+        bad("personal_accounts: debitor and kreditor ranges overlap");
+      else personal = { debitor, kreditor };
+    }
+  }
   if (issues.length > before) return undefined;
   const m: ChartManifest = {
     id: doc.id as string,
@@ -243,6 +271,7 @@ function readManifest(
   if (typeof doc.source === "string") m.source = doc.source;
   if (typeof doc.licence_note === "string") m.licenceNote = doc.licence_note;
   if (typeof doc.review === "string") m.review = doc.review;
+  if (personal) m.personalAccounts = personal;
   return m;
 }
 
@@ -440,6 +469,7 @@ export function exportChart(chart: Chart): ChartFiles {
   if (m.source !== undefined) manifest.source = m.source;
   if (m.licenceNote !== undefined) manifest.licence_note = m.licenceNote;
   if (m.review !== undefined) manifest.review = m.review;
+  if (m.personalAccounts) manifest.personal_accounts = m.personalAccounts;
   const rows = chart.accounts.map((a) => [
     a.number,
     a.name,
