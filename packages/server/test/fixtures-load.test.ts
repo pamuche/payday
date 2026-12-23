@@ -38,6 +38,30 @@ for (const h of harnesses) {
       expect(companies.filter((c: { name: string }) => c.name === "Monat GmbH")).toHaveLength(1);
     });
 
+    it("Vermögen GmbH: four years without VAT in relaxed mode, numbers per year, no tax lines", async () => {
+      const all = fixtureCompanies(root);
+      const r = await loadFixtureCompany(app, tenant, all.get("vermoegen-gmbh")!);
+      expect(r).toEqual({ name: "Vermögen GmbH", status: "loaded", bookings: 140 });
+      const H = { "x-payday-tenant": tenant };
+      const co = (await app.inject({ url: "/api/companies", headers: H })).json().find((c: { name: string }) => c.name === "Vermögen GmbH").id;
+      const cfg = (await app.inject({ url: `/api/companies/${co}/config`, headers: H })).json();
+      expect(cfg.gobdMode).toBe("relaxed");
+      expect(cfg.vat.every((v: { enabled: boolean }) => !v.enabled)).toBe(true);
+      const years = (await app.inject({ url: `/api/companies/${co}/fiscal-years?date=2026-06-01`, headers: H })).json();
+      expect(years.map((y: { label: string; short: boolean }) => [y.label, y.short])).toEqual([
+        ["2027", false],
+        ["2026", false],
+        ["2025", false],
+        ["2024", false],
+        ["2023", true],
+      ]);
+      for (const [fy, count] of [["2023-03-01", 32], ["2024-01-01", 36], ["2026-01-01", 36]] as const) {
+        const entries = (await app.inject({ url: `/api/companies/${co}/entries?fy=${fy}`, headers: H })).json();
+        expect(entries.map((e: { number: number }) => e.number).sort((a: number, b: number) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+        expect(entries.flatMap((e: { lines: { kind: string }[] }) => e.lines).some((l: { kind: string }) => l.kind === "tax")).toBe(false);
+      }
+    });
+
     it("a company on a chart that isn't installed is skipped", async () => {
       const all = fixtureCompanies(root);
       const r = await loadFixtureCompany(app, tenant, all.get("muster-gmbh")!);

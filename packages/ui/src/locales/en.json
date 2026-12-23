@@ -406,7 +406,8 @@
     "cancel": "Cancel",
     "saved": "Account {{number}} saved.",
     "export": "Export accounts.csv",
-    "fileHint": "The accounts in the chart file format. Import with comparison follows in M6."
+    "fileHint": "The accounts in the chart file format. Import with comparison follows in M6.",
+    "titleNoVat": "Chart of accounts"
   },
   "taxCodes": {
     "title": "Tax codes",
@@ -423,7 +424,8 @@
     "check": "Check changes",
     "save": "Save",
     "cancel": "Cancel",
-    "saved": "{{code}} saved."
+    "saved": "{{code}} saved.",
+    "noVat": "This company has no VAT (company settings › VAT). Tax codes are only needed once VAT is switched on."
   },
   "fiscalYear": {
     "choose": "Choose fiscal year",

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { chartApi, ledgerApi, type AccountInput, type AccountSaveDto, type ChartAccountDto, type ChartTableDto } from "../api/client";
 import { useCompany } from "../company";
+import { useHasVat } from "../vat";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 
 // Chart of accounts (B2, A11): the company's own copy. Add, rename, deactivate; an account in
@@ -16,17 +17,20 @@ const INPUT = "rounded-sm border border-border bg-surface px-2 py-1 text-sm text
 export function ChartLinkPanel() {
   const { t } = useTranslation();
   const { current } = useCompany();
+  const vat = useHasVat();
   return (
-    <Panel title={t("chart.title")}>
+    <Panel title={vat ? t("chart.title") : t("chart.titleNoVat")}>
       <p className="mb-2 text-sm text-muted">{t("chart.linkHint")}</p>
       {current ? (
         <div className="flex gap-4">
           <Link to="/chart" data-testid="open-chart" className="text-sm text-accent hover:underline">
             {t("chart.open")}
           </Link>
-          <Link to="/tax-codes" data-testid="open-tax-codes" className="text-sm text-accent hover:underline">
-            {t("taxCodes.open")}
-          </Link>
+          {vat && (
+            <Link to="/tax-codes" data-testid="open-tax-codes" className="text-sm text-accent hover:underline">
+              {t("taxCodes.open")}
+            </Link>
+          )}
         </div>
       ) : (
         <p className="text-sm text-muted">{t("chart.noCompany")}</p>
@@ -51,7 +55,8 @@ function ChartEditor({ companyId }: { companyId: string }) {
   const lang = i18n.language === "en" ? "en" : "de";
   const api = chartApi(companyId);
   const table = useQuery({ queryKey: ["chart", companyId], queryFn: api.table });
-  const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: ledgerApi(companyId).taxCodes });
+  const vat = useHasVat();
+  const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: ledgerApi(companyId).taxCodes, enabled: vat });
   const [q, setQ] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
   const [editing, setEditing] = useState<{ input: AccountInput; create: boolean; stored?: ChartAccountDto }>();
@@ -84,6 +89,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
           companyId={companyId}
           table={table.data}
           taxCodes={(taxCodes.data ?? []).map((c) => c.id)}
+          vat={vat}
           {...editing}
           onDone={(n) => {
             setEditing(undefined);
@@ -131,7 +137,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
         <table data-testid="chart-table" className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted">
-              {(["number", "name", "type", "tax", "position", "roles", "status"] as const).map((c) => (
+              {(["number", "name", "type", "tax", "position", "roles", "status"] as const).filter((c) => vat || c !== "tax").map((c) => (
                 <th key={c} className="py-1 pr-3 font-normal">{t(`chart.col.${c}`)}</th>
               ))}
               <th />
@@ -143,7 +149,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
                 <td className="py-1 pr-3 font-mono">{a.number}</td>
                 <td className="py-1 pr-3">{a.name}</td>
                 <td className="py-1 pr-3">{t(`chart.type.${a.type}`)}</td>
-                <td className="py-1 pr-3">{a.taxCode ? `${a.taxCode}${a.auto ? ` (${t("chart.auto")})` : ""}` : ""}</td>
+                {vat && <td className="py-1 pr-3">{a.taxCode ? `${a.taxCode}${a.auto ? ` (${t("chart.auto")})` : ""}` : ""}</td>}
                 <td className="py-1 pr-3 text-xs">{posLabel(a.reportPosition)}</td>
                 <td className="py-1 pr-3 font-mono text-xs">{a.roles.join(", ")}</td>
                 <td className="py-1 pr-3 text-xs">
@@ -175,6 +181,7 @@ function AccountForm(p: {
   companyId: string;
   table: ChartTableDto;
   taxCodes: string[];
+  vat: boolean;
   input: AccountInput;
   create: boolean;
   stored?: ChartAccountDto;
@@ -231,7 +238,7 @@ function AccountForm(p: {
             ))}
           </select>,
         )}
-        {field(
+        {p.vat && field(
           "tax_code",
           t("chart.col.tax"),
           <select data-testid="acc-tax" value={a.taxCode ?? ""} disabled={locked} onChange={(e) => set({ taxCode: e.target.value || null, auto: e.target.value ? a.auto : false })} className={INPUT}>
@@ -241,10 +248,10 @@ function AccountForm(p: {
             ))}
           </select>,
         )}
-        <label className="flex items-center gap-2 self-end text-sm">
+        {p.vat && <label className="flex items-center gap-2 self-end text-sm">
           <input type="checkbox" data-testid="acc-auto" checked={a.auto} disabled={locked || !a.taxCode} onChange={(e) => set({ auto: e.target.checked })} />
           {t("chart.auto")}
-        </label>
+        </label>}
         {field(
           "report_position",
           t("chart.col.position"),

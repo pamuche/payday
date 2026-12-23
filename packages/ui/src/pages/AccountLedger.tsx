@@ -12,6 +12,7 @@ import { accountLabel } from "../journal/rows";
 import { LEDGER_COLUMNS, ledgerSortValue } from "../reports/ledgerColumns";
 import { PeriodPicker, type Range } from "../reports/PeriodPicker";
 import { useYearRange } from "../fiscal-year";
+import { hasVat } from "../vat";
 import { DataTable, type TableColumn } from "../table/DataTable";
 import { useLayoutStore } from "../table/useLayout";
 import { errorText } from "./Journal";
@@ -54,9 +55,10 @@ function AccountLedger({ companyId }: { companyId: string }) {
     queryFn: () => api.ledger(account!, range!.from, range!.to, catFilter),
     enabled: !!account && !!range,
   });
+  const cols = hasVat(config.data) ? LEDGER_COLUMNS : LEDGER_COLUMNS.filter((c) => c.id !== "taxCode");
   const [store, setStore] = useLayoutStore("ledger", LEDGER_COLUMNS);
 
-  const columns: TableColumn<LedgerLineDto>[] = LEDGER_COLUMNS.map((c) => ({
+  const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
     ...c,
     label: t(`ledger.col.${c.id}`),
     ...(["debit", "credit", "balance"].includes(c.id) ? { align: "right" as const } : {}),

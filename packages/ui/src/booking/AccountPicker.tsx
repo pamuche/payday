@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useHasVat } from "../vat";
 import type { Account } from "../api/client";
 
 // Account search (combobox): by number prefix or any part of the name.
@@ -29,6 +30,7 @@ export function AccountPicker({
   /** In a grid: the label is for screen readers only. */
   hideLabel?: boolean;
 }) {
+  const vat = useHasVat();
   const { t } = useTranslation();
   const id = useId();
   const selected = accounts.find((a) => a.number === value);
@@ -96,7 +98,7 @@ export function AccountPicker({
             >
               <span className="num w-14 text-left text-muted">{a.number}</span>
               <span className="flex-1">{a.name}</span>
-              {a.auto && a.taxCode && <span className="text-xs text-muted">{a.taxCode}</span>}
+              {vat && a.auto && a.taxCode && <span className="text-xs text-muted">{a.taxCode}</span>}
             </li>
           ))}
         </ul>

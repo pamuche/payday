@@ -1,0 +1,17 @@
+# Several years without VAT in relaxed GoBD mode: a small asset-holding GmbH that lets flats
+# (residential letting is VAT-exempt, § 4 Nr. 12 UStG, so no VAT at all). Founded on 1 March 2023
+# with a short first fiscal year. Bookings: bookings-<year>.csv (load with `make fixtures`).
+name: "Vermögen GmbH"
+legal_form: gmbh
+size_class: kleinst
+chart: testframe
+gobd_mode: relaxed
+fiscal_year:
+  start: "01-01"
+  first_year: { start: 2023-03-01, end: 2023-12-31 }
+vat:
+  enabled: false
+  valid_from: 2023-03-01
+modules:
+  anlagen: { enabled: false }
+  vertraege: { enabled: false }

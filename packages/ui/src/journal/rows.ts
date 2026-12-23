@@ -36,8 +36,9 @@ export const JOURNAL_COLUMNS: ColumnDef[] = [
 ];
 
 /** The journal's columns plus one per booking category (C14), shown by default. */
-export function journalColumns(categories: readonly { id: string }[]): ColumnDef[] {
-  return [...JOURNAL_COLUMNS, ...categories.map((c) => ({ id: `cat.${c.id}`, defaultVisible: true, width: 130 }))];
+export function journalColumns(categories: readonly { id: string }[], vat = true): ColumnDef[] {
+  const base = vat ? JOURNAL_COLUMNS : JOURNAL_COLUMNS.filter((c) => c.id !== "taxCode" && c.id !== "tax");
+  return [...base, ...categories.map((c) => ({ id: `cat.${c.id}`, defaultVisible: true, width: 130 }))];
 }
 
 export function journalRows(entries: PostedDto[]): JournalRow[] {

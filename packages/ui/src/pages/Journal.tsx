@@ -6,6 +6,7 @@ import { formatCents, parseAmount } from "../booking/format";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
 import { useFiscalYear } from "../fiscal-year";
+import { hasVat, useHasVat } from "../vat";
 import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import type { CategorySetting } from "@payday/core";
@@ -45,7 +46,8 @@ function Journal({ companyId }: { companyId: string }) {
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
   const categories = config.data?.categories ?? [];
-  const COLS = journalColumns(categories);
+  const vat = hasVat(config.data);
+  const COLS = journalColumns(categories, vat);
   const [catFilter, setCatFilter] = useState<Record<string, string>>({});
 
   const { current: fyCurrent } = useFiscalYear();
@@ -232,7 +234,7 @@ function Journal({ companyId }: { companyId: string }) {
               accounts={accounts.data ?? []}
               byNo={byNo}
               categories={categories}
-              vat={config.data?.vat.some((v) => v.enabled) ?? true}
+              vat={vat}
               onClose={() => setBatchOpen(false)}
               onApplied={async (r) => {
                 setBatchOpen(false);
@@ -322,6 +324,7 @@ function EntryDetail(p: {
 }) {
   const { t } = useTranslation();
   const e = p.row.entry;
+  const vat = useHasVat();
   const [date, setDate] = useState(() => (today() > e.date ? today() : e.date));
   const [text, setText] = useState(() => t("journal.stornoText", { no: p.row.no, text: e.text }));
   const [busy, setBusy] = useState(false);
@@ -341,7 +344,7 @@ function EntryDetail(p: {
             <tr key={i} className="border-t border-border">
               <td className="py-1">
                 {accountLabel(l.account, p.byNo)}
-                {l.taxCode && <span className="text-xs text-muted"> ({l.taxCode})</span>}
+                {vat && l.taxCode && <span className="text-xs text-muted"> ({l.taxCode})</span>}
               </td>
               <td className="py-1">{l.text ?? ""}</td>
               <td className="num py-1 text-right">{l.side === "debit" ? formatCents(l.amount, p.lang) : ""}</td>

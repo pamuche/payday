@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { taxCodesApi, type AccountSaveDto } from "../api/client";
 import { useCompany } from "../company";
+import { useHasVat } from "../vat";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 
 // Tax codes (PLAN 3.6, A11): each code's rate periods as a timeline, "neuer Satz ab …".
@@ -14,10 +15,17 @@ type Period = { from: string; rate: string };
 export function TaxCodesPage() {
   const { t } = useTranslation();
   const { current } = useCompany();
+  const vat = useHasVat();
   return (
     <>
       <PageHeader title={t("taxCodes.title")} subtitle={current?.name} />
-      {current ? <TaxCodes key={current.id} companyId={current.id} /> : <Notice>{t("chart.noCompany")}</Notice>}
+      {!current ? (
+        <Notice>{t("chart.noCompany")}</Notice>
+      ) : vat ? (
+        <TaxCodes key={current.id} companyId={current.id} />
+      ) : (
+        <div data-testid="tax-codes-no-vat"><Notice>{t("taxCodes.noVat")}</Notice></div>
+      )}
     </>
   );
 }

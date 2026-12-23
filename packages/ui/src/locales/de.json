@@ -406,7 +406,8 @@
     "cancel": "Abbrechen",
     "saved": "Konto {{number}} gespeichert.",
     "export": "accounts.csv exportieren",
-    "fileHint": "Die Konten im Kontenrahmen-Dateiformat. Ein Import mit Vergleich folgt in M6."
+    "fileHint": "Die Konten im Kontenrahmen-Dateiformat. Ein Import mit Vergleich folgt in M6.",
+    "titleNoVat": "Kontenrahmen"
   },
   "taxCodes": {
     "title": "Steuerschlüssel",
@@ -423,7 +424,8 @@
     "check": "Änderungen prüfen",
     "save": "Speichern",
     "cancel": "Abbrechen",
-    "saved": "{{code}} gespeichert."
+    "saved": "{{code}} gespeichert.",
+    "noVat": "Diese Firma hat keine Umsatzsteuer (Firmeneinstellungen › Umsatzsteuer). Steuerschlüssel werden erst gebraucht, wenn die Umsatzsteuer eingeschaltet wird."
   },
   "fiscalYear": {
     "choose": "Geschäftsjahr wählen",

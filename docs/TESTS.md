@@ -269,6 +269,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | Test | What it protects |
 |---|---|
 | load once | Monat GmbH is created with its 30 bookings through the API; a second run leaves it unchanged (no duplicate company) |
+| Vermögen GmbH | the no-VAT fixture (relaxed GoBD mode, short first year from 1 March 2023) loads 140 bookings over 2023–2026; numbers restart at 1 in every fiscal year; no tax lines |
 | missing chart | a company on SKR04 is skipped with a reason when SKR04 isn't installed, and loaded when it is |
 
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
@@ -546,6 +547,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | numbers, filter, rename, delete | an empty list says what to do; a supplier gets Kreditor 70000, a customer Debitor 10000; filter Kreditoren and search by number; an empty name is refused; renaming is previewed and saved; an unused contact is deleted after a second click |
+
+**[no-vat.spec.ts](../tests/e2e/no-vat.spec.ts)** — a company without VAT sees no tax anywhere (C17)
+
+| Test | What it protects |
+|---|---|
+| no tax field, column or screen | booking dialog (simple and expert) and account search show no tax code; journal, Kontoblatt and chart have no tax columns; batch editing has no tax option; the chart form has no tax field; the tax codes link is gone and the page explains why |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 
