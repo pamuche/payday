@@ -11,7 +11,10 @@
     "trialBalance": "SuSa",
     "settings": "Einstellungen",
     "setup": "Einrichtung",
-    "partners": "Geschäftspartner"
+    "partners": "Geschäftspartner",
+    "chart": "Kontenrahmen",
+    "taxCodes": "Steuerschlüssel",
+    "companySettings": "Firmeneinstellungen"
   },
   "company": {
     "noneYet": "Noch keine Firma angelegt.",
@@ -525,5 +528,30 @@
     "blue": "Blau",
     "violet": "Violett",
     "grey": "Grau"
+  },
+  "tabs": {
+    "label": "Ansichten",
+    "new": "Neuer Tab",
+    "close": "{{name}} schließen",
+    "rename": "Tab umbenennen",
+    "hint": "Doppelklick: umbenennen · Ziehen: verschieben · Mittelklick: schließen",
+    "account": "Konto {{no}} {{name}}",
+    "accountNo": "Konto {{no}}",
+    "openInTab": "In neuem Tab öffnen"
+  },
+  "menu": {
+    "switch": "Menü",
+    "standard": "Standard",
+    "personal": "Persönlich",
+    "empty": "Noch leer. Unter „Bearbeiten“ Bildschirme oder die aktuelle Ansicht hinzufügen.",
+    "edit": "Bearbeiten",
+    "done": "Fertig",
+    "addCurrent": "+ Aktuelle Ansicht",
+    "addScreen": "Bildschirm hinzufügen …",
+    "rename": "Eintrag umbenennen",
+    "renameItem": "{{name}} umbenennen",
+    "up": "{{name}} nach oben",
+    "down": "{{name}} nach unten",
+    "remove": "{{name}} entfernen"
   }
 }

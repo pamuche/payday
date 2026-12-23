@@ -1,7 +1,8 @@
 import { markStyle } from "../theme/marks";
 import { PartnerCell, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useTabState } from "../tabs/context";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -51,7 +52,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
   const categories = config.data?.categories ?? [];
-  const [catFilter, setCatFilter] = useState<Record<string, string>>({});
+  const [catFilter, setCatFilter] = useTabState<Record<string, string>>("ledger.categories", {});
   const ledger = useQuery({
     queryKey: ["ledger", companyId, account, range, catFilter],
     queryFn: () => api.ledger(account!, range!.from, range!.to, catFilter),

@@ -1,6 +1,7 @@
 import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, partnerLabel, usePartners } from "../booking/PartnerPicker";
 import { useMemo, useState } from "react";
+import { useTabState } from "../tabs/context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ApiError, chartApi, ledgerApi, type Account, type DraftDto, type JournalQuery, type LedgerIssueDto } from "../api/client";
@@ -50,13 +51,13 @@ function Journal({ companyId }: { companyId: string }) {
   const categories = config.data?.categories ?? [];
   const vat = hasVat(config.data);
   const COLS = journalColumns(categories, vat);
-  const [catFilter, setCatFilter] = useState<Record<string, string>>({});
+  const [catFilter, setCatFilter] = useTabState<Record<string, string>>("journal.categories", {});
 
   const { current: fyCurrent } = useFiscalYear();
   const fy = { data: fyCurrent };
-  const [filter, setFilter] = useState({ text: "", from: "", to: "", account: "", min: "", max: "" });
-  const [partyFilter, setPartyFilter] = useState<string>();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [filter, setFilter] = useTabState("journal.filter", { text: "", from: "", to: "", account: "", min: "", max: "" });
+  const [partyFilter, setPartyFilter] = useTabState<string | undefined>("journal.partner", undefined);
+  const [moreOpen, setMoreOpen] = useTabState("journal.more", false);
   const detailCount =
     [filter.account, filter.from, filter.to, filter.min, filter.max].filter((v) => v.trim()).length +
     (partyFilter ? 1 : 0) +

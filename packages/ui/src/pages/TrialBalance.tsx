@@ -1,9 +1,10 @@
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
+import { useTabState, useTabs } from "../tabs/context";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { chartApi, ledgerApi, type ChartAccountDto } from "../api/client";
+import { chartApi, ledgerApi } from "../api/client";
 import { Button } from "../components/ui";
 import { markStyle } from "../theme/marks";
 import { accountTree, type Sums, type TreeNode } from "../reports/tree";
@@ -49,7 +50,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
   const range: Range | undefined = useYearRange(search);
   const setRange = (r: Range) => void navigate({ to: "/trial-balance", search: r, replace: true });
-  const [onlyBalance, setOnlyBalance] = useState(false);
+  const [onlyBalance, setOnlyBalance] = useTabState("susa.onlyBalance", false);
   const [tree, setTree] = useState(() => localStorage.getItem("payday.susa.tree") === "1");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
@@ -60,14 +61,38 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const colorOf = useMemo(() => new Map((chart.data?.accounts ?? []).map((a) => [a.number, a.color])), [chart.data]);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
   const categories = config.data?.categories ?? [];
-  const [catFilter, setCatFilter] = useState<Record<string, string>>({});
+  const [catFilter, setCatFilter] = useTabState<Record<string, string>>("susa.categories", {});
 
   const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
   const susa = useQuery({ queryKey: ["susa", companyId, range, catFilter], queryFn: () => api.susa(range!.from, range!.to, catFilter), enabled: !!range });
   const rows = (susa.data?.rows ?? []).filter((r) => !onlyBalance || BigInt(r.closing) !== 0n);
   const num = "num py-1.5 pr-3 text-right";
-  const open = (a: ChartAccountDto) => range && void navigate({ to: "/accounts", search: { account: a.number, ...range } });
+  const tabs = useTabs();
+  const ledgerHref = (no: string) => `/accounts?${new URLSearchParams({ account: no, ...(range ?? {}) })}`;
+  // Click: Kontoblatt in this tab. Ctrl/Cmd+click or middle-click: in a new tab (C19).
+  const openLedger = (no: string, e?: { ctrlKey: boolean; metaKey: boolean; button: number }) => {
+    if (!range) return;
+    if (e && (e.ctrlKey || e.metaKey || e.button === 1)) tabs.open(ledgerHref(no), true);
+    else void navigate({ to: "/accounts", search: { account: no, ...range } });
+  };
+  const NewTab = ({ no }: { no: string }) => (
+    <button
+      type="button"
+      data-testid={`susa-tab-${no}`}
+      title={t("tabs.openInTab")}
+      aria-label={`${t("tabs.openInTab")}: ${no}`}
+      className="ml-2 rounded-sm px-1 text-xs text-muted opacity-60 hover:bg-border hover:text-text hover:opacity-100"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (range) tabs.open(ledgerHref(no));
+      }}
+    >
+      <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" className="inline align-baseline">
+        <path d="M3 1h6v6M9 1 1 9" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    </button>
+  );
   const nodes = tree && chart.data ? accountTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.groups, lang) : [];
   const cells = (s: Sums, strong = false) => (
     <>
@@ -82,9 +107,9 @@ function TrialBalance({ companyId }: { companyId: string }) {
     if (n.kind === "account") {
       if (onlyBalance && n.sums.closing === 0n) return [];
       return [
-        <tr key={n.account.number} data-testid={`susa-${n.account.number}`} style={markStyle(n.account.color)} className={`cursor-pointer border-b border-border hover:bg-subtle ${n.account.used || n.sums.debit || n.sums.credit ? "" : "text-muted"}`} onClick={() => open(n.account)}>
+        <tr key={n.account.number} data-testid={`susa-${n.account.number}`} style={markStyle(n.account.color)} className={`cursor-pointer border-b border-border hover:bg-subtle ${n.account.used || n.sums.debit || n.sums.credit ? "" : "text-muted"}`} onClick={(e) => openLedger(n.account.number, e)} onAuxClick={(e) => e.button === 1 && openLedger(n.account.number, e)}>
           <td className="num py-1.5 pr-3 text-left" style={pad}>{n.account.number}</td>
-          <td className="py-1.5 pr-3">{n.account.name}</td>
+          <td className="py-1.5 pr-3">{n.account.name}<NewTab no={n.account.number} /></td>
           {cells(n.sums)}
         </tr>,
       ];
@@ -185,10 +210,11 @@ function TrialBalance({ companyId }: { companyId: string }) {
                 data-testid={`susa-${r.account}`}
                 style={markStyle(colorOf.get(r.account))}
                 className="cursor-pointer border-b border-border hover:bg-subtle"
-                onClick={() => range && void navigate({ to: "/accounts", search: { account: r.account, ...range } })}
+                onClick={(e) => openLedger(r.account, e)}
+                onAuxClick={(e) => e.button === 1 && openLedger(r.account, e)}
               >
                 <td className="num py-1.5 pr-3 text-left">{r.account}</td>
-                <td className="py-1.5 pr-3">{byNo.get(r.account)?.name ?? ""}</td>
+                <td className="py-1.5 pr-3">{byNo.get(r.account)?.name ?? ""}<NewTab no={r.account} /></td>
                 <td className={num}><Balance cents={r.opening} lang={lang} /></td>
                 <td className={num}>{formatCents(r.debit, lang)}</td>
                 <td className={num}>{formatCents(r.credit, lang)}</td>

@@ -1,19 +1,13 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useCompany } from "./company";
 import { CompanyLogo } from "./components/CompanyLogo";
 import { FiscalYearPill, FiscalYearProvider } from "./fiscal-year";
+import { TabsProvider, useTabs } from "./tabs/context";
+import { TabBar } from "./tabs/TabBar";
+import { SideMenu } from "./tabs/SideMenu";
 
-export const NAV = [
-  { to: "/", key: "dashboard" },
-  { to: "/book", key: "book" },
-  { to: "/journal", key: "journal" },
-  { to: "/accounts", key: "accounts" },
-  { to: "/trial-balance", key: "trialBalance" },
-  { to: "/partners", key: "partners" },
-  { to: "/settings", key: "settings" },
-] as const;
+export { NAV } from "./nav";
 
 /**
  * The companies chosen for the menu (Settings › Firmen) as logos; a click switches the company
@@ -65,10 +59,21 @@ function CompanyBar() {
   );
 }
 
+/** One work area per tab: switching tabs gives the screen a fresh start with that tab's state. */
+function TabMain({ children }: { children: ReactNode }) {
+  const { set } = useTabs();
+  return (
+    <main key={set.active} className="px-6 py-5">
+      {children}
+    </main>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <FiscalYearProvider>
+      <TabsProvider>
       <div className="flex min-h-screen flex-wrap bg-bg text-text">
         <aside className="w-full shrink-0 bg-nav px-3 py-4 text-nav-text md:w-52">
           <h1 className="px-2 text-lg font-bold">{t("app.title")}</h1>
@@ -76,30 +81,19 @@ export function Layout({ children }: { children: ReactNode }) {
             {t("app.subtitle")}
           </p>
           <CompanyBar />
-          <nav className="flex flex-wrap gap-0.5 md:flex-col">
-            {NAV.map((n) => (
-              <Link
-                key={n.to}
-                to={n.to}
-                activeOptions={{ exact: n.to === "/" }}
-                className="rounded-sm px-2 py-1.5 text-sm text-nav-text no-underline hover:bg-nav-active/40"
-                activeProps={{
-                  className: "bg-nav-active text-on-nav-active font-semibold",
-                  "aria-current": "page",
-                }}
-              >
-                {t(`nav.${n.key}`)}
-              </Link>
-            ))}
-          </nav>
+          <SideMenu />
         </aside>
         <div className="min-w-0 flex-[999_1_560px]">
-          <header className="flex items-center justify-end gap-2 border-b border-border bg-surface px-6 py-2">
-            <FiscalYearPill />
+          <header className="flex items-end gap-3 border-b border-border bg-surface px-6 pt-2">
+            <TabBar />
+            <div className="mb-1.5 shrink-0">
+              <FiscalYearPill />
+            </div>
           </header>
-          <main className="px-6 py-5">{children}</main>
+          <TabMain>{children}</TabMain>
         </div>
       </div>
+      </TabsProvider>
     </FiscalYearProvider>
   );
 }

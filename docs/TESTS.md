@@ -561,6 +561,22 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | groups | accounts go to the group with the longest prefix; groups nest and carry the sums; accounts without a group go to "Sonstige" with zeros |
 | no groups | a chart without groups is grouped by first digit; inactive unused accounts are hidden unless asked for |
 
+**[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
+
+| Test | What it protects |
+|---|---|
+| Kontoblätter in tabs | "↗" on a SuSa row opens the Kontoblatt in a new tab next to the active one; each tab keeps its URL and its journal filter; rename by double-click, move with Alt+←; tabs, names, order, active tab and filters survive a reload; closing activates the neighbour; the last tab can't be closed |
+| personal menu | add a screen and the current view, reorder, use, remove; the menu choice survives a reload; switching back shows the full standard menu |
+
+**[tabs.test.ts](../packages/ui/test/tabs.test.ts)** — tab and personal-menu model (C19)
+
+| Test | What it protects |
+|---|---|
+| open, close, follow, rename, move, state, limit | new tabs open after the active one (or in the background); closing picks the right neighbour and keeps the last tab; navigation moves only the active tab; per-tab state; at most 20 tabs |
+| restore | stored tabs and menu are read back; malformed data, unknown active tabs and links outside the app ("https://…", "//host") are dropped |
+| titles | a Kontoblatt tab is named after its account |
+| personal menu | no duplicates or empty names; order, rename, remove |
+
 **[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)
 
 | Test | What it protects |

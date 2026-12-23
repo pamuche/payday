@@ -11,7 +11,10 @@
     "trialBalance": "Trial balance",
     "settings": "Settings",
     "setup": "Setup",
-    "partners": "Business partners"
+    "partners": "Business partners",
+    "chart": "Chart of accounts",
+    "taxCodes": "Tax codes",
+    "companySettings": "Company settings"
   },
   "company": {
     "noneYet": "No company yet.",
@@ -525,5 +528,30 @@
     "blue": "Blue",
     "violet": "Violet",
     "grey": "Grey"
+  },
+  "tabs": {
+    "label": "Views",
+    "new": "New tab",
+    "close": "Close {{name}}",
+    "rename": "Rename tab",
+    "hint": "Double-click: rename · drag: move · middle-click: close",
+    "account": "Account {{no}} {{name}}",
+    "accountNo": "Account {{no}}",
+    "openInTab": "Open in new tab"
+  },
+  "menu": {
+    "switch": "Menu",
+    "standard": "Standard",
+    "personal": "Personal",
+    "empty": "Empty. Use “Edit” to add screens or the current view.",
+    "edit": "Edit",
+    "done": "Done",
+    "addCurrent": "+ Current view",
+    "addScreen": "Add screen …",
+    "rename": "Rename entry",
+    "renameItem": "Rename {{name}}",
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "remove": "Remove {{name}}"
   }
 }
