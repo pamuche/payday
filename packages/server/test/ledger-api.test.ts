@@ -367,6 +367,19 @@ for (const h of harnesses) {
       expect((await api(tenantB, "GET", `/api/companies/${co}/tax-code-files`)).statusCode).toBe(404);
     });
 
+    it("fiscal years for the header: first booking to next year, newest first", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Jahre GmbH" } })).json().id as string;
+      const C = (path: string) => api(tenantA, "GET", `/api/companies/${co}${path}`);
+      expect((await C("/fiscal-years?date=2026-06-01")).json().map((y: { label: string }) => y.label)).toEqual(["2027", "2026"]);
+      const p = await api(tenantA, "POST", `/api/companies/${co}/entries`, { date: "2024-03-01", text: "alt", lines: [line(interest, "debit", "100"), line(bank, "credit", "100")] });
+      expect(p.statusCode, p.body).toBe(201);
+      const years = (await C("/fiscal-years?date=2026-06-01")).json();
+      expect(years.map((y: { label: string }) => y.label)).toEqual(["2027", "2026", "2025", "2024"]);
+      expect(years[3]).toMatchObject({ start: "2024-01-01", end: "2024-12-31", closed: false });
+      expect((await C("/fiscal-years")).statusCode).toBe(400);
+      expect((await api(tenantB, "GET", `/api/companies/${co}/fiscal-years?date=2026-06-01`)).statusCode).toBe(404);
+    });
+
     it("bad input is a 400, not a server error", async () => {
       expect((await api(tenantA, "GET", "/api/companies/not-an-id/entries")).statusCode).toBe(400);
       expect((await A("POST", "/entries", { date: "2026-01-05", text: "x", lines: [{ account: bank, side: "debit", amount: 1.5 }] })).statusCode).toBe(400);

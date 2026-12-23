@@ -423,5 +423,9 @@
     "save": "Speichern",
     "cancel": "Abbrechen",
     "saved": "{{code}} gespeichert."
+  },
+  "fiscalYear": {
+    "choose": "Geschäftsjahr wählen",
+    "closed": "abgeschlossen"
   }
 }

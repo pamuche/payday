@@ -6,7 +6,9 @@ import {
   UUID_V7_PATTERN,
   accountLedger,
   checkCategoryValues,
+  addDays,
   fiscalYearOf,
+  fiscalYearsBetween,
   isIsoDate,
   matchEntry,
   moneyAccounts,
@@ -106,6 +108,28 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   });
 
   app.get("/api/companies/:companyId/config", async (req) => ledger(req).config(company(req)));
+
+  /**
+   * Fiscal years to choose from (header pill): from the first booking (or the first fiscal year)
+   * to the year after `date` (the client's today) or the last booking, newest first, with
+   * whether each is closed.
+   */
+  app.get("/api/companies/:companyId/fiscal-years", async (req) => {
+    const date = dateParam(req, "date", true);
+    const svc = ledger(req);
+    const id = company(req);
+    const cfg = await svc.config(id);
+    const { first, last, closed: closedStarts } = await svc.entryDateRange(id);
+    const startOf = cfg.fiscalYear.firstYear?.start;
+    let from = first && first < date ? first : date;
+    if (startOf && from > startOf) from = startOf;
+    const next = fiscalYearOf(cfg.fiscalYear, addDays(fiscalYearOf(cfg.fiscalYear, date).end, 1)).end;
+    const to = last && last > next ? last : next;
+    const closed = new Set<string>(closedStarts);
+    return fiscalYearsBetween(cfg.fiscalYear, from, to)
+      .map((y) => ({ ...y, closed: closed.has(y.start) }))
+      .reverse();
+  });
 
   /** The fiscal year containing `date` (default: today's date as sent by the client). */
   app.get("/api/companies/:companyId/fiscal-year", async (req) => {

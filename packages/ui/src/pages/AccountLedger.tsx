@@ -10,7 +10,8 @@ import { Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
 import { accountLabel } from "../journal/rows";
 import { LEDGER_COLUMNS, ledgerSortValue } from "../reports/ledgerColumns";
-import { PeriodPicker, useDefaultRange, type Range } from "../reports/PeriodPicker";
+import { PeriodPicker, type Range } from "../reports/PeriodPicker";
+import { useYearRange } from "../fiscal-year";
 import { DataTable, type TableColumn } from "../table/DataTable";
 import { useLayoutStore } from "../table/useLayout";
 import { errorText } from "./Journal";
@@ -35,8 +36,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const api = useMemo(() => ledgerApi(companyId), [companyId]);
   const search = useSearch({ strict: false }) as { account?: string; from?: string; to?: string };
   const navigate = useNavigate();
-  const fallback = useDefaultRange(companyId);
-  const range: Range | undefined = search.from && search.to ? { from: search.from, to: search.to } : fallback;
+  const range: Range | undefined = useYearRange(search);
   const account = search.account;
   const go = (s: { account?: string | undefined } & Partial<Range>) => {
     const next = { ...(account ? { account } : {}), ...(range ?? {}), ...s };
@@ -85,7 +85,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
 
   const d = ledger.data;
   return (
-    <Panel title={account ? accountLabel(account, byNo) : t("ledger.title")} actions={<PeriodPicker companyId={companyId} value={range} onChange={(r) => go(r)} />}>
+    <Panel title={account ? accountLabel(account, byNo) : t("ledger.title")} actions={<PeriodPicker value={range} onChange={(r) => go(r)} />}>
       <div className="mb-3 max-w-md">
         <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
       </div>

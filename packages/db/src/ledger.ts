@@ -936,6 +936,22 @@ export class LedgerService {
     });
   }
 
+  /** Earliest and latest booking date (posted and drafts) and the closed years, for the fiscal year list. */
+  entryDateRange(companyId: string): Promise<{ first: IsoDate | null; last: IsoDate | null; closed: IsoDate[] }> {
+    return this.tx(companyId, async (db) => {
+      const closed = (await this.loadContext(db, companyId)).closedYears;
+      const [r] = await db.all<Row>("SELECT min(entry_date) AS a, max(entry_date) AS b FROM journal_entry WHERE company_id = ? AND tenant_id = ?", [
+        companyId,
+        this.ctx.tenantId,
+      ]);
+      return {
+        first: r?.a == null ? null : (String(r.a) as IsoDate),
+        last: r?.b == null ? null : (String(r.b) as IsoDate),
+        closed: [...(closed ?? [])],
+      };
+    });
+  }
+
   // ---------------------------------------------------------------- tax codes (PLAN 3.6, A11)
 
   /** The company's tax code files with every code's rate periods, and the last posting date (locks). */

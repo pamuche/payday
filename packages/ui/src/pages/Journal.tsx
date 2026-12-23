@@ -5,6 +5,7 @@ import { ApiError, ledgerApi, type Account, type DraftDto, type JournalQuery, ty
 import { formatCents, parseAmount } from "../booking/format";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
+import { useFiscalYear } from "../fiscal-year";
 import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import type { CategorySetting } from "@payday/core";
@@ -16,12 +17,6 @@ import { useLayoutStore } from "../table/useLayout";
 
 const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text";
 const today = () => new Date().toISOString().slice(0, 10);
-const addDays = (d: string, n: number) => {
-  const x = new Date(`${d}T00:00:00Z`);
-  x.setUTCDate(x.getUTCDate() + n);
-  return x.toISOString().slice(0, 10);
-};
-
 export function JournalPage() {
   const { t } = useTranslation();
   const { current } = useCompany();
@@ -53,8 +48,8 @@ function Journal({ companyId }: { companyId: string }) {
   const COLS = journalColumns(categories);
   const [catFilter, setCatFilter] = useState<Record<string, string>>({});
 
-  const [fyDate, setFyDate] = useState(today);
-  const fy = useQuery({ queryKey: ["fiscal-year", companyId, fyDate], queryFn: () => api.fiscalYear(fyDate) });
+  const { current: fyCurrent } = useFiscalYear();
+  const fy = { data: fyCurrent };
   const [filter, setFilter] = useState({ text: "", from: "", to: "", account: "", min: "", max: "" });
   const minC = parseAmount(filter.min, lang);
   const maxC = parseAmount(filter.max, lang);
@@ -203,22 +198,7 @@ function Journal({ companyId }: { companyId: string }) {
         </Panel>
       )}
 
-      <Panel
-        title={t("journal.entries")}
-        actions={
-          <span className="flex items-center gap-2 text-sm">
-            <Button aria-label={t("journal.prevYear")} data-testid="fy-prev" disabled={!fy.data} onClick={() => fy.data && setFyDate(addDays(fy.data.start, -1))}>
-              ‹
-            </Button>
-            <span data-testid="fy-label" className="num min-w-24 text-center">
-              {fy.data ? t("journal.fiscalYear", { label: fy.data.label }) : "…"}
-            </span>
-            <Button aria-label={t("journal.nextYear")} data-testid="fy-next" disabled={!fy.data} onClick={() => fy.data && setFyDate(addDays(fy.data.end, 1))}>
-              ›
-            </Button>
-          </span>
-        }
-      >
+      <Panel title={t("journal.entries")}>
         <form role="search" className="mb-3 grid gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6" onSubmit={(e) => e.preventDefault()}>
           <input data-testid="filter-text" aria-label={t("journal.filter.text")} placeholder={t("journal.filter.text")} className={INPUT} value={filter.text} onChange={setF("text")} />
           <input data-testid="filter-account" aria-label={t("journal.filter.account")} placeholder={t("journal.filter.account")} className={INPUT} value={filter.account} onChange={setF("account")} />

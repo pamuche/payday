@@ -7,7 +7,8 @@ import { ledgerApi } from "../api/client";
 import { formatCents } from "../booking/format";
 import { Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
-import { PeriodPicker, useDefaultRange, type Range } from "../reports/PeriodPicker";
+import { PeriodPicker, type Range } from "../reports/PeriodPicker";
+import { useYearRange } from "../fiscal-year";
 import { saldo } from "../reports/period";
 import { errorText } from "./Journal";
 
@@ -41,8 +42,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const api = useMemo(() => ledgerApi(companyId), [companyId]);
   const search = useSearch({ strict: false }) as { from?: string; to?: string };
   const navigate = useNavigate();
-  const fallback = useDefaultRange(companyId);
-  const range: Range | undefined = search.from && search.to ? { from: search.from, to: search.to } : fallback;
+  const range: Range | undefined = useYearRange(search);
   const setRange = (r: Range) => void navigate({ to: "/trial-balance", search: r, replace: true });
   const [onlyBalance, setOnlyBalance] = useState(false);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
@@ -58,7 +58,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
   return (
     <Panel
       title={t("susa.title")}
-      actions={<PeriodPicker companyId={companyId} value={range} onChange={setRange} />}
+      actions={<PeriodPicker value={range} onChange={setRange} />}
     >
       {categories.length > 0 && (
         <div className="mb-3 rounded-sm border border-border p-3">

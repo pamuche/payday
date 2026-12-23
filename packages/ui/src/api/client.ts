@@ -329,6 +329,14 @@ export interface BatchInfoDto {
   undoneBy?: string;
   items: number;
 }
+export interface FiscalYearListDto {
+  start: string;
+  end: string;
+  label: string;
+  short: boolean;
+  closed: boolean;
+}
+
 export interface FiscalYearDto {
   start: string;
   end: string;
@@ -352,6 +360,7 @@ export function ledgerApi(companyId: string) {
     saveDraft: (d: DraftDto) => api<{ id: string }>(c(`/drafts/${d.id}`), { method: "PUT", body: d }),
     post: (d: DraftDto) => api<PostedDto>(c("/entries"), { method: "POST", body: d }),
     fiscalYear: (date: string) => api<FiscalYearDto>(c(`/fiscal-year?date=${date}`)),
+    fiscalYears: (today: string) => api<FiscalYearListDto[]>(c(`/fiscal-years?date=${today}`)),
     entries: (q: JournalQuery) => {
       const p = new URLSearchParams(Object.entries(q).filter((kv): kv is [string, string] => !!kv[1]));
       return api<PostedDto[]>(c(`/entries${p.size ? `?${p}` : ""}`));

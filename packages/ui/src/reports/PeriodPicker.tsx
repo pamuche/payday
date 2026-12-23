@@ -1,11 +1,8 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ledgerApi } from "../api/client";
-import { Button } from "../components/ui";
-import { addDays, periodsOf } from "./period";
+import { useFiscalYear } from "../fiscal-year";
+import { periodsOf } from "./period";
 
-// Fiscal year (‹ ›) and a period inside it: whole year, quarter, month or a custom range.
+// A period inside the selected fiscal year: whole year, quarter, month or a custom range.
 
 export interface Range {
   from: string;
@@ -14,32 +11,18 @@ export interface Range {
 
 const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text";
 
-export function PeriodPicker({ companyId, value, onChange }: { companyId: string; value: Range | undefined; onChange: (r: Range) => void }) {
+export function PeriodPicker({ value, onChange }: { value: Range | undefined; onChange: (r: Range) => void }) {
   const { t, i18n } = useTranslation();
-  const api = useMemo(() => ledgerApi(companyId), [companyId]);
-  const anchor = value?.from ?? new Date().toISOString().slice(0, 10);
-  const fy = useQuery({ queryKey: ["fiscal-year", companyId, anchor], queryFn: () => api.fiscalYear(anchor) });
-  const periods = fy.data ? periodsOf(fy.data) : [];
+  // The fiscal year is chosen in the top bar (pill); here only the period inside it.
+  const { current: fy } = useFiscalYear();
+  const periods = fy ? periodsOf(fy) : [];
   const current = periods.find((p) => value && p.from === value.from && p.to === value.to);
   const monthName = (n: number) => new Date(Date.UTC(2000, n - 1, 1)).toLocaleString(i18n.language === "en" ? "en" : "de", { month: "long", timeZone: "UTC" });
   const label = (p: (typeof periods)[number]) =>
     p.kind === "year" ? t("reports.wholeYear") : p.kind === "quarter" ? t("reports.quarter", { n: p.n }) : `${monthName(p.n!)} ${p.from.slice(0, 4)}`;
-  const goYear = async (date: string) => {
-    const next = await api.fiscalYear(date);
-    onChange({ from: next.start, to: next.end });
-  };
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <Button aria-label={t("journal.prevYear")} data-testid="fy-prev" disabled={!fy.data} onClick={() => fy.data && goYear(addDays(fy.data.start, -1))}>
-        ‹
-      </Button>
-      <span data-testid="fy-label" className="num min-w-20 text-center">
-        {fy.data ? t("journal.fiscalYear", { label: fy.data.label }) : "…"}
-      </span>
-      <Button aria-label={t("journal.nextYear")} data-testid="fy-next" disabled={!fy.data} onClick={() => fy.data && goYear(addDays(fy.data.end, 1))}>
-        ›
-      </Button>
       <select
         data-testid="period"
         aria-label={t("reports.period")}
@@ -59,15 +42,15 @@ export function PeriodPicker({ companyId, value, onChange }: { companyId: string
           {t("reports.custom")}
         </option>
       </select>
-      {fy.data && value && (
+      {fy && value && (
         <>
           <input
             data-testid="period-from"
             type="date"
             aria-label={t("journal.filter.from")}
             className={INPUT}
-            min={fy.data.start}
-            max={fy.data.end}
+            min={fy.start}
+            max={fy.end}
             value={value.from}
             onChange={(e) => e.target.value && onChange({ from: e.target.value, to: value.to < e.target.value ? e.target.value : value.to })}
           />
@@ -78,7 +61,7 @@ export function PeriodPicker({ companyId, value, onChange }: { companyId: string
             aria-label={t("journal.filter.to")}
             className={INPUT}
             min={value.from}
-            max={fy.data.end}
+            max={fy.end}
             value={value.to}
             onChange={(e) => e.target.value && onChange({ from: value.from, to: e.target.value })}
           />
@@ -86,12 +69,4 @@ export function PeriodPicker({ companyId, value, onChange }: { companyId: string
       )}
     </div>
   );
-}
-
-/** The whole fiscal year of today, once known. */
-export function useDefaultRange(companyId: string): Range | undefined {
-  const api = useMemo(() => ledgerApi(companyId), [companyId]);
-  const d = new Date().toISOString().slice(0, 10);
-  const fy = useQuery({ queryKey: ["fiscal-year", companyId, d], queryFn: () => api.fiscalYear(d) });
-  return fy.data ? { from: fy.data.start, to: fy.data.end } : undefined;
 }

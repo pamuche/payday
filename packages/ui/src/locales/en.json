@@ -423,5 +423,9 @@
     "save": "Save",
     "cancel": "Cancel",
     "saved": "{{code}} saved."
+  },
+  "fiscalYear": {
+    "choose": "Choose fiscal year",
+    "closed": "closed"
   }
 }
