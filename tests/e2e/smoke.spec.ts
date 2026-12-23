@@ -33,12 +33,13 @@ test("colour palette can be chosen and is remembered", async ({ page }) => {
   await expect(page.getByTestId("palette-ozean")).toHaveAttribute("aria-checked", "true");
 });
 
-test("dark mode can be switched and is remembered", async ({ page }) => {
-  await page.goto("/");
+test("dark mode can be switched in the settings and is remembered", async ({ page }) => {
+  await page.goto("/settings");
   const html = page.locator("html");
-  const wasDark = ((await html.getAttribute("class")) ?? "").includes("dark");
-  await page.getByTestId("dark-toggle").click();
-  await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/);
+  await page.getByTestId("mode").selectOption("dark");
+  await expect(html).toHaveClass(/dark/);
   await page.reload();
-  await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/);
+  await expect(html).toHaveClass(/dark/);
+  await page.getByTestId("mode").selectOption("light");
+  await expect(html).toHaveClass(/^(?!.*dark)/);
 });

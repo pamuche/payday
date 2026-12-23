@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useCompany } from "./company";
 import { CompanyLogo } from "./components/CompanyLogo";
 import { FiscalYearPill, FiscalYearProvider } from "./fiscal-year";
-import { resolveMode, useThemeSetting } from "./theme/theme";
 
 export const NAV = [
   { to: "/", key: "dashboard" },
@@ -67,8 +66,6 @@ function CompanyBar() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const [theme, setTheme] = useThemeSetting();
-  const dark = resolveMode(theme.mode) === "dark";
   return (
     <FiscalYearProvider>
       <div className="flex min-h-screen flex-wrap bg-bg text-text">
@@ -98,16 +95,6 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="min-w-0 flex-[999_1_560px]">
           <header className="flex items-center justify-end gap-2 border-b border-border bg-surface px-6 py-2">
             <FiscalYearPill />
-            <button
-              type="button"
-              data-testid="dark-toggle"
-              onClick={() =>
-                setTheme({ ...theme, mode: dark ? "light" : "dark" })
-              }
-              className="min-h-8 rounded-sm border border-border-strong px-2 text-sm hover:bg-subtle"
-            >
-              {dark ? t("settings.lightMode") : t("settings.darkMode")}
-            </button>
           </header>
           <main className="px-6 py-5">{children}</main>
         </div>

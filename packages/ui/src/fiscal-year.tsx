@@ -86,7 +86,7 @@ export function FiscalYearPill() {
   }, [open]);
   if (!current) return null;
   return (
-    <div ref={box} className="relative mr-auto">
+    <div ref={box} className="relative">
       <button
         type="button"
         data-testid="fy-pill"
@@ -105,7 +105,7 @@ export function FiscalYearPill() {
           role="listbox"
           data-testid="fy-list"
           aria-label={t("fiscalYear.choose")}
-          className="absolute left-0 top-full z-20 mt-1 min-w-56 rounded-sm border border-border bg-surface py-1 shadow-md"
+          className="absolute right-0 top-full z-20 mt-1 min-w-56 rounded-sm border border-border bg-surface py-1 shadow-md"
         >
           {years.map((y) => {
             const active = y.start === current.start;
