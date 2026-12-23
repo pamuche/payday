@@ -48,3 +48,41 @@ test("Geschäftspartner: numbers, filter, rename with preview, delete", async ({
   await expect(page.getByTestId("partners-message")).toContainText("gelöscht");
   await expect(page.getByTestId("partner-row-Kunde Süd")).toHaveCount(0);
 });
+
+// C18: a booking carries a Geschäftspartner; the journal shows it, and a rename shows on the booking.
+test("booking with a Geschäftspartner: shown in the journal, rename follows", async ({ page }) => {
+  await createCompany(page, "Partnerbuchung GmbH");
+  await page.getByRole("link", { name: "Geschäftspartner" }).click();
+  await page.getByTestId("partner-add").click();
+  await page.getByTestId("partner-name").fill("Bank Gebühren AG");
+  await page.getByTestId("partner-create").click();
+  await expect(page.getByTestId("partner-row-Bank Gebühren AG")).toContainText("70000");
+
+  await page.getByRole("link", { name: "Buchen" }).click();
+  await page.getByTestId("direction-out").click();
+  await page.getByTestId("book-date").fill("2026-01-15");
+  await page.getByTestId("book-amount").fill("10,00");
+  await page.getByTestId("book-counter").fill("zins");
+  await page.getByRole("option", { name: /590\s*Zinsen/ }).click();
+  await page.getByTestId("book-partner").fill("gebühr");
+  await page.getByRole("option", { name: /Bank Gebühren AG/ }).click();
+  await expect(page.getByTestId("book-partner")).toHaveValue("70000 Bank Gebühren AG");
+  await page.getByTestId("book-post").click();
+  await expect(page.getByTestId("book-done")).toContainText("2026/1");
+  await expect(page.getByTestId("book-partner")).toHaveValue("");
+
+  await page.getByRole("link", { name: "Journal" }).click();
+  await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().click();
+  await expect(page.getByTestId("detail-partner").first()).toHaveText("70000 Bank Gebühren AG");
+
+  await page.getByRole("link", { name: "Geschäftspartner" }).click();
+  await page.getByTestId("partner-edit-Bank Gebühren AG").click();
+  await page.getByTestId("partner-name").fill("Hausbank AG");
+  await page.getByTestId("partner-check").click();
+  await page.getByTestId("partner-save").click();
+  await expect(page.getByTestId("partner-row-Hausbank AG")).toBeVisible();
+
+  await page.getByRole("link", { name: "Journal" }).click();
+  await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().click();
+  await expect(page.getByTestId("detail-partner").first()).toHaveText("70000 Hausbank AG");
+});

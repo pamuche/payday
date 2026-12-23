@@ -1,3 +1,4 @@
+import { partnerLabel, usePartners } from "../booking/PartnerPicker";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -262,6 +263,7 @@ function Journal({ companyId }: { companyId: string }) {
             open === r.entry.id ? (
               <EntryDetail
                 row={r}
+                companyId={companyId}
                 categories={categories}
                 onCategories={async (values) => {
                   try {
@@ -312,6 +314,7 @@ function Journal({ companyId }: { companyId: string }) {
 
 function EntryDetail(p: {
   row: JournalRow;
+  companyId: string;
   categories: readonly CategorySetting[];
   onCategories: (values: Record<string, string>) => Promise<void>;
   byNo: Map<string, Account>;
@@ -325,6 +328,9 @@ function EntryDetail(p: {
   const { t } = useTranslation();
   const e = p.row.entry;
   const vat = useHasVat();
+  const partners = usePartners(p.companyId);
+  const partnerOf = new Map((partners.data ?? []).map((x) => [x.id, x]));
+  const withPartner = e.lines.some((l) => l.partyId);
   const [date, setDate] = useState(() => (today() > e.date ? today() : e.date));
   const [text, setText] = useState(() => t("journal.stornoText", { no: p.row.no, text: e.text }));
   const [busy, setBusy] = useState(false);
@@ -334,6 +340,7 @@ function EntryDetail(p: {
         <thead>
           <tr className="text-left text-muted">
             <th className="py-1 font-medium">{t("book.account")}</th>
+            {withPartner && <th className="py-1 font-medium">{t("book.partner")}</th>}
             <th className="py-1 font-medium">{t("book.lineText")}</th>
             <th className="num py-1 text-right font-medium">{t("book.debit")}</th>
             <th className="num py-1 text-right font-medium">{t("book.credit")}</th>
@@ -346,6 +353,11 @@ function EntryDetail(p: {
                 {accountLabel(l.account, p.byNo)}
                 {vat && l.taxCode && <span className="text-xs text-muted"> ({l.taxCode})</span>}
               </td>
+              {withPartner && (
+                <td className="py-1" data-testid="detail-partner">
+                  {l.partyId ? (partnerOf.get(l.partyId) ? partnerLabel(partnerOf.get(l.partyId)!) : "…") : ""}
+                </td>
+              )}
               <td className="py-1">{l.text ?? ""}</td>
               <td className="num py-1 text-right">{l.side === "debit" ? formatCents(l.amount, p.lang) : ""}</td>
               <td className="num py-1 text-right">{l.side === "credit" ? formatCents(l.amount, p.lang) : ""}</td>

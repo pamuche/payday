@@ -14,6 +14,7 @@ export function toLineDto(l: DraftLine): DraftLineDto {
   if (l.taxCode !== undefined) out.taxCode = l.taxCode;
   if (l.amountIs) out.amountIs = l.amountIs;
   if (l.text) out.text = l.text;
+  if (l.partyId) out.partyId = l.partyId;
   return out;
 }
 

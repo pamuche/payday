@@ -12,6 +12,7 @@ export interface GridRow {
   /** "" = no tax (or the account's automatic code) */
   taxCode: string;
   text: string;
+  partyId?: string | undefined;
 }
 
 export type RowProblem = "account" | "amount" | "both_sides";
@@ -69,6 +70,7 @@ export function evaluateGrid(rows: readonly GridRow[], lang: "de" | "en", opts: 
     else if (r.taxCode) line.taxCode = r.taxCode;
     else if (!opts.autoAccounts.has(r.account)) line.taxCode = null;
     if (r.text.trim()) line.text = r.text.trim();
+    if (r.partyId) line.partyId = r.partyId;
     lines.push(line);
   }
   return {

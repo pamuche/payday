@@ -5,6 +5,7 @@ import { vatAt } from "@payday/core";
 import { ApiError, ledgerApi, type DraftDto, type LedgerIssueDto, type PostedDto } from "../api/client";
 import { Button, Notice, Panel } from "../components/ui";
 import { AccountPicker } from "./AccountPicker";
+import { PartnerPicker } from "./PartnerPicker";
 import { balanceRows, emptyRow, evaluateGrid, type GridRow, type RowProblem } from "./expert";
 import { formatRate, newEntryId, rateOn, toLineDto } from "./format";
 import { Preview } from "./Preview";
@@ -104,6 +105,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
                   <th className="w-32 py-1 pr-2 text-right font-medium">{t("book.debit")}</th>
                   <th className="w-32 py-1 pr-2 text-right font-medium">{t("book.credit")}</th>
                   {vatOn && <th className="w-36 py-1 pr-2 font-medium">{t("book.tax")}</th>}
+                  <th className="w-48 py-1 pr-2 font-medium">{t("book.partner")}</th>
                   <th className="py-1 pr-2 font-medium">{t("book.lineText")}</th>
                   <th className="w-10 py-1"><span className="sr-only">{t("book.removeRow")}</span></th>
                 </tr>
@@ -159,6 +161,16 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
                         </td>
                       )}
                       <td className="py-1 pr-2">
+                        <PartnerPicker
+                          hideLabel
+                          companyId={companyId}
+                          label={t("book.rowPartner", { n: i + 1 })}
+                          value={r.partyId}
+                          onChange={(p) => update(r.key, { partyId: p })}
+                          testId={`row-${i}-partner`}
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
                         <input
                           aria-label={t("book.rowText", { n: i + 1 })}
                           value={r.text}
@@ -182,7 +194,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
                 })}
                 {[...grid.problems.entries()].length > 0 && (
                   <tr>
-                    <td colSpan={vatOn ? 6 : 5} className="pt-1 text-sm text-danger" data-testid="expert-problems">
+                    <td colSpan={vatOn ? 7 : 6} className="pt-1 text-sm text-danger" data-testid="expert-problems">
                       {rows.map((r, i) => {
                         const p = grid.problems.get(r.key);
                         return p ? <div key={r.key}>{t("book.rowProblem", { n: i + 1, problem: t(`book.problem_${p as RowProblem}`) })}</div> : null;

@@ -126,7 +126,11 @@
     "balanced": "balanced",
     "difference": "Difference {{amount}}",
     "addRow": "+ Row",
-    "balance": "Balance"
+    "balance": "Balance",
+    "partner": "Business partner",
+    "searchPartner": "Search name or number …",
+    "noPartner": "No business partner found",
+    "rowPartner": "Business partner row {{n}}"
   },
   "companies": {
     "title": "Companies",

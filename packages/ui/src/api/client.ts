@@ -254,6 +254,7 @@ export interface DraftLineDto {
   taxCode?: string | null;
   amountIs?: "gross" | "net";
   text?: string;
+  partyId?: string;
 }
 export interface DraftDto {
   id: string;
@@ -272,6 +273,7 @@ export interface JournalLineDto {
   taxCode?: string;
   taxRate?: string;
   text?: string;
+  partyId?: string;
 }
 export interface PreparedDto {
   id: string;

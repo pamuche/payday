@@ -17,6 +17,8 @@ export interface SimpleBooking {
   /** undefined = the counter-account's automatic code, null = no tax. */
   taxCode?: string | null;
   text?: string;
+  /** Geschäftspartner (C18): set on both lines. */
+  partyId?: string;
 }
 
 /** The draft lines for a simple booking. The tax code sits on the counter-account line. */
@@ -37,6 +39,10 @@ export function simpleLines(b: SimpleBooking): DraftLine[] {
   if (b.text) {
     counter.text = b.text;
     money.text = b.text;
+  }
+  if (b.partyId) {
+    counter.partyId = b.partyId;
+    money.partyId = b.partyId;
   }
   return b.direction === "out" ? [counter, money] : [money, counter];
 }

@@ -20,6 +20,12 @@ describe("expert grid", () => {
     expect(r.difference.isZero()).toBe(true);
   });
 
+  it("a Geschäftspartner per row goes onto that line only (C18)", () => {
+    const r = evaluateGrid([row({ account: "590", debit: "5,00", partyId: "p1" }), row({ account: "100", credit: "5,00" })], "de", opts);
+    expect(r.lines[0]!.partyId).toBe("p1");
+    expect(r.lines[1]).not.toHaveProperty("partyId");
+  });
+
   it("each row problem is reported for its row; empty rows are ignored", () => {
     const a = row({ debit: "10,00" });
     const b = row({ account: "590", debit: "1", credit: "1" });

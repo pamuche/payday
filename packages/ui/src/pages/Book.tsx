@@ -6,6 +6,7 @@ import { simpleLines, vatAt } from "@payday/core";
 import { ApiError, ledgerApi, type DraftDto, type LedgerIssueDto, type PostedDto, type TaxCode } from "../api/client";
 import { useCompany } from "../company";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
+import { PartnerPicker } from "../booking/PartnerPicker";
 import { AccountPicker } from "../booking/AccountPicker";
 import { KINDS_FOR, formatRate, newEntryId, parseAmount, rateOn, toLineDto } from "../booking/format";
 import { Preview } from "../booking/Preview";
@@ -81,6 +82,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   const [counter, setCounter] = useState<string>();
   const [tax, setTax] = useState("auto"); // "auto" | "none" | code id
   const [text, setText] = useState("");
+  const [partyId, setPartyId] = useState<string>();
   const [cats, setCats] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
@@ -107,7 +109,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           id,
           date,
           text,
-          lines: simpleLines({ direction, moneyAccount, counterAccount: counter, amount, text, ...(taxCode !== undefined ? { taxCode } : {}) }).map(toLineDto),
+          lines: simpleLines({ direction, moneyAccount, counterAccount: counter, amount, text, ...(partyId ? { partyId } : {}), ...(taxCode !== undefined ? { taxCode } : {}) }).map(toLineDto),
         }
       : undefined;
   const deferred = useDeferredValue(draft);
@@ -122,6 +124,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
     setCats({});
     setAmountText("");
     setCounter(undefined);
+    setPartyId(undefined);
     setText("");
   }
   const post = useMutation({
@@ -209,6 +212,8 @@ function SimpleBooking({ companyId }: { companyId: string }) {
             onChange={setCounter}
             testId="book-counter"
           />
+
+          <PartnerPicker companyId={companyId} label={t("book.partner")} value={partyId} onChange={setPartyId} testId="book-partner" />
 
           {vatOn && (
             <label className="flex flex-col gap-1 text-sm text-muted">

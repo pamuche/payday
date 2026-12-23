@@ -126,7 +126,11 @@
     "balanced": "ausgeglichen",
     "difference": "Differenz {{amount}}",
     "addRow": "+ Zeile",
-    "balance": "Ausgleichen"
+    "balance": "Ausgleichen",
+    "partner": "Geschäftspartner",
+    "searchPartner": "Name oder Nummer suchen …",
+    "noPartner": "Kein Geschäftspartner gefunden",
+    "rowPartner": "Geschäftspartner Zeile {{n}}"
   },
   "companies": {
     "title": "Firmen",

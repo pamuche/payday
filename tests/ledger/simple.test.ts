@@ -21,6 +21,17 @@ describe.each(charts)("simple booking (%s)", (_id, chart) => {
     expect(lines.every((l) => l.text === "Gebühr")).toBe(true);
   });
 
+  it("a Geschäftspartner (C18) is set on both lines and kept after tax expansion", () => {
+    const partyId = "0190a000-0000-7000-8000-000000000001";
+    const lines = simpleLines({ direction: "out", moneyAccount: bank, counterAccount: interest, amount: Money.parse("119,00"), taxCode: "VSt19", partyId });
+    expect(lines.map((l) => l.partyId)).toEqual([partyId, partyId]);
+    const p = prepareEntry(draft("2026-01-15", lines), ctx);
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.value.lines.filter((l) => l.kind === "main").every((l) => l.partyId === partyId)).toBe(true);
+    expect(simpleLines({ direction: "in", moneyAccount: bank, counterAccount: interest, amount: Money.parse("1,00") }).some((l) => "partyId" in l)).toBe(false);
+  });
+
   it("income puts the money account on the debit side; no tax when null", () => {
     const capital = role(chart, "gezeichnetes_kapital");
     const lines = simpleLines({ direction: "in", moneyAccount: bank, counterAccount: capital, amount: Money.parse("25000,00"), taxCode: null });

@@ -379,6 +379,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | row problems | missing account, missing amount and amounts on both sides are reported per row; empty rows are ignored |
 | difference and Ausgleichen | difference = Soll − Haben; Ausgleichen puts it into an empty row on the other side |
 | VAT | without VAT no row gets a tax code; with VAT an automatic account keeps its own code |
+| partner per row | a row's Geschäftspartner goes onto that line only (C18) |
 
 **[booking-format.test.ts](../packages/ui/test/booking-format.test.ts)** — booking dialog helpers
 
@@ -435,6 +436,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | automatic account | without a tax code the account's automatic code applies |
 | property | every simple booking balances after tax expansion and the money account always gets the gross amount |
 | money accounts | configured banks first, then bank and cash by role; no inactive accounts, no duplicates |
+| Geschäftspartner | the partner is set on both lines and kept on the main lines after tax expansion; no partner → no `partyId` (C18) |
 
 **[batch.test.ts](../tests/ledger/batch.test.ts)** — batch editing in the core (C15)
 
@@ -547,6 +549,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | numbers, filter, rename, delete | an empty list says what to do; a supplier gets Kreditor 70000, a customer Debitor 10000; filter Kreditoren and search by number; an empty name is refused; renaming is previewed and saved; an unused contact is deleted after a second click |
+| booking with a partner | the simple dialog finds a partner by name and posts it; the journal details show "70000 name"; after renaming the partner the booking shows the new name; the field is empty for the next booking |
 
 **[no-vat.spec.ts](../tests/e2e/no-vat.spec.ts)** — a company without VAT sees no tax anywhere (C17)
 
