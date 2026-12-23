@@ -76,6 +76,9 @@ function SimpleBooking({ companyId }: { companyId: string }) {
 
   const [id, setId] = useState(newEntryId);
   const [direction, setDirection] = useState<"out" | "in">("out");
+  /** paid: against bank/cash, no Personenkonto. account: on Rechnung, against the Sammelkonto (C18). */
+  const [settle, setSettle] = useState<"paid" | "account">("paid");
+  const collective = useQuery({ queryKey: ["collective", companyId], queryFn: () => api.collectiveAccounts() });
   const [date, setDate] = useState(today);
   const [moneyAccount, setMoneyAccount] = useState<string>();
   const [amountText, setAmountText] = useState("");
@@ -103,13 +106,16 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   }, [counter]);
   const taxCode: string | null | undefined = !vatOn ? null : counterAcc?.auto ? undefined : tax === "auto" || tax === "none" ? null : tax;
 
+  const onAccount = settle === "account" ? (direction === "out" ? collective.data?.kreditor : collective.data?.debitor) ?? undefined : undefined;
+  const settleAccount = settle === "account" ? onAccount?.number : moneyAccount;
+  const needsPartner = settle === "account" && !partyId;
   const draft: DraftDto | undefined =
-    moneyAccount && counter && amount && amount.cents > 0n
+    settleAccount && !needsPartner && counter && amount && amount.cents > 0n
       ? {
           id,
           date,
           text,
-          lines: simpleLines({ direction, moneyAccount, counterAccount: counter, amount, text, ...(partyId ? { partyId } : {}), ...(taxCode !== undefined ? { taxCode } : {}) }).map(toLineDto),
+          lines: simpleLines({ direction, moneyAccount: settleAccount, counterAccount: counter, amount, text, ...(partyId ? { partyId } : {}), ...(taxCode !== undefined ? { taxCode } : {}) }).map(toLineDto),
         }
       : undefined;
   const deferred = useDeferredValue(draft);
@@ -196,6 +202,30 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           </div>
           {amountInvalid && <p className="-mt-2 text-sm text-danger">{t("book.amountInvalid")}</p>}
 
+          <div role="radiogroup" aria-label={t("book.settle")} className="grid grid-cols-2 gap-1 rounded-sm border border-border-strong p-0.5">
+            {(["paid", "account"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={settle === s}
+                data-testid={`settle-${s}`}
+                onClick={() => setSettle(s)}
+                className={`min-h-8 rounded-sm text-sm ${settle === s ? "bg-accent font-semibold text-on-accent" : "text-text hover:bg-subtle"}`}
+              >
+                {t(`book.settle_${s}`)}
+              </button>
+            ))}
+          </div>
+
+          {settle === "account" ? (
+            <div className="flex flex-col gap-1 text-sm text-muted">
+              {t(direction === "out" ? "book.onAccountOut" : "book.onAccountIn")}
+              <span data-testid="book-collective" className={`${INPUT} content-center bg-subtle text-text`}>
+                {onAccount ? `${onAccount.number} ${onAccount.name}` : t("book.noCollective")}
+              </span>
+            </div>
+          ) : (
           <label className="flex flex-col gap-1 text-sm text-muted">
             {t(direction === "out" ? "book.paidFrom" : "book.receivedOn")}
             <select data-testid="book-money" value={moneyAccount ?? ""} onChange={(e) => setMoneyAccount(e.target.value)} className={INPUT}>
@@ -204,6 +234,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
               ))}
             </select>
           </label>
+          )}
 
           <AccountPicker
             label={t(direction === "out" ? "book.counterOut" : "book.counterIn")}
@@ -214,6 +245,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           />
 
           <PartnerPicker companyId={companyId} label={t("book.partner")} value={partyId} onChange={setPartyId} testId="book-partner" />
+          {needsPartner && <p data-testid="book-needs-partner" className="-mt-2 text-sm text-muted">{t("book.needsPartner")}</p>}
 
           {vatOn && (
             <label className="flex flex-col gap-1 text-sm text-muted">

@@ -396,6 +396,7 @@ export function ledgerApi(companyId: string) {
   return {
     accounts: (q = "") => api<Account[]>(c(`/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
     moneyAccounts: () => api<Account[]>(c("/money-accounts")),
+    collectiveAccounts: () => api<{ debitor: Account | null; kreditor: Account | null }>(c("/collective-accounts")),
     taxCodes: () => api<TaxCode[]>(c("/tax-codes")),
     config: () => api<CompanyConfig>(c("/config")),
     preview: (d: DraftDto) => api<PreviewDto>(c("/preview"), { method: "POST", body: d }),

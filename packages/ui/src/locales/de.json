@@ -130,7 +130,14 @@
     "partner": "Geschäftspartner",
     "searchPartner": "Name oder Nummer suchen …",
     "noPartner": "Kein Geschäftspartner gefunden",
-    "rowPartner": "Geschäftspartner Zeile {{n}}"
+    "rowPartner": "Geschäftspartner Zeile {{n}}",
+    "settle": "Zahlung",
+    "settle_paid": "Sofort bezahlt",
+    "settle_account": "Auf Rechnung",
+    "onAccountOut": "Gegen Verbindlichkeiten (Kreditor)",
+    "onAccountIn": "Gegen Forderungen (Debitor)",
+    "noCollective": "Kein Sammelkonto im Kontenrahmen",
+    "needsPartner": "Auf Rechnung braucht einen Geschäftspartner: er bekommt sein Personenkonto bei dieser Buchung."
   },
   "companies": {
     "title": "Firmen",
@@ -489,7 +496,7 @@
       "kreditorNo": "Kreditor-Nr.",
       "active": "Aktiv"
     },
-    "autoNumber": "wird automatisch vergeben",
+    "autoNumber": "wird bei der ersten Buchung auf Rechnung vergeben",
     "numbersHint": "Die Personenkonto-Nummern kommen aus dem Kontenrahmen (Debitoren 10000–69999, Kreditoren 70000–99999) und sind fest, sobald es Buchungen gibt. Name, Anschrift und IBAN können jederzeit geändert werden; die Buchungen zeigen dann den neuen Namen. Jede Änderung wird protokolliert.",
     "check": "Änderungen prüfen",
     "save": "Speichern",

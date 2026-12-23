@@ -6,7 +6,8 @@ import {
   Rate,
   checkParty,
   checkPartyChange,
-  assignPersonalNumbers,
+  nextPersonalNumber,
+  personalAccountsNeeded,
   type PersonalAccountRanges,
   parseCompanyConfig,
   postEntry,
@@ -300,15 +301,15 @@ export class LedgerService {
   }
 
   /**
-   * A new contact; customers and suppliers get their next Personenkonto number from `ranges`
-   * (the chart's personal_accounts).
+   * A new contact: only a master-data record. Its Personenkonto numbers are assigned when it is
+   * first posted on a collective account (see assignPersonalAccounts); numbers sent are ignored.
    */
-  async createParty(companyId: string, party: Omit<Party, "id">, opts: { ranges?: PersonalAccountRanges | undefined } = {}): Promise<string> {
+  async createParty(companyId: string, party: Omit<Party, "id">): Promise<string> {
     const id = newId(this.env);
     const problems = checkParty({ ...party, id });
     if (problems.length) throw new LedgerError(`invalid contact: ${problems.join(", ")}`);
     return this.tx(companyId, async (db) => {
-      const nums = assignPersonalNumbers(party, opts.ranges, await this.usedPersonalNumbers(db, companyId));
+      const nums: { debitorNo?: string; kreditorNo?: string } = {};
       await db.run(
         `INSERT INTO party (id, tenant_id, company_id, name, roles, iban, vat_id, email, address, debitor_no, kreditor_no, active, created_at, updated_at, origin_device)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -343,7 +344,7 @@ export class LedgerService {
     companyId: string,
     id: string,
     next: Omit<Party, "id">,
-    opts: { ranges?: PersonalAccountRanges | undefined; preview?: boolean } = {},
+    opts: { preview?: boolean } = {},
   ): Promise<{ ok: boolean; issues: string[]; changes: ConfigChange[] }> {
     return this.tx(companyId, async (db) => {
       const [row] = await db.all<Row>("SELECT * FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [id, companyId, this.ctx.tenantId]);
@@ -351,14 +352,13 @@ export class LedgerService {
       const before = partyOf(row);
       const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
       const inUse = Number(u?.n ?? 0) > 0;
-      const used = await this.usedPersonalNumbers(db, companyId, id);
+      // The Personenkonto numbers are the system's (assigned at posting); input can't change them.
       const wanted: Party = { ...next, id, name: next.name.trim() };
-      if (wanted.debitorNo === undefined && before.debitorNo) wanted.debitorNo = before.debitorNo;
-      if (wanted.kreditorNo === undefined && before.kreditorNo) wanted.kreditorNo = before.kreditorNo;
-      Object.assign(wanted, assignPersonalNumbers(wanted, opts.ranges, used));
+      delete wanted.debitorNo;
+      delete wanted.kreditorNo;
+      if (before.debitorNo) wanted.debitorNo = before.debitorNo;
+      if (before.kreditorNo) wanted.kreditorNo = before.kreditorNo;
       const issues = checkPartyChange(before, wanted, inUse);
-      for (const [k, list] of [["debitorNo", used.debitor], ["kreditorNo", used.kreditor]] as const)
-        if (wanted[k] && list.includes(wanted[k]!)) issues.push(`number ${wanted[k]} is used by another contact`);
       const changes = diffConfig(stripId(before), stripId(wanted));
       if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
       const r = await db.all<Row>(
@@ -781,7 +781,48 @@ export class LedgerService {
       entityId: p.id,
       data: { number, fiscalYear: fy.label, reverses: p.reverses ?? null },
     });
+    await this.assignPersonalAccounts(db, companyId, p.lines, ctx.chart.roles);
     return { ...posted, status: "posted" };
+  }
+
+  /**
+   * Lazy Personenkonten (C18): a contact gets its Debitor or Kreditor number the first time it is
+   * posted on a collective account (Forderungen / Verbindlichkeiten, by role). The next free number
+   * of the chart's range; fixed from then on. Contacts on other lines (paid at once) get none.
+   */
+  private async assignPersonalAccounts(
+    db: Db,
+    companyId: string,
+    lines: readonly { account: string; partyId?: string | undefined }[],
+    roles: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    const need = personalAccountsNeeded(lines, roles);
+    if (need.size === 0) return;
+    const [c] = await db.all<Row>("SELECT manifest FROM company_chart WHERE company_id = ?", [companyId]);
+    const ranges = (json(c?.manifest) as { personalAccounts?: PersonalAccountRanges } | null)?.personalAccounts;
+    if (!ranges) return;
+    const used = await this.usedPersonalNumbers(db, companyId);
+    for (const [partyId, kinds] of need) {
+      const [row] = await db.all<Row>("SELECT debitor_no, kreditor_no FROM party WHERE id = ? AND company_id = ?", [partyId, companyId]);
+      if (!row) continue;
+      const set: Partial<Record<"debitor_no" | "kreditor_no", string>> = {};
+      for (const kind of kinds) {
+        const col = kind === "debitor" ? "debitor_no" : "kreditor_no";
+        if (row[col] != null) continue;
+        const n = nextPersonalNumber(ranges[kind], used[kind]);
+        if (!n) throw new LedgerError(`no free ${kind} number left in ${ranges[kind].from}–${ranges[kind].to}`);
+        used[kind].push(n);
+        set[col] = n;
+      }
+      const cols = Object.keys(set) as ("debitor_no" | "kreditor_no")[];
+      if (cols.length === 0) continue;
+      const r = await db.all<Row>(
+        `UPDATE party SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? RETURNING version`,
+        [...cols.map((k) => set[k]!), this.now(), this.ctx.deviceId, partyId],
+      );
+      await this.repo.logChange(db, companyId, "party", partyId, Number(r[0]!.version), "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "assign_personal_account", entity: "party", entityId: partyId, data: set });
+    }
   }
 
   private async insertLines(

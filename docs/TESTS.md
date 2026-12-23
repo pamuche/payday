@@ -120,8 +120,8 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | Test | Protects |
 |---|---|
 | next number | the first free number of the range, one above the highest used; none when the range is full |
-| assign | customers get a Debitor, suppliers a Kreditor number, a contact with both roles gets both; existing numbers stay; no ranges, no numbers |
 | change in use | a contact with bookings can be renamed (bookings store only its id), but its numbers can't change |
+| lazy Personenkonten | only contacts on a Sammelkonto (by role) need a number: Verbindlichkeiten → Kreditor, Forderungen → Debitor, both for both; bank lines and lines without contact need none; a chart without the roles needs none |
 
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
@@ -254,7 +254,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
-| contacts (C18) | the journal filters by `party`; Kontoblatt lines carry the entry's partners; Kreditor 70000 / Debitor 10000 numbers assigned; IBAN normalised; invalid contact 422; a contact of another company can't be put on a booking; renaming lists the changes and every booking shows the new name; numbers fixed once in use; a contact in use can't be deleted but can be deactivated; an unused one is deleted; other tenants 404 |
+| contacts (C18) | a new contact has no Personenkonto number and numbers sent are ignored; a booking paid at once assigns none; the first posting on Verbindlichkeiten assigns Kreditor 70000, on Forderungen Debitor 10000 (next free per range); input can't change a number; the journal filters by `party`; Kontoblatt lines carry the entry's partners; Kreditor 70000 / Debitor 10000 numbers assigned; IBAN normalised; invalid contact 422; a contact of another company can't be put on a booking; renaming lists the changes and every booking shows the new name; numbers fixed once in use; a contact in use can't be deleted but can be deactivated; an unused one is deleted; other tenants 404 |
 | fiscal years | the header list runs from the first booking (or today) to the next year, newest first, with closed flag; missing date is a 400; other tenants 404 |
 | tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
@@ -552,6 +552,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | numbers, filter, rename, delete | an empty list says what to do; a supplier gets Kreditor 70000, a customer Debitor 10000; filter Kreditoren and search by number; an empty name is refused; renaming is previewed and saved; an unused contact is deleted after a second click |
 | booking with a partner | the simple dialog finds a partner by name and posts it; the journal details show "70000 name"; after renaming the partner the booking shows the new name; the field is empty for the next booking |
 | partner column and filter | journal and Kontoblatt show a "Geschäftspartner" column with "number name" and a Kreditor badge; the journal's partner filter shows only that partner's bookings and clearing it shows all again |
+| on account | "Auf Rechnung" shows the Verbindlichkeiten account, refuses to post without a partner, and posts against it with one |
 
 **[no-vat.spec.ts](../tests/e2e/no-vat.spec.ts)** — a company without VAT sees no tax anywhere (C17)
 

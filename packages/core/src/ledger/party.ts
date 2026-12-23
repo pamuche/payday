@@ -66,26 +66,6 @@ export function nextPersonalNumber(range: DigitRange, used: Iterable<string>): s
   return next <= range.to ? next : undefined;
 }
 
-/** Numbers a contact should have after a change: kept if set, assigned for new customer/supplier roles. */
-export function assignPersonalNumbers(
-  p: Pick<Party, "roles" | "debitorNo" | "kreditorNo">,
-  ranges: PersonalAccountRanges | undefined,
-  used: { debitor: Iterable<string>; kreditor: Iterable<string> },
-): { debitorNo?: string; kreditorNo?: string } {
-  const out: { debitorNo?: string; kreditorNo?: string } = {};
-  if (p.debitorNo) out.debitorNo = p.debitorNo;
-  else if (ranges && p.roles.includes("customer")) {
-    const n = nextPersonalNumber(ranges.debitor, used.debitor);
-    if (n) out.debitorNo = n;
-  }
-  if (p.kreditorNo) out.kreditorNo = p.kreditorNo;
-  else if (ranges && p.roles.includes("supplier")) {
-    const n = nextPersonalNumber(ranges.kreditor, used.kreditor);
-    if (n) out.kreditorNo = n;
-  }
-  return out;
-}
-
 /** What a change to a stored contact may not do. `inUse`: the contact has bookings. */
 export function checkPartyChange(before: Party, after: Party, inUse: boolean): string[] {
   const out = checkParty(after);
@@ -94,6 +74,37 @@ export function checkPartyChange(before: Party, after: Party, inUse: boolean): s
       out.push("the Debitor number can't change once the contact has bookings");
     if (before.kreditorNo && after.kreditorNo !== before.kreditorNo)
       out.push("the Kreditor number can't change once the contact has bookings");
+  }
+  return out;
+}
+
+/**
+ * Personenkonten are a sub-ledger (Nebenbuch) of collective accounts (Sammelkonten) in the
+ * general ledger: a contact posted on a receivables account becomes a Debitor, on a payables
+ * account a Kreditor. The accounts are found by chart role, never by number.
+ */
+export const COLLECTIVE_ROLES = {
+  debitor: ["forderungen_ll"],
+  kreditor: ["verbindlichkeiten_ll"],
+} as const;
+
+export type PersonalKind = keyof typeof COLLECTIVE_ROLES;
+
+/** Which contacts of an entry need which Personenkonto: lines with a contact on a collective account. */
+export function personalAccountsNeeded(
+  lines: readonly { account: string; partyId?: string | undefined }[],
+  roles: Readonly<Record<string, string>>,
+): Map<string, Set<PersonalKind>> {
+  const kindOf = new Map<string, PersonalKind>();
+  for (const kind of ["debitor", "kreditor"] as const)
+    for (const r of COLLECTIVE_ROLES[kind]) if (roles[r]) kindOf.set(roles[r], kind);
+  const out = new Map<string, Set<PersonalKind>>();
+  for (const l of lines) {
+    const kind = kindOf.get(l.account);
+    if (!kind || !l.partyId) continue;
+    const set = out.get(l.partyId) ?? new Set<PersonalKind>();
+    set.add(kind);
+    out.set(l.partyId, set);
   }
   return out;
 }

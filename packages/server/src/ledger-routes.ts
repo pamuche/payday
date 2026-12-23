@@ -13,6 +13,7 @@ import {
   isIsoDate,
   matchEntry,
   moneyAccounts,
+  COLLECTIVE_ROLES,
   parseCompanyConfig,
   trialBalance,
   type BatchChange,
@@ -156,6 +157,14 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const [{ accounts, roles }, config] = await Promise.all([svc.chart(id), svc.config(id)]);
     const byNo = new Map(accounts.map((a) => [a.number, a]));
     return moneyAccounts({ accounts: byNo, roles }, config).map((n) => byNo.get(n)!);
+  });
+
+  /** Sammelkonten for bookings on account (C18): Forderungen (Debitoren), Verbindlichkeiten (Kreditoren), by role. */
+  app.get("/api/companies/:companyId/collective-accounts", async (req) => {
+    const { accounts, roles } = await ledger(req).chart(company(req));
+    const byNo = new Map(accounts.map((a) => [a.number, a]));
+    const pick = (rs: readonly string[]) => rs.map((r) => roles[r]).map((n) => (n ? byNo.get(n) : undefined)).find((a) => a?.active);
+    return { debitor: pick(COLLECTIVE_ROLES.debitor) ?? null, kreditor: pick(COLLECTIVE_ROLES.kreditor) ?? null };
   });
 
   app.get("/api/companies/:companyId/tax-codes", async (req) =>
@@ -324,16 +333,13 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   // ------------------------------------------------------------ contacts (C18)
 
-  const rangesFor = async (req: FastifyRequest) => {
-    const cfg = await ledger(req).config(company(req));
-    return opts.data.charts.get(cfg.chart)?.manifest.personalAccounts;
-  };
   const partyBody = (body: unknown): Omit<Party, "id"> => {
     const b = (body ?? {}) as Record<string, unknown>;
     if (typeof b.name !== "string") throw new BadRequest("name must be text");
     if (!Array.isArray(b.roles) || !b.roles.every((r) => typeof r === "string")) throw new BadRequest("roles must be a list");
     const p: Omit<Party, "id"> = { name: b.name, roles: b.roles as Party["roles"], active: b.active !== false };
-    for (const k of ["iban", "vatId", "email", "address", "debitorNo", "kreditorNo"] as const) {
+    // Debitor/Kreditor numbers are never taken from input: they are assigned at posting.
+    for (const k of ["iban", "vatId", "email", "address"] as const) {
       const v = b[k];
       if (v === undefined || v === null || v === "") continue;
       if (typeof v !== "string") throw new BadRequest(`${k} must be text`);
@@ -346,7 +352,7 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   app.post("/api/companies/:companyId/parties", async (req, reply) => {
     try {
-      const id = await ledger(req).createParty(company(req), partyBody(req.body), { ranges: await rangesFor(req) });
+      const id = await ledger(req).createParty(company(req), partyBody(req.body));
       const created = (await ledger(req).parties(company(req))).find((p) => p.id === id);
       return reply.code(201).send(created);
     } catch (e) {
@@ -359,7 +365,6 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const id = (req.params as { id: string }).id;
     if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid contact id");
     const r = await ledger(req).updateParty(company(req), id, partyBody(req.body), {
-      ranges: await rangesFor(req),
       preview: (req.body as { preview?: unknown } | null)?.preview === true,
     });
     return reply.code(r.ok ? 200 : 422).send(r);

@@ -380,14 +380,15 @@ for (const h of harnesses) {
       expect((await api(tenantB, "GET", `/api/companies/${co}/fiscal-years?date=2026-06-01`)).statusCode).toBe(404);
     });
 
-    it("contacts (C18): Personenkonto numbers, rename shows on bookings, numbers fixed in use, delete only unused", async () => {
+    it("contacts (C18): lazy Personenkonto numbers, rename shows on bookings, numbers fixed, delete only unused", async () => {
       const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Kontakt GmbH" } })).json().id as string;
       const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
       const sup = await C("POST", "/parties", { name: "Lieferant Nord", roles: ["supplier"], iban: "DE89 3704 0044 0532 0130 00" });
       expect(sup.statusCode, sup.body).toBe(201);
-      expect(sup.json()).toMatchObject({ kreditorNo: "70000", iban: "DE89370400440532013000", uses: 0, active: true });
-      const both = (await C("POST", "/parties", { name: "Partner AG", roles: ["customer", "supplier"] })).json();
-      expect(both).toMatchObject({ debitorNo: "10000", kreditorNo: "70001" });
+      expect(sup.json()).toMatchObject({ iban: "DE89370400440532013000", uses: 0, active: true });
+      expect(sup.json()).not.toHaveProperty("kreditorNo"); // only a master-data record until posted on a Sammelkonto
+      const both = (await C("POST", "/parties", { name: "Partner AG", roles: ["customer", "supplier"], debitorNo: "12345" })).json();
+      expect(both).not.toHaveProperty("debitorNo"); // numbers are never taken from input
       expect((await C("POST", "/parties", { name: "", roles: [] })).statusCode).toBe(422);
 
       const id = sup.json().id as string;
@@ -397,6 +398,18 @@ for (const h of harnesses) {
         lines: [line(interest, "debit", "1000", { partyId: id }), line(bank, "credit", "1000", { partyId: id })],
       });
       expect(posted.statusCode, posted.body).toBe(201);
+      const numbers = async (pid: string) => (await C("GET", "/parties")).json().find((p: { id: string }) => p.id === pid);
+      expect(await numbers(id)).not.toHaveProperty("kreditorNo"); // paid at once: no Personenkonto
+
+      // On account: the supplier invoice on Verbindlichkeiten makes the contact a Kreditor.
+      const payables = role("verbindlichkeiten_ll");
+      const receivables = role("forderungen_ll");
+      const inv = await C("POST", "/entries", { date: "2026-02-03", text: "Rechnung Nord 2", lines: [line(interest, "debit", "700", { partyId: id }), line(payables, "credit", "700", { partyId: id })] });
+      expect(inv.statusCode, inv.body).toBe(201);
+      expect(await numbers(id)).toMatchObject({ kreditorNo: "70000" });
+      await C("POST", "/entries", { date: "2026-02-04", text: "Partner Einkauf", lines: [line(interest, "debit", "100"), line(payables, "credit", "100", { partyId: both.id })] });
+      await C("POST", "/entries", { date: "2026-02-04", text: "Partner Verkauf", lines: [line(receivables, "debit", "100", { partyId: both.id }), line(interest, "credit", "100")] });
+      expect(await numbers(both.id)).toMatchObject({ kreditorNo: "70001", debitorNo: "10000" });
       const otherCo = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Fremd GmbH" } })).json().id as string;
       const foreign = await api(tenantA, "POST", `/api/companies/${otherCo}/entries`, {
         date: "2026-02-01",
@@ -407,18 +420,21 @@ for (const h of harnesses) {
 
       await C("POST", "/entries", { date: "2026-02-02", text: "ohne Partner", lines: [line(interest, "debit", "500"), line(bank, "credit", "500")] });
       const byParty = (await C("GET", `/entries?party=${id}`)).json();
-      expect(byParty.map((e: { text: string }) => e.text)).toEqual(["Rechnung Nord"]);
+      expect(byParty.map((e: { text: string }) => e.text)).toEqual(["Rechnung Nord", "Rechnung Nord 2"]);
       const kb = (await C("GET", `/accounts/${bank}/ledger?from=2026-01-01&to=2026-12-31`)).json();
       expect(kb.lines.map((l: { partyIds?: string[] }) => l.partyIds ?? [])).toEqual([[id], []]);
 
       const renamed = await C("PUT", `/parties/${id}`, { name: "Nord Handel GmbH", roles: ["supplier"] });
       expect(renamed.json().changes.map((c: { path: string }) => c.path)).toEqual(["iban", "name"]);
       const list = (await C("GET", "/parties")).json();
-      expect(list.find((p: { id: string }) => p.id === id)).toMatchObject({ name: "Nord Handel GmbH", uses: 2, kreditorNo: "70000" });
-      expect((await C("PUT", `/parties/${id}`, { name: "Nord", roles: ["supplier"], kreditorNo: "70009" })).statusCode).toBe(422);
+      expect(list.find((p: { id: string }) => p.id === id)).toMatchObject({ name: "Nord Handel GmbH", uses: 4, kreditorNo: "70000" });
+      const keep = await C("PUT", `/parties/${id}`, { name: "Nord Handel GmbH", roles: ["supplier"], kreditorNo: "70009" });
+      expect(keep.json().changes).toEqual([]); // the number can't be set by input
+      expect(await numbers(id)).toMatchObject({ kreditorNo: "70000" });
       expect((await C("DELETE", `/parties/${id}`)).statusCode).toBe(422);
       expect((await C("PUT", `/parties/${id}`, { name: "Nord", roles: ["supplier"], active: false })).json().changes.map((c: { path: string }) => c.path)).toContain("active");
-      const del = await C("DELETE", `/parties/${both.id}`);
+      const unused = (await C("POST", "/parties", { name: "Unbenutzt", roles: ["other"] })).json();
+      const del = await C("DELETE", `/parties/${unused.id}`);
       expect(del.statusCode, del.body).toBe(204);
       expect((await api(tenantB, "GET", `/api/companies/${co}/parties`)).statusCode).toBe(404);
       expect((await api(tenantB, "PUT", `/api/companies/${co}/parties/${id}`, { name: "x", roles: ["supplier"] })).statusCode).toBe(404);

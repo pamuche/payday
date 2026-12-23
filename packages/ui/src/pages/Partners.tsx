@@ -220,18 +220,12 @@ function PartnerForm(p: { companyId: string; id?: string; input: PartyInput; use
           </div>
         </fieldset>
         {(["debitorNo", "kreditorNo"] as const).map((k) => (
-          <label key={k} className="flex flex-col gap-1 text-sm text-muted">
+          <div key={k} className="flex flex-col gap-1 text-sm text-muted">
             {t(`partners.field.${k}`)}
-            <input
-              data-testid={`partner-${k}`}
-              value={v[k] ?? ""}
-              placeholder={t("partners.autoNumber")}
-              disabled={locked && !!p.input[k]}
-              inputMode="numeric"
-              onChange={(e) => set({ [k]: e.target.value.trim() || undefined })}
-              className={INPUT}
-            />
-          </label>
+            <span data-testid={`partner-${k}`} className="num min-h-9 content-center text-text">
+              {p.input[k] ?? <span className="text-muted">{t("partners.autoNumber")}</span>}
+            </span>
+          </div>
         ))}
         <label className="flex items-center gap-2 self-end text-sm">
           <input type="checkbox" data-testid="partner-active" checked={v.active} onChange={(e) => set({ active: e.target.checked })} />

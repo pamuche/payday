@@ -19,8 +19,8 @@ export function filterPartners(list: readonly PartyDto[], q: string, filter: Par
   const s = q.trim().toLowerCase().replace(/\s+/g, "");
   return list.filter((p) => {
     if (onlyActive && !p.active) return false;
-    const isDeb = p.roles.includes("customer");
-    const isKred = p.roles.includes("supplier");
+    const isDeb = p.roles.includes("customer") || !!p.debitorNo;
+    const isKred = p.roles.includes("supplier") || !!p.kreditorNo;
     if (filter === "debitor" && !isDeb) return false;
     if (filter === "kreditor" && !isKred) return false;
     if (filter === "other" && (isDeb || isKred)) return false;

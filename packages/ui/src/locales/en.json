@@ -130,7 +130,14 @@
     "partner": "Business partner",
     "searchPartner": "Search name or number …",
     "noPartner": "No business partner found",
-    "rowPartner": "Business partner row {{n}}"
+    "rowPartner": "Business partner row {{n}}",
+    "settle": "Payment",
+    "settle_paid": "Paid at once",
+    "settle_account": "On account",
+    "onAccountOut": "Against payables (creditor)",
+    "onAccountIn": "Against receivables (debtor)",
+    "noCollective": "No collective account in the chart",
+    "needsPartner": "On account needs a business partner: it gets its personal account with this booking."
   },
   "companies": {
     "title": "Companies",
@@ -489,7 +496,7 @@
       "kreditorNo": "Creditor no.",
       "active": "Active"
     },
-    "autoNumber": "assigned automatically",
+    "autoNumber": "assigned with the first booking on account",
     "numbersHint": "Personal account numbers come from the chart (debtors 10000–69999, creditors 70000–99999) and are fixed once there are bookings. Name, address and IBAN can change any time; bookings then show the new name. Every change is logged.",
     "check": "Check changes",
     "save": "Save",
