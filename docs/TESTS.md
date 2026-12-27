@@ -512,6 +512,11 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
 
+| Test | What it protects |
+|---|---|
+| new company | the wizard creates a company with the test chart and selects it |
+| VAT step | one heading only (no second "Umsatzsteuer" frame); the checkbox "Umsatzsteuerpflichtig" explains Kleinunternehmer and tax-exempt sales; Versteuerung and Voranmeldungszeitraum appear only when switched on, prefilled with Soll and monthly; "Gültig ab" is prefilled |
+
 **[reports.spec.ts](../tests/e2e/reports.spec.ts)** — SuSa and Kontoblatt; also the plan's end-to-end case (PLAN 7.2: set up a company, book, see it in the SuSa)
 
 | Test | What it protects |

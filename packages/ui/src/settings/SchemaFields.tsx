@@ -14,11 +14,13 @@ interface Props {
   issues: readonly ConfigIssue[];
   options: CatalogOptions;
   prefix?: string;
+  /** Top-level groups without frame and heading: the surrounding panel already names them. */
+  flat?: boolean;
 }
 
 const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text";
 
-export function SchemaFields({ fields, values, onChange, issues, options, prefix = "" }: Props) {
+export function SchemaFields({ fields, values, onChange, issues, options, prefix = "", flat = false }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "de";
   return (
@@ -38,6 +40,14 @@ export function SchemaFields({ fields, values, onChange, issues, options, prefix
 
         if (f.type.kind === "group") {
           const optional = isOptionalGroup(f);
+          if (flat && !optional)
+            return typeof v === "object" ? (
+              <div key={path} className="flex flex-col gap-2">
+                {helpText}
+                <SchemaFields fields={f.type.fields} values={v} onChange={onChange} issues={issues} options={options} prefix={`${path}.`} />
+                {errorBox}
+              </div>
+            ) : null;
           return (
             <fieldset key={path} className="flex flex-col gap-2 rounded-sm border border-border p-3">
               <legend className="px-1 text-sm font-semibold">{label}</legend>

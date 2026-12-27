@@ -118,7 +118,7 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 ### A. Company and setup
 | # | Feature | Phase |
 |---|---|---|
-| A1 | Setup wizard: GmbH master data, fiscal year, SKR03 or SKR04 | MVP |
+| A1 | Setup wizard: GmbH master data, fiscal year, SKR03 or SKR04. VAT step: "Umsatzsteuerpflichtig" with help (Kleinunternehmer, tax-exempt sales), Soll and monthly filing prefilled (monthly is required in the founding year and the year after), details only when VAT is on | MVP |
 | A2 | Opening balances (Eröffnungsbilanz) entry or import from a DATEV SuSa | MVP |
 | A3 | **Multi-company:** several companies (Mandanten) per tenant, company switcher in the UI, separate books, charts and settings per company | MVP |
 | A3b | **Companies in the settings ("Einstellungen › Firmen"):** list of all companies of the tenant with logo and name; add a new one (setup wizard A1), open its configuration (settings screens A11), and **choose which companies the side menu shows** ("Im Menü anzeigen", per user; new companies are shown by default; the company in use is always shown). The side menu shows these companies as **logos; a click on a logo switches the company in use**, and the name of the company in use is shown. No dropdown and no settings links in the menu; booking, journal and reports work on the company in use **Layout (M2.5):** the logo of the company in use sits top left next to "PayDay", with the company name below; a click on the logo opens the list of the other ticked companies. | MVP (M2) |

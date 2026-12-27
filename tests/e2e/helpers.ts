@@ -14,7 +14,7 @@ export async function createCompany(page: Page, prefix = "E2E GmbH", opts: { vat
   await page.getByTestId("setup-next").click();
   await page.getByTestId("setup-next").click();
   if (opts.vat !== false) {
-    await page.getByLabel(/^Umsatzsteuer/).first().check();
+    await page.getByLabel(/^Umsatzsteuerpflichtig/).check();
     await page.getByLabel(/^Versteuerung/).selectOption("soll");
     await page.getByLabel(/^Voranmeldungszeitraum/).selectOption("monthly");
   }
