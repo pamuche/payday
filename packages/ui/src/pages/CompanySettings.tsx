@@ -1,3 +1,4 @@
+import { ChangeTable, ErrorNotice } from "../components/SaveFlow";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
@@ -291,22 +292,12 @@ function Editor({
           {result.ok && result.changes.length === 0 && <Notice>{t("companySettings.noChanges")}</Notice>}
           {result.changes.length > 0 && !result.saved && (
             <Panel title={imported ? t("companySettings.importPreview", { name: imported.name }) : t("companySettings.changes")}>
-              <table data-testid="settings-changes" className="w-full text-sm">
-                <tbody>
-                  {result.changes.map((c) => (
-                    <tr key={c.path} className="border-t border-border">
-                      <td className="py-1 pr-3 font-mono text-xs">{c.path}</td>
-                      <td className="py-1 pr-3 text-muted line-through">{show(c.before)}</td>
-                      <td className="py-1">{show(c.after)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ChangeTable testId="settings-changes" changes={result.changes} format={show} />
             </Panel>
           )}
         </div>
       )}
-      {run.isError && <Notice tone="error">{(run.error as Error).message}</Notice>}
+      <ErrorNotice error={run.error} />
 
       <div className="flex flex-wrap gap-2">
         {!imported && (

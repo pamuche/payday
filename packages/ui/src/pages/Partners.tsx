@@ -1,3 +1,4 @@
+import { ChangeTable, ErrorNotice, SaveActions } from "../components/SaveFlow";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -134,7 +135,8 @@ function Partners({ companyId }: { companyId: string }) {
         {list.data.length === 0 ? (
           <p className="text-sm text-muted">{t("partners.empty")}</p>
         ) : (
-          <table data-testid="partners-table" className="w-full text-sm">
+          <div className="overflow-x-auto">
+<table data-testid="partners-table" className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted">
                 {(["name", "roles", "debitorNo", "kreditorNo", "iban", "uses"] as const).map((c) => (
@@ -181,6 +183,7 @@ function Partners({ companyId }: { companyId: string }) {
               ))}
             </tbody>
           </table>
+</div>
         )}
       </Panel>
     </div>
@@ -259,30 +262,15 @@ function PartnerForm(p: { companyId: string; id?: string; input: PartyInput; use
       {result && result.issues.length > 0 && <div className="mt-2"><Notice tone="error">{result.issues.join(" · ")}</Notice></div>}
       {result?.ok && result.changes.length === 0 && <div className="mt-2"><Notice>{t("partners.noChanges")}</Notice></div>}
       {ready && (
-        <table data-testid="partner-changes" className="mt-3 w-full text-sm">
-          <tbody>
-            {result.changes.map((c) => (
-              <tr key={c.path} className="border-t border-border">
-                <td className="py-1 pr-3 font-mono text-xs">{c.path}</td>
-                <td className="py-1 pr-3 text-muted line-through">{c.before === undefined ? "" : String(c.before)}</td>
-                <td className="py-1">{c.after === undefined ? "" : String(c.after)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ChangeTable testId="partner-changes" changes={result.changes} />
       )}
-      {run.isError && <div className="mt-2"><Notice tone="error">{(run.error as Error).message}</Notice></div>}
-      <div className="mt-3 flex gap-2">
-        {p.id ? (
-          <>
-            <Button data-testid="partner-check" onClick={() => run.mutate(true)} disabled={run.isPending}>{t("partners.check")}</Button>
-            {ready && <Button variant="primary" data-testid="partner-save" onClick={() => run.mutate(false)} disabled={run.isPending}>{t("partners.save")}</Button>}
-          </>
-        ) : (
-          <Button variant="primary" data-testid="partner-create" onClick={() => run.mutate(false)} disabled={run.isPending}>{t("partners.create")}</Button>
-        )}
-        <Button variant="ghost" onClick={p.onCancel}>{t("partners.cancel")}</Button>
-      </div>
+      <ErrorNotice error={run.error} />
+      {p.id ? (
+        <SaveActions prefix="partner" ready={!!ready} busy={run.isPending} onCheck={() => run.mutate(true)} onSave={() => run.mutate(false)} onCancel={p.onCancel} />
+      ) : (
+        // a new contact has nothing to compare: create directly
+        <SaveActions prefix="partner" saveTestId="partner-create" ready busy={run.isPending} onSave={() => run.mutate(false)} onCancel={p.onCancel} saveLabel={t("partners.create")} />
+      )}
     </Panel>
   );
 }

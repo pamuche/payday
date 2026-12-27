@@ -18,6 +18,7 @@ Bookkeeping app for a German GmbH (doppelte Buchführung, HGB, GoBD). The full p
 - PINs, TANs and credentials are never logged or stored in plain text.
 
 ## Working rules
+- New screens follow docs/UI.md (screen pattern, preview → save, checklist) and are added to tests/e2e/ui-checklist.spec.ts.
 - Every feature must work and be tested with the fixtures in tests/fixtures/ before any real bank or real data is used. FinTS comes after the MVP (M10).
 - When adding or changing a test file, update docs/TESTS.md (what it protects, how to run it).
 - Write or update the tests first. A feature is done when its tests pass.

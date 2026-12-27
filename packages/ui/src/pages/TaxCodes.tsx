@@ -1,3 +1,4 @@
+import { ChangeTable, ErrorNotice, SaveActions } from "../components/SaveFlow";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -146,24 +147,10 @@ function RateEditor(p: { companyId: string; file: string; code: string; rates: P
       </div>
       {result && result.issues.length > 0 && <Notice tone="error">{result.issues.map((i) => `${i.path}: ${i.message}`).join(" · ")}</Notice>}
       {ready && (
-        <table data-testid="rate-changes" className="w-full text-sm">
-          <tbody>
-            {result.changes.map((c) => (
-              <tr key={c.path} className="border-t border-border">
-                <td className="py-1 pr-3 font-mono text-xs">{c.path}</td>
-                <td className="py-1 pr-3 text-muted line-through">{c.before === undefined ? "" : String(c.before)}</td>
-                <td className="py-1">{c.after === undefined ? "" : String(c.after)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ChangeTable testId="rate-changes" changes={result.changes} />
       )}
-      {run.isError && <Notice tone="error">{(run.error as Error).message}</Notice>}
-      <div className="flex gap-2">
-        <Button data-testid="rate-check" onClick={() => run.mutate(true)} disabled={run.isPending}>{t("taxCodes.check")}</Button>
-        {ready && <Button variant="primary" data-testid="rate-save" onClick={() => run.mutate(false)} disabled={run.isPending}>{t("taxCodes.save")}</Button>}
-        <Button variant="ghost" onClick={p.onCancel}>{t("taxCodes.cancel")}</Button>
-      </div>
+      <ErrorNotice error={run.error} />
+      <SaveActions prefix="rate" ready={!!ready} busy={run.isPending} onCheck={() => run.mutate(true)} onSave={() => run.mutate(false)} onCancel={p.onCancel} />
     </div>
   );
 }

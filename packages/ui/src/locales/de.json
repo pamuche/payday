@@ -622,5 +622,12 @@
     "correctSave": "Storno + Neubuchung",
     "correctCancel": "Abbrechen",
     "corrected": "Nr. {{no}} korrigiert: Storno {{storno}}, neu {{created}}"
+  },
+  "save": {
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "field": "Feld",
+    "before": "vorher",
+    "after": "nachher"
   }
 }

@@ -1,3 +1,4 @@
+import { ChangeTable, ErrorNotice, SaveActions } from "../components/SaveFlow";
 import { ColorPicker } from "../components/ColorPicker";
 import { markStyle } from "../theme/marks";
 import { useMemo, useState } from "react";
@@ -136,7 +137,8 @@ function ChartEditor({ companyId }: { companyId: string }) {
             {t("chart.onlyActive")}
           </label>
         </div>
-        <table data-testid="chart-table" className="w-full text-sm">
+        <div className="overflow-x-auto">
+<table data-testid="chart-table" className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted">
               {(["number", "name", "type", "tax", "position", "roles", "status"] as const).filter((c) => vat || c !== "tax").map((c) => (
@@ -173,6 +175,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
             ))}
           </tbody>
         </table>
+</div>
         <p className="mt-2 text-xs text-muted">{t("chart.fileHint")}</p>
       </Panel>
     </div>
@@ -282,26 +285,10 @@ export function AccountForm(p: {
       {locked && <p className="mt-2 text-xs text-muted">{t("chart.usedHint")}</p>}
       {!p.create && (p.stored?.roles.length ?? 0) > 0 && <p className="mt-1 text-xs text-muted">{t("chart.roleHint", { roles: p.stored!.roles.join(", ") })}</p>}
       {ready && (
-        <table data-testid="account-changes" className="mt-3 w-full text-sm">
-          <tbody>
-            {result.changes.map((c) => (
-              <tr key={c.path} className="border-t border-border">
-                <td className="py-1 pr-3 font-mono text-xs">{c.path}</td>
-                <td className="py-1 pr-3 text-muted line-through">{c.before === undefined ? "" : String(c.before)}</td>
-                <td className="py-1">{String(c.after)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ChangeTable testId="account-changes" changes={result.changes} />
       )}
-      {run.isError && <div className="mt-2"><Notice tone="error">{(run.error as Error).message}</Notice></div>}
-      <div className="mt-3 flex gap-2">
-        <Button data-testid="acc-check" onClick={() => run.mutate(true)} disabled={run.isPending}>{t("chart.check")}</Button>
-        {ready && (
-          <Button variant="primary" data-testid="acc-save" onClick={() => run.mutate(false)} disabled={run.isPending}>{t("chart.save")}</Button>
-        )}
-        <Button variant="ghost" onClick={p.onCancel}>{t("chart.cancel")}</Button>
-      </div>
+      <ErrorNotice error={run.error} />
+      <SaveActions prefix="acc" ready={!!ready} busy={run.isPending} onCheck={() => run.mutate(true)} onSave={() => run.mutate(false)} onCancel={p.onCancel} />
     </Panel>
   );
 }

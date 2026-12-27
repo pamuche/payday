@@ -622,5 +622,12 @@
     "correctSave": "Storno + new entry",
     "correctCancel": "Cancel",
     "corrected": "No. {{no}} corrected: Storno {{storno}}, new {{created}}"
+  },
+  "save": {
+    "check": "Check changes",
+    "save": "Save",
+    "field": "Field",
+    "before": "before",
+    "after": "after"
   }
 }

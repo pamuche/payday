@@ -652,6 +652,12 @@ Run: `make test-file F=packages/ui/test/overview.test.ts`
 |---|---|
 | balances, result, drafts, latest | after a sale of 238,00 and costs of 38,00 the overview shows Umsatz, Kosten and Ergebnis 200,00 for the year and the month, liquidity 200,00 with the Girokonto, one waiting draft and both bookings in "Letzte Buchungen" |
 
+**[ui-checklist.spec.ts](../tests/e2e/ui-checklist.spec.ts)** — the UI checklist of [UI.md](UI.md) on every screen (M2.5)
+
+| Test | What it protects |
+|---|---|
+| every screen, light and dark, 800 px | each screen has a heading; no translation keys, "undefined" or "NaN" on screen; the page never scrolls sideways (wide tables scroll in their own box); Tab reaches a control; the same again in dark mode |
+
 **[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)
 
 | Test | What it protects |
