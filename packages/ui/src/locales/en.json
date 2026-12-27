@@ -278,7 +278,8 @@
     "flat": "List",
     "byEuer": "EÜR (cash-basis profit)",
     "editAccount": "Edit account",
-    "search": "Search account, name or amount"
+    "search": "Search account, name or amount",
+    "shownInactive": "all accounts, inactive too"
   },
   "ledger": {
     "title": "Account ledger",

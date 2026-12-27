@@ -278,7 +278,8 @@
     "flat": "Liste",
     "byEuer": "EÜR (Einnahmen-Überschuss-Rechnung)",
     "editAccount": "Konto bearbeiten",
-    "search": "Konto, Name oder Betrag suchen"
+    "search": "Konto, Name oder Betrag suchen",
+    "shownInactive": "alle Konten, auch inaktive"
   },
   "ledger": {
     "title": "Kontoblatt",

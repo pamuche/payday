@@ -607,7 +607,7 @@ Run: `make e2e-test F=booking-rows`
 
 | Test | What it protects |
 |---|---|
-| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart) and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate icon dropdowns in the header, kept per tab; "+" adds an account; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart and SuSa rows; in the journal only its own account line (unfolded), not the booking row; the Kontoblatt shows the account as its title with the header in its colour |
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart / inactive too, marked "inaktiv") and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate icon dropdowns in the header, kept per tab; "+" adds an account; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart and SuSa rows; in the journal only its own account line (unfolded), not the booking row; the Kontoblatt shows the account as its title with the header in its colour |
 
 **[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
 

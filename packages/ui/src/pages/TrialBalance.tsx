@@ -27,7 +27,7 @@ import { errorText } from "./Journal";
 // Summen- und Saldenliste (SuSa) for a period inside one fiscal year. Opening balance (EB),
 // debit and credit of the period, closing balance. A click on an account opens its Kontoblatt.
 
-type Shown = "booked" | "balance" | "all";
+type Shown = "booked" | "balance" | "all" | "inactive";
 const STRUCTURES = ["flat", "numbers", "positions", "euer"] as const;
 type Structure = (typeof STRUCTURES)[number];
 const lastStructure = (): Structure => {
@@ -99,7 +99,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const amounts = (s: Sums) => [s.opening, s.debit, s.credit, s.closing].flatMap((c) => (c ? amountForms(c < 0n ? -c : c) : []));
   const include = (a: { number: string; active: boolean; name?: string }, s: Sums) =>
     matchesWords([a.number, a.name ?? byNo.get(a.number)?.name ?? "", ...amounts(s)], text) &&
-    (shown === "balance" ? s.closing !== 0n : shown === "booked" ? rowOf.has(a.number) : a.active || rowOf.has(a.number));
+    (shown === "balance" ? s.closing !== 0n : shown === "booked" ? rowOf.has(a.number) : shown === "inactive" || a.active || rowOf.has(a.number));
   const num = "num py-1.5 pr-3 text-right";
   const tabs = useTabs();
   const ledgerHref = (no: string) => `/accounts?${new URLSearchParams({ account: no, ...(range ?? {}) })}`;
@@ -179,7 +179,12 @@ function TrialBalance({ companyId }: { companyId: string }) {
       return [
         <tr key={n.account.number} data-testid={`susa-${n.account.number}`} style={markStyle(n.account.color)} className={`cursor-pointer border-b border-border hover:bg-subtle ${n.account.used || n.sums.debit || n.sums.credit ? "" : "text-muted"}`} onClick={(e) => openLedger(n.account.number, e)} onAuxClick={(e) => e.button === 1 && openLedger(n.account.number, e)}>
           <td className="num py-1.5 pr-3 text-left" style={pad}>{n.account.number}</td>
-          <td className="py-1.5 pr-3">{n.account.name}<NewTab no={n.account.number} /><Edit no={n.account.number} /></td>
+          <td className="py-1.5 pr-3">
+            {n.account.name}
+            {!n.account.active && <span className="ml-2 text-xs text-muted">({t("chart.inactive")})</span>}
+            <NewTab no={n.account.number} />
+            <Edit no={n.account.number} />
+          </td>
           {cells(n.sums)}
         </tr>,
       ];
@@ -218,6 +223,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
               { value: "booked", label: t("susa.shownBooked") },
               { value: "balance", label: t("susa.shownBalance") },
               { value: "all", label: t("susa.shownAll", { chart: data?.chartId ?? "" }) },
+              { value: "inactive", label: t("susa.shownInactive") },
             ]}
           />
           <IconSelect
@@ -330,7 +336,12 @@ function TrialBalance({ companyId }: { companyId: string }) {
                 onAuxClick={(e) => e.button === 1 && openLedger(r.number, e)}
               >
                 <td className="num py-1.5 pr-3 text-left">{r.number}</td>
-                <td className="py-1.5 pr-3">{r.name}<NewTab no={r.number} /><Edit no={r.number} /></td>
+                <td className="py-1.5 pr-3">
+                  {r.name}
+                  {!r.active && <span className="ml-2 text-xs text-muted">({t("chart.inactive")})</span>}
+                  <NewTab no={r.number} />
+                  <Edit no={r.number} />
+                </td>
                 {cells(r.sums)}
               </tr>
             ))}

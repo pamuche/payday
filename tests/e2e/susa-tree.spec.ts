@@ -18,6 +18,10 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await expect(page.getByTestId("susa-101")).toHaveCount(0); // flat: only accounts with bookings
   await choose(page, "susa-accounts", "all");
   await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // flat list of all accounts, with zeros
+  await expect(page.getByTestId("susa-140")).toHaveCount(0); // inactive accounts only on request
+  await choose(page, "susa-accounts", "inactive");
+  await expect(page.getByTestId("susa-140")).toContainText("inaktiv");
+  await choose(page, "susa-accounts", "all");
   await choose(page, "susa-structure", "numbers");
   await expect(page.getByTestId("susa-group-1")).toContainText("Aktiva");
   await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // every account, with zeros
