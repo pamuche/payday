@@ -152,7 +152,7 @@ function ChartEditor({ companyId }: { companyId: string }) {
                 <td className="py-1 pr-3">{a.name}</td>
                 <td className="py-1 pr-3">{t(`chart.type.${a.type}`)}</td>
                 {vat && <td className="py-1 pr-3">{a.taxCode ? `${a.taxCode}${a.auto ? ` (${t("chart.auto")})` : ""}` : ""}</td>}
-                <td className="py-1 pr-3 text-xs">{posLabel(a.reportPosition)}</td>
+                <td className="py-1 pr-3 text-xs">{posLabel(a.position)}</td>
                 <td className="py-1 pr-3 font-mono text-xs">{a.roles.join(", ")}</td>
                 <td className="py-1 pr-3 text-xs">
                   {[a.used ? t("chart.inUse") : "", a.active ? "" : t("chart.inactive")].filter(Boolean).join(", ")}
@@ -202,6 +202,7 @@ export function AccountForm(p: {
   const [a, setA] = useState<AccountInput>(p.input);
   const [result, setResult] = useState<AccountSaveDto>();
   const locked = !p.create && !!p.stored?.used;
+  const rangePosition = p.stored && !p.stored.reportPosition ? p.stored.position : null;
   const set = (patch: Partial<AccountInput>) => {
     setA((o) => ({ ...o, ...patch }));
     setResult(undefined);
@@ -263,7 +264,7 @@ export function AccountForm(p: {
           "report_position",
           t("chart.col.position"),
           <select data-testid="acc-position" value={a.reportPosition ?? ""} disabled={locked} onChange={(e) => set({ reportPosition: e.target.value || null })} className={INPUT}>
-            <option value="">{t("chart.noPosition")}</option>
+            <option value="">{rangePosition ? t("chart.rangePosition", { position: rangePosition }) : t("chart.noPosition")}</option>
             {p.table.positions.map((x) => (
               <option key={x.id} value={x.id}>{`${x.id} ${x.label[lang] ?? ""}`}</option>
             ))}

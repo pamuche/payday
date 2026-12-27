@@ -1,7 +1,8 @@
-id: skr04-2026
-name: "SKR 04 (Auswahl für die GmbH)"
-version: "2026.1"
-valid_from: 2026-01-01
+# Template: build_skr04.py replaces {year} by the year of the DATEV list.
+id: skr04-{year}
+name: "SKR 04 ({year})"
+version: "{year}.2"
+valid_from: {year}-01-01
 number_length: 4
 tax_codes: de-ust
 # Personenkonten: contacts get a number from these ranges (Debitoren = customers, Kreditoren = suppliers).
@@ -14,9 +15,9 @@ layouts:
   euer: euer-anlage
 source: >-
   DATEV-Kontenrahmen nach dem Bilanzrichtlinie-Umsetzungsgesetz,
-  Standardkontenrahmen (SKR 04), gültig für 2026, DATEV Art.-Nr. 11175.
-  Curated selection of about 400 accounts commonly used by a GmbH,
-  generated with scripts/build_skr04.py.
+  Standardkontenrahmen (SKR 04), gültig für {year}, DATEV Art.-Nr. 11175.
+  All accounts of the list; the about 400 accounts commonly used by a GmbH
+  are active. Generated with scripts/build_skr04.py.
 licence_note: >-
   Account numbers and names follow the DATEV SKR 04. DATEV eG holds the
   rights to its account frame documents; check before redistributing.

@@ -17,8 +17,11 @@ ranges:
   - { from: "6000", to: "6199", position: guv.4 }
   - { from: "6200", to: "6299", position: guv.5 }
   - { from: "6300", to: "6999", position: guv.6 }
-  - { from: "7000", to: "7299", position: guv.2 }
-  - { from: "7300", to: "7599", position: guv.6 }
+  - { from: "7000", to: "7199", position: guv.2 }
+  - { from: "7200", to: "7299", position: guv.5 } # Abschreibungen auf Finanzanlagen und Wertpapiere
+  - { from: "7300", to: "7399", position: guv.6 }
+  - { from: "7400", to: "7499", position: guv.2 } # Erträge durch Verschmelzung und Umwandlung
+  - { from: "7500", to: "7599", position: guv.6 }
   - { from: "7600", to: "7699", position: guv.7 }
   - { from: "7700", to: "7999", position: none } # Ergebnisverwendung (after the Jahresergebnis)
   - { from: "9000", to: "9999", position: none } # Vortrags- und statistische Konten

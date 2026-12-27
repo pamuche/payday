@@ -110,6 +110,11 @@ export interface StoredEntry extends PostedEntry {
 }
 
 type Row = Record<string, unknown>;
+/** Account number → position from the chart's report_map (number ranges); null outside every range. */
+const rangePositions = (reportMap: unknown) => {
+  const ranges = (json(reportMap) ?? []) as { from: string; to: string; position: string }[];
+  return (n: string) => ranges.find((r) => n.length === r.from.length && n >= r.from && n <= r.to)?.position ?? null;
+};
 const json = (v: unknown): unknown =>
   typeof v === "string" ? JSON.parse(v) : v;
 const bool = (v: unknown): boolean =>
@@ -1044,8 +1049,7 @@ export class LedgerService {
     if (!c) throw new LedgerError("company has no chart");
     const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string>; groups?: { prefix: string; name: Record<string, string> }[] };
     const roles = json(c.roles) as Record<string, string>;
-    const ranges = (json(c.report_map) ?? []) as { from: string; to: string; position: string }[];
-    const rangeOf = (n: string) => ranges.find((r) => n.length === r.from.length && n >= r.from && n <= r.to)?.position ?? null;
+    const rangeOf = rangePositions(c.report_map);
     const used = new Set(
       (
         await db.all<Row>(
@@ -1101,6 +1105,7 @@ export class LedgerService {
       const stored = table.accounts.find((a) => a.number === input.number);
       if (!opts.create && !stored) throw new LedgerError(`unknown account ${input.number}`);
       const ctx = await this.loadContext(db, companyId);
+      const [chart] = await db.all<Row>("SELECT report_map FROM company_chart WHERE company_id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
       const taxCodes = new Set<string>();
       for (const f of ctx.taxFiles.values()) for (const code of f.codes.keys()) taxCodes.add(code);
       const existing: AccountRecord | undefined =
@@ -1124,6 +1129,7 @@ export class LedgerService {
         roles: stored?.roles ?? [],
         taxCodes,
         positions: opts.positions,
+        rangePosition: rangePositions(chart!.report_map)(input.number),
       });
       const changes = diffConfig(existing ?? {}, { ...input, color: input.color ?? null });
       if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };

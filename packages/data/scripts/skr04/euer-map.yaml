@@ -43,9 +43,11 @@ ranges:
   - { from: "6650", to: "6699", position: euer.a.werbung }
   - { from: "6700", to: "6999", position: euer.a.sonstige }
   # Klasse 7: Zinsen; Steuern vom Einkommen und Ertrag are not business expenses
-  - { from: "7000", to: "7299", position: euer.e.ustfrei }
+  - { from: "7000", to: "7199", position: euer.e.ustfrei }
+  - { from: "7200", to: "7299", position: euer.a.sonstige }
   - { from: "7300", to: "7399", position: euer.a.zinsen }
-  - { from: "7400", to: "7599", position: euer.a.sonstige }
+  - { from: "7400", to: "7499", position: euer.e.sonstige }
+  - { from: "7500", to: "7599", position: euer.a.sonstige }
   - { from: "7600", to: "7999", position: none }
   # Klasse 9: Vortrags- und statistische Konten
   - { from: "9000", to: "9999", position: none }

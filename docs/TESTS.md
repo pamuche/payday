@@ -104,6 +104,7 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | Test | Protects |
 |---|---|
 | new account | number must be free and have the chart's length; name, known tax code and report position required; automatic only with a tax code |
+| number ranges | an account whose number the chart's ranges cover (SKR04) can be activated and changed without a position of its own |
 | account in use | only the name can change: type, tax code, report position, number and active stay |
 | unused / role account | an unused account can change freely; an account with a system role can't be deactivated |
 
@@ -159,8 +160,11 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 
 | Test | Protects |
 |---|---|
-| charts load | the invented test frame (and SKR04 with 400 accounts, if installed) are valid |
-| report positions | every SKR04 account lands in a Bilanz/GuV position; sample accounts checked by hand |
+| charts load | the invented test frame (and every installed SKR04 year: the whole DATEV list, 400 accounts active) are valid |
+| report positions | every SKR04 account lands in a Bilanz/GuV position and an EÜR line; sample accounts checked by hand |
+| SKR04 tax codes | automatic accounts get the right tax code; those de-ust has no code for (Dreiecksgeschäft, Umsatzsteuerlager, 16 %) get none |
+| SKR04 2027 | new and reserved accounts match DATEV's change list 2026/2027 (only if `skr04-2027` is installed) |
+| `skr04-scripts.test.ts` | the PDF parser reads numbers, names, functions and footnotes from word positions (invented page, needs `python3`) |
 | roles | every system role points to an active account; the test frame has the same roles as SKR04 |
 | export → import | the chart comes back identical; exporting twice gives the same files |
 | invalid files (one test per kind) | missing file, bad date, unknown or wrong layout, unknown column, duplicate/wrong/non-digit numbers, unknown type or tax code, auto without tax code, bad flags, wrong field count, unknown or missing position, roles to missing/inactive accounts, unquoted role numbers, missing tax roles, overlapping ranges: each is refused with file and line |

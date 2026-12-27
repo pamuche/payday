@@ -36,6 +36,8 @@ export interface AccountFacts {
   roles: readonly string[];
   taxCodes: ReadonlySet<string>;
   positions: ReadonlySet<string>;
+  /** Position the chart's number ranges (report-map.yaml) give this number; then no own position is needed. */
+  rangePosition?: string | null;
 }
 
 export function checkAccount(input: AccountRecord, f: AccountFacts): ConfigIssue[] {
@@ -54,7 +56,8 @@ export function checkAccount(input: AccountRecord, f: AccountFacts): ConfigIssue
   if (input.auto && input.taxCode === null) bad("auto", "an automatic account needs a tax code");
   if (input.reportPosition !== null && !f.positions.has(input.reportPosition))
     bad("report_position", `unknown report position ${input.reportPosition}`);
-  if (input.reportPosition === null && input.type !== "closing") bad("report_position", "a report position is required");
+  if (input.reportPosition === null && !f.rangePosition && input.type !== "closing")
+    bad("report_position", "a report position is required");
 
   if (e && f.used) {
     const locked = "the account has posted bookings; only the name can change";
