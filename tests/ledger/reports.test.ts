@@ -5,6 +5,8 @@ import {
   Money,
   accountLedger,
   matchEntry,
+  matchesWords,
+  dateForms,
   postEntry,
   prepareEntry,
   reverseEntry,
@@ -160,5 +162,14 @@ describe.each(charts)("journal search (%s)", (_id, chart) => {
     expect(numbers({ account: bank })).toEqual([1, 2]);
     expect(numbers({ minCents: 1_000n, maxCents: 2_000n })).toEqual([2]);
     expect(numbers({ text: "bank", minCents: 2_500_000n })).toEqual([]);
+  });
+});
+
+describe("one search field for lists (journal, Kontoblatt, SuSa)", () => {
+  it("every word must appear somewhere, case ignored; empty text matches", () => {
+    expect(matchesWords(["590", "Zinsen", "40,00"], "zins 40,00")).toBe(true);
+    expect(matchesWords(["590", "Zinsen"], "zins miete")).toBe(false);
+    expect(matchesWords(["x"], "  ")).toBe(true);
+    expect(dateForms("2026-04-10")).toEqual(["2026-04-10", "10.04.2026"]);
   });
 });

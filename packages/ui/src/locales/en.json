@@ -250,7 +250,8 @@
     "shownAll": "all accounts of the chart ({{chart}})",
     "flat": "List",
     "byEuer": "EÜR (cash-basis profit)",
-    "editAccount": "Edit account"
+    "editAccount": "Edit account",
+    "search": "Search account, name or amount"
   },
   "ledger": {
     "title": "Account ledger",

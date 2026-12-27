@@ -1,3 +1,5 @@
+import { amountForms, matchesWords } from "@payday/core";
+import { SearchField } from "../components/SearchField";
 import { PenIcon } from "../components/FeatureMenu";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
@@ -85,8 +87,11 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
   const susa = useQuery({ queryKey: ["susa", companyId, range, catFilter], queryFn: () => api.susa(range!.from, range!.to, catFilter), enabled: !!range });
   const rowOf = useMemo(() => new Map((susa.data?.rows ?? []).map((r) => [r.account, r])), [susa.data]);
-  const include = (a: { number: string; active: boolean }, s: Sums) =>
-    shown === "balance" ? s.closing !== 0n : shown === "booked" ? rowOf.has(a.number) : a.active || rowOf.has(a.number);
+  const [text, setText] = useTabState("susa.text", "");
+  const amounts = (s: Sums) => [s.opening, s.debit, s.credit, s.closing].flatMap((c) => (c ? amountForms(c < 0n ? -c : c) : []));
+  const include = (a: { number: string; active: boolean; name?: string }, s: Sums) =>
+    matchesWords([a.number, a.name ?? byNo.get(a.number)?.name ?? "", ...amounts(s)], text) &&
+    (shown === "balance" ? s.closing !== 0n : shown === "booked" ? rowOf.has(a.number) : a.active || rowOf.has(a.number));
   const num = "num py-1.5 pr-3 text-right";
   const tabs = useTabs();
   const ledgerHref = (no: string) => `/accounts?${new URLSearchParams({ account: no, ...(range ?? {}) })}`;
@@ -239,6 +244,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
         </div>
       )}
       <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
+        <SearchField testId="susa-search" value={text} onChange={setText} placeholder={t("susa.search")} />
         <label className="flex items-center gap-2">
           {t("susa.shown")}
           <select data-testid="susa-accounts" value={shown} onChange={(e) => setShown(e.target.value as Shown)} className="rounded-sm border border-border bg-surface px-1.5 py-1">

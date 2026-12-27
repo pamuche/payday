@@ -29,7 +29,7 @@ export interface SearchNames {
 }
 
 /** An amount as a user may type it: 1.190,00 · 1190,00 · 1190.00 · 1,190.00 */
-function amountForms(cents: bigint): string[] {
+export function amountForms(cents: bigint): string[] {
   const neg = cents < 0n;
   const abs = neg ? -cents : cents;
   const int = (abs / 100n).toString();
@@ -59,8 +59,24 @@ export function matchEntry(e: PostedEntry, q: EntryQuery, names: SearchNames = {
       parts.push(l.text ?? "", l.account, names.account?.(l.account) ?? "", l.taxCode ?? "", ...amountForms(l.amount.cents));
       if (l.partyId) parts.push(names.party?.(l.partyId) ?? "");
     }
-    const hay = parts.join("\n").toLowerCase();
-    if (!words.every((w) => hay.includes(w))) return false;
+    if (!matchesWords(parts, q.text)) return false;
   }
   return true;
+}
+
+/**
+ * One search field for a list: every word of `text` must appear somewhere in `parts`
+ * (case ignored). Empty text matches everything.
+ */
+export function matchesWords(parts: readonly string[], text: string | undefined): boolean {
+  const words = text?.trim().toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+  if (!words.length) return true;
+  const hay = parts.join("\n").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
+/** A date as ISO and as DD.MM.YYYY, for searching. */
+export function dateForms(iso: string): string[] {
+  const [y, m, d] = iso.split("-");
+  return [iso, `${d}.${m}.${y}`];
 }

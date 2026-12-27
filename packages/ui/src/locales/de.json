@@ -250,7 +250,8 @@
     "shownAll": "alle Konten des Kontenrahmens ({{chart}})",
     "flat": "Liste",
     "byEuer": "EÜR (Einnahmen-Überschuss-Rechnung)",
-    "editAccount": "Konto bearbeiten"
+    "editAccount": "Konto bearbeiten",
+    "search": "Konto, Name oder Betrag suchen"
   },
   "ledger": {
     "title": "Kontoblatt",

@@ -9,6 +9,7 @@ import { formatCents, parseAmount } from "../booking/format";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
 import { useFiscalYear } from "../fiscal-year";
+import { PeriodPicker } from "../reports/PeriodPicker";
 import { hasVat, useHasVat } from "../vat";
 import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
@@ -58,12 +59,15 @@ function Journal({ companyId }: { companyId: string }) {
   const [filter, setFilter] = useTabState("journal.filter", { text: "", from: "", to: "", account: "", min: "", max: "" });
   const [partyFilter, setPartyFilter] = useTabState<string | undefined>("journal.partner", undefined);
   const [moreOpen, setMoreOpen] = useTabState("journal.more", false);
+  // The period (as on SuSa and Kontoblatt): inside the chosen fiscal year, default the whole year.
+  const inYear = !!fy.data && !!filter.from && !!filter.to && filter.from >= fy.data.start && filter.to <= fy.data.end;
+  const period = fy.data ? (inYear ? { from: filter.from, to: filter.to } : { from: fy.data.start, to: fy.data.end }) : undefined;
   const detailCount =
-    [filter.account, filter.from, filter.to, filter.min, filter.max].filter((v) => v.trim()).length +
+    [filter.account, filter.min, filter.max].filter((v) => v.trim()).length +
     (partyFilter ? 1 : 0) +
     Object.values(catFilter).filter((v) => v.trim()).length;
   const resetDetails = () => {
-    setFilter((f) => ({ ...f, account: "", from: "", to: "", min: "", max: "" }));
+    setFilter((f) => ({ ...f, account: "", min: "", max: "" }));
     setPartyFilter(undefined);
     setCatFilter({});
   };
@@ -77,8 +81,8 @@ function Journal({ companyId }: { companyId: string }) {
   const query: JournalQuery = {
     ...(fy.data && !fy.data.all ? { fy: fy.data.start } : {}),
     text: filter.text.trim(),
-    from: filter.from,
-    to: filter.to,
+    from: period?.from ?? "",
+    to: period?.to ?? "",
     account: filter.account.trim(),
     ...(partyFilter ? { party: partyFilter } : {}),
     ...(minC ? { min: minC.cents.toString() } : {}),
@@ -221,7 +225,7 @@ function Journal({ companyId }: { companyId: string }) {
         </Panel>
       )}
 
-      <Panel title={t("journal.entries")}>
+      <Panel title={t("journal.entries")} actions={<PeriodPicker value={period} onChange={(r) => setFilter((f) => ({ ...f, from: r.from, to: r.to }))} />}>
         <form role="search" className="mb-3 flex flex-wrap items-center gap-2 text-sm" onSubmit={(e) => e.preventDefault()}>
           <input
             data-testid="filter-text"
@@ -246,8 +250,6 @@ function Journal({ companyId }: { companyId: string }) {
           <div data-testid="filter-details" className="mb-3 rounded-sm border border-border p-3">
             <div className="grid gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
               <input data-testid="filter-account" aria-label={t("journal.filter.account")} placeholder={t("journal.filter.account")} className={INPUT} value={filter.account} onChange={setF("account")} />
-              <input data-testid="filter-from" type="date" aria-label={t("journal.filter.from")} title={t("journal.filter.from")} className={INPUT} value={filter.from} onChange={setF("from")} />
-              <input data-testid="filter-to" type="date" aria-label={t("journal.filter.to")} title={t("journal.filter.to")} className={INPUT} value={filter.to} onChange={setF("to")} />
               <input data-testid="filter-min" inputMode="decimal" aria-label={t("journal.filter.min")} placeholder={t("journal.filter.min")} className={INPUT} value={filter.min} onChange={setF("min")} />
               <input data-testid="filter-max" inputMode="decimal" aria-label={t("journal.filter.max")} placeholder={t("journal.filter.max")} className={INPUT} value={filter.max} onChange={setF("max")} />
               <div className="sm:col-span-3 lg:col-span-1">

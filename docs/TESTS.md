@@ -477,6 +477,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | property | for random bookings and periods: Σ debit = Σ credit, Σ opening = Σ closing = 0, and each Kontoblatt ends at the SuSa balance |
 | journal search | text (entry and line texts, case-insensitive), booking number, date range, account and amount range; all criteria must match |
 | free search | one search text matches date (ISO and German), account number and name, amounts in German and English form, line texts and category values; every word must match |
+| one search field | every word must appear somewhere (case ignored), empty text matches everything; dates also as DD.MM.YYYY |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
 
@@ -571,6 +572,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | book from the Kontoblatt | the feature menu (⚡) opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; "Konto bearbeiten" renames the account |
 | edit from the SuSa | ✎ on a SuSa row opens the account form with the stored values; name and colour are saved and shown in the row |
+
+**[search-period.spec.ts](../tests/e2e/search-period.spec.ts)** — period picker in the journal, one search field in Kontoblatt and SuSa (C16b)
+
+| Test | What it protects |
+|---|---|
+| journal period, Kontoblatt and SuSa search | the journal's period picker narrows to a quarter and works with the search field; the Kontoblatt search finds lines by text and amount; the SuSa search finds accounts by name and number, in the list and the tree |
 
 **[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
 

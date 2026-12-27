@@ -2,6 +2,8 @@ import { markStyle } from "../theme/marks";
 import { PartnerCell, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
+import { amountForms, dateForms, matchesWords } from "@payday/core";
+import { SearchField } from "../components/SearchField";
 import { BookIcon, FeatureMenu, PenIcon } from "../components/FeatureMenu";
 import { ExpertBooking } from "../booking/ExpertBooking";
 import { AccountForm, accountInputOf } from "./Chart";
@@ -68,6 +70,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
   // Feature menu (⚡): book on this account (expert grid, account prefilled) or edit the account.
   const [panel, setPanel] = useState<"book" | "edit">();
+  // One search field over every column (as in the journal): text, number, date, counter-accounts, partner, amounts.
+  const [text, setText] = useTabState("ledger.text", "");
   const stored = chartTable.data?.accounts.find((a) => a.number === account);
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: hasVat(config.data) });
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
@@ -102,6 +106,25 @@ function AccountLedger({ companyId }: { companyId: string }) {
   }));
 
   const d = ledger.data;
+  const shownLines = (d?.lines ?? []).filter((l) =>
+    matchesWords(
+      [
+        l.text,
+        String(l.number),
+        `${l.fiscalYear}/${l.number}`,
+        ...dateForms(l.date),
+        ...l.counterAccounts.flatMap((n) => [n, byNo.get(n)?.name ?? ""]),
+        l.taxCode ?? "",
+        ...(l.partyIds ?? []).flatMap((id) => {
+          const p = partyById.get(id);
+          return p ? [p.name, p.debitorNo ?? "", p.kreditorNo ?? ""] : [];
+        }),
+        ...amountForms(BigInt(l.debit)),
+        ...amountForms(BigInt(l.credit)),
+      ],
+      text,
+    ),
+  );
   return (
     <Panel
       title={account ? accountLabel(account, byNo) : t("ledger.title")}
@@ -146,8 +169,11 @@ function AccountLedger({ companyId }: { companyId: string }) {
           />
         </div>
       )}
-      <div className="mb-3 max-w-md">
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <div className="w-full max-w-md">
         <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
+        </div>
+        {account && <SearchField testId="ledger-search" value={text} onChange={setText} />}
       </div>
       {categories.length > 0 && (
         <div className="mb-3 rounded-sm border border-border p-3">
@@ -164,7 +190,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
           <DataTable
             name="ledger"
             columns={columns}
-            rows={d.lines}
+            rows={shownLines}
             rowKey={(l) => l.entryId}
             sortValue={(l: LedgerLineDto, id: string) => ledgerSortValue(l, id, (pid) => partyById.get(pid)?.name)}
             store={store}
