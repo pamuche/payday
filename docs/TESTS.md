@@ -615,6 +615,16 @@ Run: `make e2e-test F=booking-rows`
 
 Run: `make test-file F=packages/ui/test/inline.test.ts`
 
+**[overview.test.ts](../packages/ui/test/overview.test.ts)** — figures of the overview page (L3, L5)
+
+| Test | What it protects |
+|---|---|
+| result of a period | Umsatz counts revenue accounts, Kosten expense accounts (a refund lowers them), tax and money accounts don't count; Ergebnis = Umsatz − Kosten |
+| months | one bucket per month of the fiscal year, also for a short first year and a year starting in July |
+| month arithmetic | next month across the year end; last day of February in a leap year |
+
+Run: `make test-file F=packages/ui/test/overview.test.ts`
+
 **[tabs.test.ts](../packages/ui/test/tabs.test.ts)** — tab and personal-menu model (C19)
 
 | Test | What it protects |
@@ -624,6 +634,12 @@ Run: `make test-file F=packages/ui/test/inline.test.ts`
 | titles | a Kontoblatt tab is named after its account |
 | duplicate | a copy of a tab keeps view, name and settings, and changes independently |
 | personal menu | no duplicates or empty names; order, rename, remove |
+
+**[dashboard.spec.ts](../tests/e2e/dashboard.spec.ts)** — overview page (L2, L3, L5 first version)
+
+| Test | What it protects |
+|---|---|
+| balances, result, drafts, latest | after a sale of 238,00 and costs of 38,00 the overview shows Umsatz, Kosten and Ergebnis 200,00 for the year and the month, liquidity 200,00 with the Girokonto, one waiting draft and both bookings in "Letzte Buchungen" |
 
 **[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)
 

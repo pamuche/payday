@@ -767,11 +767,11 @@ Until K4 exists, the Steuerberater takes over via the DATEV export (J9).
 ### L. Overview and comfort (Mein Geld style)
 | # | Feature | Phase |
 |---|---|---|
-| L1 | Dashboard with configurable widgets (drag, resize, persist layout) | MVP |
-| L2 | Widget: bank balances and liquidity total | MVP |
-| L3 | Widget: Umsatz / Kosten / Ergebnis this month and year, vs. last year | MVP |
+| L1 | Dashboard with configurable widgets (drag, resize, persist layout) M2.5 has a fixed overview (balances, result, month chart, drafts, latest bookings); dragging and resizing widgets follows. | MVP |
+| L2 | Widget: bank balances and liquidity total First version in M2.5: bank and cash balances (from the money accounts) and the total, linked to their Kontoblatt. | MVP |
+| L3 | Widget: Umsatz / Kosten / Ergebnis this month and year, vs. last year First version in M2.5: year and month to date, compared with the same stretch of the previous fiscal year. | MVP |
 | L4 | Widget: cost categories donut (by GuV position or tag) | MVP |
-| L5 | Widget: cash flow chart (12 months), forecast from recurring bookings | MVP |
+| L5 | Widget: cash flow chart (12 months), forecast from recurring bookings First version in M2.5: Umsatz and Kosten per month of the fiscal year as bars; the forecast follows with recurring bookings. | MVP |
 | L6 | Widget: inbox ("12 Buchungen warten auf Bestätigung") | MVP |
 | L7 | Widget: tax calendar (next UStVA due, USt-Zahllast estimate) | MVP |
 | L8 | Widget: open items (Debitoren/Kreditoren) | V1 |

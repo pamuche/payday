@@ -46,7 +46,24 @@
   },
   "dashboard": {
     "welcome": "Welcome to PayDay",
-    "empty": "Bank balances, results and open bookings will appear here soon."
+    "banks": "Bank and cash",
+    "liquidity": "Total liquidity",
+    "asOf": "As of {{date}}",
+    "resultTitle": "Result {{year}} to date",
+    "thisMonth": "Month {{month}}",
+    "revenue": "Revenue",
+    "expense": "Costs",
+    "result": "Result",
+    "lastYear": "Last year",
+    "monthsTitle": "Revenue and costs per month ({{year}})",
+    "drafts": "Drafts",
+    "noDrafts": "No open drafts.",
+    "draftsWaiting_one": "1 draft waiting to be posted",
+    "draftsWaiting_other": "{{count}} drafts waiting to be posted",
+    "latest": "Latest bookings",
+    "noBookings": "No bookings in this fiscal year yet.",
+    "noYear": "No fiscal year yet.",
+    "newBooking": "New booking"
   },
   "common": {
     "comingSoon": "This screen is built in the next M2 steps.",

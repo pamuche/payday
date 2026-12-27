@@ -46,7 +46,24 @@
   },
   "dashboard": {
     "welcome": "Willkommen bei PayDay",
-    "empty": "Hier erscheinen bald Kontostände, Ergebnis und offene Buchungen."
+    "banks": "Bank und Kasse",
+    "liquidity": "Liquidität gesamt",
+    "asOf": "Stand {{date}}",
+    "resultTitle": "Ergebnis {{year}} bis heute",
+    "thisMonth": "Monat {{month}}",
+    "revenue": "Umsatz",
+    "expense": "Kosten",
+    "result": "Ergebnis",
+    "lastYear": "Vorjahr",
+    "monthsTitle": "Umsatz und Kosten je Monat ({{year}})",
+    "drafts": "Entwürfe",
+    "noDrafts": "Keine offenen Entwürfe.",
+    "draftsWaiting_one": "1 Entwurf wartet aufs Buchen",
+    "draftsWaiting_other": "{{count}} Entwürfe warten aufs Buchen",
+    "latest": "Letzte Buchungen",
+    "noBookings": "Noch keine Buchungen in diesem Geschäftsjahr.",
+    "noYear": "Noch kein Geschäftsjahr.",
+    "newBooking": "Neue Buchung"
   },
   "common": {
     "comingSoon": "Diese Ansicht entsteht in den nächsten Schritten von M2.",
