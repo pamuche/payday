@@ -77,7 +77,7 @@ for (const h of harnesses) {
         expect(entries.map((e: { number: number }) => e.number).sort((a: number, b: number) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
         expect(entries.flatMap((e: { lines: { kind: string }[] }) => e.lines).some((l: { kind: string }) => l.kind === "tax")).toBe(false);
       }
-    });
+    }, 30_000); // posts 399 bookings one by one: about 5 s on a slow CI runner with Postgres
 
     it("Debitoren and Kreditoren: balances per contact equal the expected files and add up to the Sammelkonto", async () => {
       const H = { "x-payday-tenant": tenant };
