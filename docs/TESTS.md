@@ -565,6 +565,13 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | no groups | a chart without groups is grouped by first digit; inactive unused accounts are hidden unless asked for |
 | by report layout | Bilanz/GuV: headings from the layout files, positions in layout order with sub-positions nested, accounts sorted inside, sums; accounts without a position go last. EÜR: the same by EÜR line, with the account filter applied |
 
+**[account-actions.spec.ts](../tests/e2e/account-actions.spec.ts)** — account actions on Kontoblatt and SuSa (J1, J2)
+
+| Test | What it protects |
+|---|---|
+| book from the Kontoblatt | the feature menu (⚡) opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; "Konto bearbeiten" renames the account |
+| edit from the SuSa | ✎ on a SuSa row opens the account form with the stored values; name and colour are saved and shown in the row |
+
 **[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
 
 | Test | What it protects |

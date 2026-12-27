@@ -1,7 +1,10 @@
 import { markStyle } from "../theme/marks";
 import { PartnerCell, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { BookIcon, FeatureMenu, PenIcon } from "../components/FeatureMenu";
+import { ExpertBooking } from "../booking/ExpertBooking";
+import { AccountForm, accountInputOf } from "./Chart";
 import { useTabState } from "../tabs/context";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -63,6 +66,10 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const partners = usePartners(companyId);
   const chartTable = useQuery({ queryKey: ["chart", companyId], queryFn: chartApi(companyId).table });
   const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
+  // Feature menu (⚡): book on this account (expert grid, account prefilled) or edit the account.
+  const [panel, setPanel] = useState<"book" | "edit">();
+  const stored = chartTable.data?.accounts.find((a) => a.number === account);
+  const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: hasVat(config.data) });
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
 
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
@@ -96,7 +103,49 @@ function AccountLedger({ companyId }: { companyId: string }) {
 
   const d = ledger.data;
   return (
-    <Panel title={account ? accountLabel(account, byNo) : t("ledger.title")} actions={<PeriodPicker value={range} onChange={(r) => go(r)} />}>
+    <Panel
+      title={account ? accountLabel(account, byNo) : t("ledger.title")}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <PeriodPicker value={range} onChange={(r) => go(r)} />
+          <FeatureMenu
+            testId="ledger-menu"
+            label={t("ledger.features")}
+            items={[
+              { id: "book", label: t("ledger.bookHere"), icon: <BookIcon />, onSelect: () => setPanel("book") },
+              { id: "edit", label: t("ledger.editAccount"), icon: <PenIcon />, disabled: !stored, onSelect: () => setPanel("edit") },
+            ]}
+          />
+        </div>
+      }
+    >
+      {panel === "book" && (
+        <div data-testid="ledger-book" className="mb-4 rounded-sm border border-accent p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="font-semibold">{t("ledger.bookHere")}</h3>
+            <button type="button" data-testid="ledger-book-close" className="text-sm text-muted hover:text-text" onClick={() => setPanel(undefined)}>
+              {t("ledger.close")}
+            </button>
+          </div>
+          <ExpertBooking key={account ?? ""} companyId={companyId} account={account} />
+        </div>
+      )}
+      {panel === "edit" && stored && chartTable.data && (
+        <div className="mb-4">
+          <AccountForm
+            key={stored.number}
+            companyId={companyId}
+            table={chartTable.data}
+            taxCodes={(taxCodes.data ?? []).map((c) => c.id)}
+            vat={hasVat(config.data)}
+            create={false}
+            stored={stored}
+            input={accountInputOf(stored)}
+            onDone={() => setPanel(undefined)}
+            onCancel={() => setPanel(undefined)}
+          />
+        </div>
+      )}
       <div className="mb-3 max-w-md">
         <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
       </div>

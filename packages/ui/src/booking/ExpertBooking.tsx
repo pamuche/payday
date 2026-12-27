@@ -17,9 +17,10 @@ import { CategoryFields, filledCategories } from "./CategoryFields";
 
 const INPUT = "min-h-9 w-full rounded-sm border border-border-strong bg-surface px-2 text-text";
 const today = () => new Date().toISOString().slice(0, 10);
-const startRows = () => [emptyRow(), emptyRow()];
+const startRows = (account?: string) => [{ ...emptyRow(), ...(account ? { account } : {}) }, emptyRow()];
 
-export function ExpertBooking({ companyId }: { companyId: string }) {
+/** Expert booking grid. `account` prefills the first row (e.g. booking from a Kontoblatt). */
+export function ExpertBooking({ companyId, account }: { companyId: string; account?: string | undefined }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "de";
   const api = useMemo(() => ledgerApi(companyId), [companyId]);
@@ -31,7 +32,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
   const [id, setId] = useState(newEntryId);
   const [date, setDate] = useState(today);
   const [text, setText] = useState("");
-  const [rows, setRows] = useState<GridRow[]>(startRows);
+  const [rows, setRows] = useState<GridRow[]>(() => startRows(account));
   const [cats, setCats] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
@@ -49,7 +50,7 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
   const update = (key: string, patch: Partial<GridRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const reset = () => {
     setId(newEntryId());
-    setRows(startRows());
+    setRows(startRows(account));
     setText("");
     setCats({});
   };
@@ -59,6 +60,8 @@ export function ExpertBooking({ companyId }: { companyId: string }) {
       setDone({ kind: "posted", entry });
       reset();
       await qc.invalidateQueries({ queryKey: ["entries", companyId] });
+      await qc.invalidateQueries({ queryKey: ["ledger", companyId] });
+      await qc.invalidateQueries({ queryKey: ["susa", companyId] });
     },
   });
   const save = useMutation({

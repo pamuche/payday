@@ -249,7 +249,8 @@
     "shownBalance": "mit Saldo",
     "shownAll": "alle Konten des Kontenrahmens ({{chart}})",
     "flat": "Liste",
-    "byEuer": "EÜR (Einnahmen-Überschuss-Rechnung)"
+    "byEuer": "EÜR (Einnahmen-Überschuss-Rechnung)",
+    "editAccount": "Konto bearbeiten"
   },
   "ledger": {
     "title": "Kontoblatt",
@@ -268,7 +269,11 @@
       "credit": "Haben",
       "balance": "Saldo",
       "partner": "Geschäftspartner"
-    }
+    },
+    "features": "Funktionen",
+    "bookHere": "Buchen auf diesem Konto",
+    "editAccount": "Konto bearbeiten",
+    "close": "Schließen"
   },
   "categories": {
     "title": "Kategorien",

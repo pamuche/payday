@@ -1,3 +1,4 @@
+import { PenIcon } from "../components/FeatureMenu";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useTabState, useTabs } from "../tabs/context";
@@ -8,7 +9,7 @@ import { chartApi, ledgerApi, type TrialBalanceRowDto } from "../api/client";
 import { Button } from "../components/ui";
 import { markStyle } from "../theme/marks";
 import { accountTree, positionTree, type Sums, type TreeNode } from "../reports/tree";
-import { AccountForm } from "./Chart";
+import { AccountForm, accountInputOf } from "./Chart";
 import { useHasVat } from "../vat";
 import { formatCents } from "../booking/format";
 import { Notice, PageHeader, Panel } from "../components/ui";
@@ -95,6 +96,25 @@ function TrialBalance({ companyId }: { companyId: string }) {
     if (e && (e.ctrlKey || e.metaKey || e.button === 1)) tabs.open(ledgerHref(no), true);
     else void navigate({ to: "/accounts", search: { account: no, ...range } });
   };
+  const [editingNo, setEditingNo] = useState<string>();
+  const editing = chart.data?.accounts.find((a) => a.number === editingNo);
+  const Edit = ({ no }: { no: string }) => (
+    <button
+      type="button"
+      data-testid={`susa-edit-${no}`}
+      title={t("susa.editAccount")}
+      aria-label={`${t("susa.editAccount")}: ${no}`}
+      className="ml-1 rounded-sm px-1 text-muted opacity-60 hover:bg-border hover:text-text hover:opacity-100"
+      onClick={(e) => {
+        e.stopPropagation();
+        setAdding(false);
+        setAdded(undefined);
+        setEditingNo(no);
+      }}
+    >
+      <PenIcon />
+    </button>
+  );
   const NewTab = ({ no }: { no: string }) => (
     <button
       type="button"
@@ -146,7 +166,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
       return [
         <tr key={n.account.number} data-testid={`susa-${n.account.number}`} style={markStyle(n.account.color)} className={`cursor-pointer border-b border-border hover:bg-subtle ${n.account.used || n.sums.debit || n.sums.credit ? "" : "text-muted"}`} onClick={(e) => openLedger(n.account.number, e)} onAuxClick={(e) => e.button === 1 && openLedger(n.account.number, e)}>
           <td className="num py-1.5 pr-3 text-left" style={pad}>{n.account.number}</td>
-          <td className="py-1.5 pr-3">{n.account.name}<NewTab no={n.account.number} /></td>
+          <td className="py-1.5 pr-3">{n.account.name}<NewTab no={n.account.number} /><Edit no={n.account.number} /></td>
           {cells(n.sums)}
         </tr>,
       ];
@@ -180,6 +200,25 @@ function TrialBalance({ companyId }: { companyId: string }) {
       {added && (
         <div data-testid="susa-added" className="mb-3">
           <Notice>{t("chart.saved", { number: added })}</Notice>
+        </div>
+      )}
+      {editing && chart.data && (
+        <div className="mb-3">
+          <AccountForm
+            key={editing.number}
+            companyId={companyId}
+            table={chart.data}
+            taxCodes={(taxCodes.data ?? []).map((c) => c.id)}
+            vat={vat}
+            create={false}
+            stored={editing}
+            input={accountInputOf(editing)}
+            onDone={(n) => {
+              setEditingNo(undefined);
+              setAdded(n);
+            }}
+            onCancel={() => setEditingNo(undefined)}
+          />
         </div>
       )}
       {adding && chart.data && (
@@ -226,7 +265,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
             {hasEuer && <option value="euer">{t("susa.byEuer")}</option>}
           </select>
         </label>
-        <Button data-testid="susa-add-account" onClick={() => { setAdded(undefined); setAdding(true); }}>{t("susa.addAccount")}</Button>
+        <Button data-testid="susa-add-account" onClick={() => { setAdded(undefined); setEditingNo(undefined); setAdding(true); }}>{t("susa.addAccount")}</Button>
       </div>
       {susa.isError && <Notice tone="error">{errorText(susa.error)}</Notice>}
       <div className="overflow-x-auto">
@@ -261,7 +300,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
                 onAuxClick={(e) => e.button === 1 && openLedger(r.number, e)}
               >
                 <td className="num py-1.5 pr-3 text-left">{r.number}</td>
-                <td className="py-1.5 pr-3">{r.name}<NewTab no={r.number} /></td>
+                <td className="py-1.5 pr-3">{r.name}<NewTab no={r.number} /><Edit no={r.number} /></td>
                 {cells(r.sums)}
               </tr>
             ))}

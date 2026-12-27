@@ -179,6 +179,11 @@ function ChartEditor({ companyId }: { companyId: string }) {
   );
 }
 
+/** Form values of an existing account. */
+export const accountInputOf = (a: ChartAccountDto): AccountInput => ({
+  number: a.number, name: a.name, type: a.type, taxCode: a.taxCode, auto: a.auto, reportPosition: a.reportPosition, active: a.active, color: a.color,
+});
+
 export function AccountForm(p: {
   companyId: string;
   table: ChartTableDto;

@@ -249,7 +249,8 @@
     "shownBalance": "with a balance",
     "shownAll": "all accounts of the chart ({{chart}})",
     "flat": "List",
-    "byEuer": "EÜR (cash-basis profit)"
+    "byEuer": "EÜR (cash-basis profit)",
+    "editAccount": "Edit account"
   },
   "ledger": {
     "title": "Account ledger",
@@ -268,7 +269,11 @@
       "credit": "Credit",
       "balance": "Balance",
       "partner": "Business partner"
-    }
+    },
+    "features": "Actions",
+    "bookHere": "Book on this account",
+    "editAccount": "Edit account",
+    "close": "Close"
   },
   "categories": {
     "title": "Categories",
