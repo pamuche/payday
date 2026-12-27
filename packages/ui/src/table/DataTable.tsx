@@ -46,11 +46,15 @@ interface Props<R> {
   /** Row selection (batch editing): a checkbox column before the adjustable columns. */
   selected?: ReadonlySet<string>;
   onSelect?: (keys: Set<string>) => void;
+  /** Column editor opened from the page's header icon (then the table shows no toolbar of its own). */
+  columnsOpen?: boolean;
 }
 
 export function DataTable<R>(p: Props<R>) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
+  const [ownEditing, setEditing] = useState(false);
+  const controlled = p.columnsOpen !== undefined;
+  const editing = controlled ? !!p.columnsOpen : ownEditing;
   // fitted on every render: columns can appear later (e.g. booking categories once the config is loaded)
   const layout = normalize(p.store.current, p.columns);
   const set = (l: typeof layout) => p.onStore({ ...p.store, current: l });
@@ -71,14 +75,21 @@ export function DataTable<R>(p: Props<R>) {
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-        <ViewPicker store={p.store} columns={p.columns} onStore={p.onStore} />
-        <Button data-testid={`${p.name}-columns`} aria-expanded={editing} onClick={() => setEditing((x) => !x)}>
-          {t("table.columns")}
-        </Button>
-      </div>
+      {!controlled && (
+        <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+          <ViewPicker store={p.store} columns={p.columns} onStore={p.onStore} />
+          <Button data-testid={`${p.name}-columns`} aria-expanded={editing} onClick={() => setEditing((x) => !x)}>
+            {t("table.columns")}
+          </Button>
+        </div>
+      )}
       {editing && (
         <div data-testid={`${p.name}-column-editor`} className="mb-3 rounded-sm border border-border bg-subtle p-3 text-sm">
+          {controlled && (
+            <div className="mb-3">
+              <ViewPicker store={p.store} columns={p.columns} onStore={p.onStore} />
+            </div>
+          )}
           <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
             {layout.order.map((id) => {
               const c = byId.get(id)!;

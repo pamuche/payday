@@ -4,11 +4,11 @@ import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BatchEditor } from "../journal/BatchEditor";
-import { Button } from "../components/ui";
 import { amountForms, dateForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
 import { FilterButton } from "../components/FilterButton";
-import { BookIcon, FeatureMenu, PenIcon } from "../components/FeatureMenu";
+import { BatchIcon, ColumnsIcon, EditIcon, IconButton } from "../components/IconButton";
+import { PlusIcon } from "../components/IconSelect";
 import { ExpertBooking } from "../booking/ExpertBooking";
 import { AccountForm, accountInputOf } from "./Chart";
 import { useTabState } from "../tabs/context";
@@ -81,6 +81,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchMsg, setBatchMsg] = useState<string>();
+  const [columnsOpen, setColumnsOpen] = useState(false);
   // One search field over every column (as in the journal): text, number, date, counter-accounts, partner, amounts.
   const [text, setText] = useTabState("ledger.text", "");
   // Detailed filters behind "Filter": amount range, partner (in the browser) and categories (server).
@@ -165,15 +166,14 @@ function AccountLedger({ companyId }: { companyId: string }) {
             {account && <SearchField testId="ledger-search" value={text} onChange={setText} />}
           <PeriodPicker value={range} onChange={(r) => go(r)} />
           {account && <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />}
-          <FeatureMenu
-            testId="ledger-menu"
-            label={t("ledger.features")}
-            items={[
-              { id: "book", label: t("ledger.bookHere"), icon: <BookIcon />, onSelect: () => setPanel("book") },
-              { id: "edit", label: t("ledger.editAccount"), icon: <PenIcon />, disabled: !stored, onSelect: () => setPanel("edit") },
-              { id: "batch", label: t("batch.open", { count: selected.size }), icon: <PenIcon />, disabled: selected.size === 0, onSelect: () => setBatchOpen(true) },
-            ]}
-          />
+          {account && (
+            <>
+              <IconButton testId="batch-open" label={t("batch.open", { count: selected.size })} icon={<BatchIcon />} badge={selected.size} disabled={selected.size === 0} pressed={batchOpen} onClick={() => setBatchOpen((o) => !o)} />
+              <IconButton testId="ledger-columns" label={t("table.columns")} icon={<ColumnsIcon />} pressed={columnsOpen} onClick={() => setColumnsOpen((o) => !o)} />
+              <IconButton testId="ledger-edit" label={t("ledger.editAccount")} icon={<EditIcon />} disabled={!stored} pressed={panel === "edit"} onClick={() => setPanel((x) => (x === "edit" ? undefined : "edit"))} />
+              <IconButton testId="ledger-book-open" label={t("ledger.bookHere")} icon={<PlusIcon />} pressed={panel === "book"} onClick={() => setPanel((x) => (x === "book" ? undefined : "book"))} />
+            </>
+          )}
         </div>
       }
     >
@@ -232,16 +232,6 @@ function AccountLedger({ companyId }: { companyId: string }) {
             {t("ledger.opening")}: <span className="num"><Balance cents={d.opening} lang={lang} /></span>
           </p>
           {batchMsg && <Notice>{batchMsg}</Notice>}
-          <div className="mb-2 flex items-center gap-2 text-sm">
-            <Button data-testid="batch-open" disabled={selected.size === 0} onClick={() => setBatchOpen(true)}>
-              {t("batch.open", { count: selected.size })}
-            </Button>
-            {selected.size > 0 && (
-              <Button variant="ghost" data-testid="batch-clear" onClick={() => setSelected(new Set())}>
-                {t("batch.clear")}
-              </Button>
-            )}
-          </div>
           {batchOpen && selected.size > 0 && (
             <div className="mb-3">
               <BatchEditor
@@ -267,6 +257,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
             name="ledger"
             selected={selected}
             onSelect={setSelected}
+            columnsOpen={columnsOpen}
             columns={columns}
             rows={shownLines}
             rowKey={(l) => l.entryId}

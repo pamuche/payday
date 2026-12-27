@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, partnerLabel, usePartners } from "../booking/PartnerPicker";
 import { useMemo, useState } from "react";
@@ -12,6 +13,8 @@ import { useFiscalYear } from "../fiscal-year";
 import { PeriodPicker } from "../reports/PeriodPicker";
 import { SearchField } from "../components/SearchField";
 import { FilterButton } from "../components/FilterButton";
+import { BatchIcon, ColumnsIcon, IconButton } from "../components/IconButton";
+import { PlusIcon } from "../components/IconSelect";
 import { hasVat, useHasVat } from "../vat";
 import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
@@ -110,6 +113,8 @@ function Journal({ companyId }: { companyId: string }) {
   const [open, setOpen] = useState<string>();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchOpen, setBatchOpen] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const navigate = useNavigate();
   const [storno, setStorno] = useState<string>();
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string }>();
   const [store, setStore] = useLayoutStore("journal", COLS);
@@ -234,6 +239,9 @@ function Journal({ companyId }: { companyId: string }) {
             <SearchField testId="filter-text" value={filter.text} onChange={(v) => setFilter((f) => ({ ...f, text: v }))} />
             <PeriodPicker value={period} onChange={(r) => setFilter((f) => ({ ...f, from: r.from, to: r.to }))} />
             <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />
+            <IconButton testId="batch-open" label={t("batch.open", { count: selected.size })} icon={<BatchIcon />} badge={selected.size} disabled={selected.size === 0} pressed={batchOpen} onClick={() => setBatchOpen((o) => !o)} />
+            <IconButton testId="journal-columns" label={t("table.columns")} icon={<ColumnsIcon />} pressed={columnsOpen} onClick={() => setColumnsOpen((o) => !o)} />
+            <IconButton testId="journal-new" label={t("journal.newBooking")} icon={<PlusIcon />} onClick={() => void navigate({ to: "/book" })} />
           </div>
         }
       >
@@ -256,16 +264,6 @@ function Journal({ companyId }: { companyId: string }) {
         )}
         {badAmount && <Notice tone="error">{t("journal.filter.badAmount")}</Notice>}
         {entries.isError && <Notice tone="error">{errorText(entries.error)}</Notice>}
-        <div className="mb-2 flex items-center gap-2 text-sm">
-          <Button data-testid="batch-open" disabled={selected.size === 0} onClick={() => setBatchOpen(true)}>
-            {t("batch.open", { count: selected.size })}
-          </Button>
-          {selected.size > 0 && (
-            <Button variant="ghost" data-testid="batch-clear" onClick={() => setSelected(new Set())}>
-              {t("batch.clear")}
-            </Button>
-          )}
-        </div>
         {batchOpen && selected.size > 0 && (
           <div className="mb-3">
             <BatchEditor
@@ -289,6 +287,7 @@ function Journal({ companyId }: { companyId: string }) {
           name="journal"
           selected={selected}
           onSelect={setSelected}
+          columnsOpen={columnsOpen}
           columns={columns}
           rows={rows}
           rowKey={(r) => r.entry.id}

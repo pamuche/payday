@@ -223,7 +223,8 @@
       "postedBy": "Posted by",
       "id": "ID",
       "partner": "Business partner"
-    }
+    },
+    "newBooking": "New booking"
   },
   "reports": {
     "period": "Period",

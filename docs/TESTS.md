@@ -571,7 +571,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 | Test | What it protects |
 |---|---|
-| book from the Kontoblatt | the feature menu (⚡) opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; "Konto bearbeiten" renames the account |
+| book from the Kontoblatt | "+" in the header opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; ✎ (Konto bearbeiten) renames the account |
 | edit from the SuSa | ✎ on a SuSa row opens the account form with the stored values; name and colour are saved and shown in the row |
 
 **[search-period.spec.ts](../tests/e2e/search-period.spec.ts)** — period picker in the journal, one search field in Kontoblatt and SuSa (C16b)

@@ -223,7 +223,8 @@
       "postedBy": "Gebucht von",
       "id": "ID",
       "partner": "Geschäftspartner"
-    }
+    },
+    "newBooking": "Neue Buchung"
   },
   "reports": {
     "period": "Zeitraum",
