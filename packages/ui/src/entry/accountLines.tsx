@@ -52,6 +52,20 @@ export function accountSubRows(
   });
 }
 
+/** Several accounts, comma-separated, each a link to its Kontoblatt (main rows of the lists). */
+export function AccountLinks({ accounts, byNo }: { accounts: readonly string[]; byNo: Map<string, Account> }) {
+  return (
+    <>
+      {accounts.map((a, i) => (
+        <span key={a}>
+          {i > 0 && ", "}
+          <AccountLink account={a}>{accountLabel(a, byNo)}</AccountLink>
+        </span>
+      ))}
+    </>
+  );
+}
+
 /**
  * An account name that opens its Kontoblatt: click in this tab, Ctrl/Cmd+click or middle-click in a
  * new tab (C19). The click doesn't reach the table row (which would fold or open the booking).
@@ -70,7 +84,8 @@ export function AccountLink({ account, children }: { account: string; children: 
     <a
       href={href}
       data-testid={`account-link-${account}`}
-      className="hover:underline"
+      // plain text colour: only the current account is coloured (by its parent), not every link
+      className="text-inherit hover:underline"
       onClick={open}
       onAuxClick={(e) => e.button === 1 && open(e)}
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}

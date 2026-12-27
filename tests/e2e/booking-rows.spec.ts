@@ -192,4 +192,13 @@ test("strict: correct in the drawer (Storno + new), account names open the Konto
   await drawer.getByTestId("account-link-590").click();
   await expect(page).toHaveURL(/accounts\?account=590/);
   await expect(page.getByTestId("ledger-closing")).toContainText("12,00");
+
+  // the main row's Gegenkonto links too (Kontoblatt 590 → Girokonto), without unfolding the booking
+  const kbRows = page.getByTestId("ledger-table").locator("tbody tr[data-testid^='row-']");
+  await kbRows.first().locator('td[data-col="counter"]').getByTestId("account-link-100").click();
+  await expect(page).toHaveURL(/accounts\?account=100/);
+  await page.getByRole("link", { name: "Journal" }).click();
+  await rows(page).first().getByTestId("account-link-590").click();
+  await expect(page).toHaveURL(/accounts\?account=590/);
+  await expect(page.getByTestId("account-line")).toHaveCount(0);
 });

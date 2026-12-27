@@ -1,3 +1,4 @@
+import { AccountLinks } from "../entry/accountLines";
 import { accountSubRows } from "../entry/accountLines";
 import { SignedAmount } from "../components/Amount";
 import { useDisplay } from "../display";
@@ -167,7 +168,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
         case "text":
           return l.text;
         case "counter":
-          return l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+          return <AccountLinks accounts={l.counterAccounts} byNo={byNo} />;
         case "partner":
           return <PartnerCell ids={l.partyIds} byId={partyById} />;
         case "taxCode":

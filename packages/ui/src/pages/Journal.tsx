@@ -1,3 +1,4 @@
+import { AccountLinks } from "../entry/accountLines";
 import { accountSubRows } from "../entry/accountLines";
 import { useNavigate } from "@tanstack/react-router";
 import { markStyle } from "../theme/marks";
@@ -148,7 +149,7 @@ function Journal({ companyId }: { companyId: string }) {
 
   const rows = journalRows(entries.data ?? []);
   const amount = (c: bigint) => formatCents(c, lang);
-  const accs = (xs: string[]) => xs.map((x) => accountLabel(x, byNo)).join(", ");
+  const accs = (xs: string[]) => <AccountLinks accounts={xs} byNo={byNo} />;
   const catName = new Map(categories.map((c) => [`cat.${c.id}`, c.name]));
   const editors: Record<string, () => React.ReactNode> = {
     date: inline.input.date,
