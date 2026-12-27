@@ -83,8 +83,8 @@ describe("each format gives the expected transactions (D6)", () => {
   });
 
   it("layouts not compared with a real export give a hint", () => {
-    expect(read("csv/gls/gls-2026-01.csv").warnings.map((w) => w.code)).toEqual(["bank_layout_unverified"]);
-    expect(read("csv/dkb/dkb-2026-01.csv").warnings).toEqual([]);
+    expect(read("csv/ing/ing-2026-01.csv").warnings.map((w) => w.code)).toEqual(["bank_layout_unverified"]);
+    for (const f of ["csv/dkb/dkb-2026-01.csv", "csv/gls/gls-2026-01.csv"]) expect(read(f).warnings).toEqual([]);
   });
 });
 

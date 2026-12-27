@@ -309,9 +309,23 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
 | tenant isolation | another tenant gets 404 on every route |
 
+**[bank-rules-api.test.ts](../packages/server/test/bank-rules-api.test.ts)** — rules and inbox for bank transactions (E1 to E4, E6) with an anonymised GLS statement, on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| whole statement | 62 transactions are imported; five rules propose at least 80 %, with the counts and sums in `tests/fixtures/expected/bank/gls-anonymous-2026-q4-rules.csv`; after booking, the bank account changed by exactly closing − opening balance; numbers are gapless |
+| booked once | three requests at the same moment book a transaction once; one mistake in a selection books nothing |
+| Storno, correction, deletion | a Storno or deletion opens the transaction again; Storno + new entry keeps it linked |
+| trying a rule | the count shown is exactly what is proposed after saving; the order decides |
+| refused | unknown or inactive account, the bank account itself, tax without VAT, no real condition, outdated version |
+| VAT | a rule's tax code is split off the gross amount |
+| tenant isolation | another tenant gets 404 on every route |
+
 ### Web interface — `packages/ui/test/`
 
 **[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64
+
+**[rule-form.test.ts](../packages/ui/test/rule-form.test.ts)** — rule editor and inbox: rule → form → rule changes nothing; a rule made from a transaction; what can be booked
 
 **[import-config.test.ts](../packages/ui/test/import-config.test.ts)** — form of the import configuration editor: file → form → file changes nothing; missing fields are named; a sample file fills the form without losing chosen columns; id from the name
 
@@ -501,6 +515,8 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
+**[rules.test.ts](../tests/ledger/rules.test.ts)** — rules for bank transactions (E1 to E3): every condition, the first match counts, stored form, named mistakes, booking text, Soll and Haben of the Gegenkonto
+
 **[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
 
 | Test | What it protects |
@@ -568,7 +584,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 ### Browser tests — `tests/e2e/`
 
-**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company. Run: `make e2e-test F=bank`
+**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; an anonymised GLS statement is booked with rules. Run: `make e2e-test F=bank`
 
 **[smoke.spec.ts](../tests/e2e/smoke.spec.ts)** — runs against the app started with Docker
 

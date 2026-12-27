@@ -4,9 +4,8 @@ name: GLS Bank
 blz: ["43060967"]
 csv:
   - id: gls-csv
-    source: "Online banking, Umsatzexport CSV (Atruvia layout); column names from memory, not from a published specification"
-    # Not yet compared with a real export; shown as a warning after an import.
-    verified: false
+    source: "Online banking, Umsatzexport CSV (Atruvia layout); column names compared with the header line of a real export, December 2026"
+    verified: true
     date_format: DD.MM.YYYY
     amount_format: de-DE
     columns:

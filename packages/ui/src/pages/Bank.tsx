@@ -4,6 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { bankApi, ledgerApi, type BankFileInput, type BankImportDto, type BankIssueDto, type ImportConfigDto, type ImportReportDto, type StoredBankTxDto } from "../api/client";
 import { ConfigEditor, ConfigList, type EditorStart } from "../bank/ImportConfigs";
+import { Inbox } from "../bank/Inbox";
+import { RuleEditor, RuleList, type RuleStart } from "../bank/Rules";
 import { filterTransactions, toBase64, type StatusFilter } from "../bank/list";
 import { INPUT, ProblemNotice, TxTable, issueCodes, useLang } from "../bank/shared";
 import { formatCents } from "../booking/format";
@@ -15,7 +17,7 @@ import { formatDateText } from "../dates";
 import { issueText } from "../issues";
 
 // Bank (D6, D7): import a statement file with a preview, decide possible duplicates, see the
-// transactions and the import history. Nothing here creates bookings.
+// transactions and the import history. Rules propose the Gegenkonto; "Zu buchen" books (E1 to E6).
 
 export function BankPage() {
   const { t } = useTranslation();
@@ -35,13 +37,22 @@ function Bank({ companyId }: { companyId: string }) {
   const transactions = useQuery({ queryKey: ["bank-transactions", companyId], queryFn: api.transactions });
   const imports = useQuery({ queryKey: ["bank-imports", companyId], queryFn: api.imports });
   const configs = useQuery({ queryKey: ["import-configs", companyId], queryFn: api.configs });
+  const rules = useQuery({ queryKey: ["bank-rules", companyId], queryFn: api.rules });
+  const proposals = useQuery({ queryKey: ["bank-proposals", companyId], queryFn: api.proposals });
+  const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => ledgerApi(companyId).accounts() });
+  const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: ledgerApi(companyId).taxCodes });
   const [message, setMessage] = useState<string>();
+  const [rule, setRule] = useState<RuleStart>();
   const [editor, setEditor] = useState<EditorStart>();
   // a sample file goes on to the import once its configuration is saved
   const [queued, setQueued] = useState<BankFileInput>();
-  const error = config.error ?? transactions.error ?? imports.error ?? configs.error;
+  const error = config.error ?? transactions.error ?? imports.error ?? configs.error ?? rules.error ?? proposals.error ?? accounts.error ?? taxCodes.error;
   if (error) return <ProblemNotice error={error} />;
-  if (!config.data || !transactions.data || !imports.data || !configs.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
+  if (!config.data || !transactions.data || !imports.data || !configs.data || !rules.data || !proposals.data || !accounts.data || !taxCodes.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
+  const openRule = (s: RuleStart) => {
+    setMessage(undefined);
+    setRule(s);
+  };
   const banks = config.data.banks.map((b) => ({ id: b.id, label: b.iban ? `${b.id} · ${b.iban}` : b.id }));
   return (
     <div className="flex flex-col gap-4">
@@ -70,6 +81,25 @@ function Bank({ companyId }: { companyId: string }) {
           }}
         />
       )}
+      {rule && (
+        <RuleEditor
+          key={rule.existing?.id ?? JSON.stringify(rule.form)}
+          companyId={companyId}
+          banks={banks}
+          accounts={accounts.data}
+          taxCodes={taxCodes.data}
+          start={rule}
+          onCancel={() => setRule(undefined)}
+          onSaved={(name) => {
+            setRule(undefined);
+            setMessage(t("bank.rules.saved", { name }));
+          }}
+        />
+      )}
+      {transactions.data.length > 0 && (
+        <Inbox companyId={companyId} transactions={transactions.data} proposals={proposals.data} accounts={accounts.data} taxCodes={taxCodes.data} onRule={(form) => openRule({ form })} onMessage={setMessage} />
+      )}
+      <RuleList companyId={companyId} rules={rules.data} accounts={accounts.data} onOpen={openRule} onMessage={setMessage} />
       <Transactions companyId={companyId} rows={transactions.data} banks={banks} />
       <History companyId={companyId} rows={imports.data} onMessage={setMessage} />
       <ConfigList
@@ -87,7 +117,7 @@ function Bank({ companyId }: { companyId: string }) {
 
 const useRefresh = (companyId: string) => {
   const qc = useQueryClient();
-  return () => Promise.all([qc.invalidateQueries({ queryKey: ["bank-transactions", companyId] }), qc.invalidateQueries({ queryKey: ["bank-imports", companyId] })]);
+  return () => Promise.all(["bank-transactions", "bank-imports", "bank-proposals", "bank-rules"].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })));
 };
 
 function ImportPanel({ companyId, banks, configs, queued, onMessage, onConfigure }: {
@@ -310,7 +340,7 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
                 return {
                   key: r.id,
                   tx: r,
-                  status: t(`bank.status.${r.status}`),
+                  status: t(r.entryId ? "bank.status.booked" : `bank.status.${r.status}`),
                   muted: r.status === "duplicate",
                   note: r.status !== "imported" && original ? t("bank.similarTo", { date: formatDateText(original.bookingDate, lang), name: original.name ?? original.purpose }) : undefined,
                   actions: r.status === "imported" ? undefined : <span className="flex flex-wrap gap-2 py-1">{r.status === "uncertain" && button(r, "duplicate")}{button(r, "new")}</span>,

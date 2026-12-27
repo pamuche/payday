@@ -72,7 +72,7 @@ const str = (v: unknown): string | undefined => (v === null || v === undefined ?
 const cents = (v: unknown): Money | undefined => (v === null || v === undefined ? undefined : Money.fromCents(BigInt(String(v))));
 const clean = <T extends object>(o: { [K in keyof T]: T[K] | undefined }): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
-function toRow(r: Row): BankTransactionRow {
+export function toRow(r: Row): BankTransactionRow {
   return clean<BankTransactionRow>({
     id: String(r.id),
     importId: String(r.import_id),
@@ -422,7 +422,8 @@ export class BankImportService {
       const [imp] = await db.all<Row>("SELECT status, bank_id, file_name FROM bank_import WHERE id = ? AND company_id = ? AND tenant_id = ?", [importId, companyId, this.ctx.tenantId]);
       if (!imp) throw new LedgerError("import not found");
       if (imp.status !== "active") refuse("bank_undone", "the import is already undone");
-      const rows = await db.all<Row>("SELECT id, version, entry_id FROM bank_transaction WHERE import_id = ?", [importId]);
+      // locked: a booking at the same moment must see the rows gone, or be seen here
+      const rows = await db.all<Row>(`SELECT id, version, entry_id FROM bank_transaction WHERE import_id = ?${db.dialect === "pg" ? " FOR UPDATE" : ""}`, [importId]);
       if (rows.some((r) => r.entry_id !== null)) refuse("bank_undo_booked", "a transaction of this import is already booked");
       // Transactions of other imports compared with one of these are the only ones left: they count again.
       const freed = await db.all<Row>(

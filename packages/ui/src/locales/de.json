@@ -636,7 +636,7 @@
   },
   "bank": {
     "title": "Bank",
-    "subtitle": "Kontoauszüge importieren und Umsätze ansehen",
+    "subtitle": "Kontoauszüge importieren und Umsätze buchen",
     "import": "Kontoauszug importieren",
     "account": "Bankkonto",
     "auto": "automatisch (nach IBAN)",
@@ -678,7 +678,8 @@
       "new": "neu",
       "duplicate": "schon vorhanden",
       "uncertain": "mögliches Duplikat",
-      "imported": "importiert"
+      "imported": "importiert",
+      "booked": "gebucht"
     },
     "filter": {
       "all": "Alle",
@@ -774,6 +775,55 @@
         "account_iban": "Eigene IBAN",
         "status": "Status"
       }
+    },
+    "inbox": {
+      "title": "Zu buchen ({{n}})",
+      "hint": "Regeln schlagen das Gegenkonto vor, du kannst es ändern. Gebucht werden nur die angehakten Umsätze.",
+      "empty": "Alle Umsätze sind gebucht.",
+      "book": "{{n}} buchen",
+      "done": "Gebuchte Umsätze: {{n}}.",
+      "all": "Alle auswählen",
+      "select": "Auswählen: {{text}}",
+      "transaction": "Umsatz",
+      "byRule": "Regel: {{name}}",
+      "manual": "selbst gewählt",
+      "noRule": "keine Regel",
+      "makeRule": "Regel anlegen"
+    },
+    "rules": {
+      "title": "Regeln",
+      "hint": "Eine Regel legt das Gegenkonto für passende Umsätze fest. Die Regeln werden von oben nach unten geprüft, die erste passende gilt.",
+      "none": "Noch keine Regeln.",
+      "new": "Neue Regel",
+      "newTitle": "Neue Regel",
+      "editTitle": "Regel {{name}}",
+      "name": "Name der Regel",
+      "when": "Wenn",
+      "whenHint": "Alle ausgefüllten Bedingungen müssen zutreffen. Bei mehreren Texten (einer pro Zeile) genügt einer.",
+      "nameContains": "Name enthält (ein Text pro Zeile)",
+      "purposeContains": "Verwendungszweck enthält (ein Text pro Zeile)",
+      "iban": "IBAN der Gegenseite",
+      "direction": "Richtung",
+      "both": "Eingang und Ausgang",
+      "in": "Eingang",
+      "out": "Ausgang",
+      "min": "Betrag ab",
+      "max": "Betrag bis",
+      "then": "Dann buchen auf",
+      "account": "Gegenkonto",
+      "text": "Buchungstext",
+      "textHint": "leer: Name und Verwendungszweck",
+      "trial": "Passende offene Umsätze: {{n}}.",
+      "earlier": "Weitere {{n}} gehen an eine Regel weiter oben.",
+      "show": "Umsätze anzeigen",
+      "hits": "Treffer: {{n}}",
+      "up": "{{name}} nach oben",
+      "down": "{{name}} nach unten",
+      "or": "oder",
+      "from": "ab {{amount}}",
+      "to": "bis {{amount}}",
+      "saved": "Regel {{name}} gespeichert.",
+      "deleted": "Regel {{name}} gelöscht. Buchungen bleiben."
     }
   },
   "issue": {
@@ -876,6 +926,18 @@
     "bank_config_not_csv": "Nur CSV-Dateien brauchen eine Konfiguration. CAMT und MT940 kannst du direkt importieren.",
     "bank_config_exists": "Es gibt schon eine Import-Konfiguration {{value}}. Bitte einen anderen Namen wählen.",
     "bank_config_stale": "Die Konfiguration wurde inzwischen geändert. Bitte neu laden.",
-    "bank_config_unknown": "Die Import-Konfiguration {{value}} gibt es nicht."
+    "bank_config_unknown": "Die Import-Konfiguration {{value}} gibt es nicht.",
+    "rule_invalid": "Das Feld {{field}} der Regel ist ungültig.",
+    "rule_name": "Die Regel braucht einen Namen.",
+    "rule_no_condition": "Die Regel braucht eine Bedingung für Name, Verwendungszweck, IBAN oder Betrag, sonst würde sie auf alles passen.",
+    "rule_amount": "Der Betrag ist ungültig: {{value}}",
+    "rule_iban": "Die IBAN {{value}} ist ungültig.",
+    "rule_account": "Die Regel braucht ein Gegenkonto.",
+    "rule_account_unknown": "Das Konto {{account}} gibt es nicht oder es ist inaktiv.",
+    "rule_account_bank": "Das Gegenkonto {{account}} ist das Bankkonto selbst.",
+    "rule_no_vat": "Die Firma hat keine Umsatzsteuer, deshalb kann eine Regel keinen Steuerschlüssel setzen.",
+    "rule_tax_unknown": "Den Steuerschlüssel {{taxCode}} gibt es nicht.",
+    "rule_stale": "Die Regeln wurden inzwischen geändert. Bitte neu laden.",
+    "bank_not_open": "Ein Umsatz ist schon gebucht, noch zu prüfen oder nicht mehr da. Es wurde nichts gebucht. Bitte neu laden."
   }
 }

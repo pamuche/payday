@@ -546,6 +546,11 @@ export class LedgerService {
     );
   }
 
+  /** Configuration, chart, tax codes and locks: what prepareEntry needs to check a draft. */
+  postingContext(companyId: string): Promise<PostingContext> {
+    return this.tx(companyId, (db) => this.loadContext(db, companyId));
+  }
+
   // ---------------------------------------------------------------- drafts and posting
 
   /** Save a draft (inbox). Drafts have no number and may be incomplete. */
@@ -623,6 +628,34 @@ export class LedgerService {
     });
   }
 
+  /**
+   * Posts several entries in one transaction, all or none. `drafts` and `link` run inside it, so
+   * what the entries come from (bank transactions) is read and marked together with the posting.
+   */
+  postAll(
+    companyId: string,
+    drafts: (db: Db, ctx: PostingContext) => Promise<EntryDraft[]>,
+    link: (db: Db, entries: StoredEntry[]) => Promise<void>,
+  ): Promise<StoredEntry[]> {
+    return this.tx(companyId, async (db) => {
+      await this.lockLedger(db, companyId);
+      const ctx = await this.loadContext(db, companyId);
+      const entries: StoredEntry[] = [];
+      for (const d of await drafts(db, ctx)) entries.push(await this.postIn(db, companyId, d, ctx));
+      await link(db, entries);
+      return entries;
+    });
+  }
+
+  /** Bank transactions of a booking that is reversed, deleted (`to` null: open again) or replaced. */
+  private async moveBankLink(db: Db, companyId: string, from: string, to: string | null): Promise<void> {
+    const rows = await db.all<Row>(
+      "UPDATE bank_transaction SET entry_id = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE entry_id = ? AND company_id = ? AND tenant_id = ? RETURNING id, version",
+      [to, this.now(), this.ctx.deviceId, from, companyId, this.ctx.tenantId],
+    );
+    for (const r of rows) await this.repo.logChange(db, companyId, "bank_transaction", String(r.id), Number(r.version), "update");
+  }
+
   private async postIn(db: Db, companyId: string, draft: EntryDraft, ctx: PostingContext): Promise<StoredEntry> {
     const r = prepareEntry(draft, ctx);
     if (!r.ok)
@@ -643,7 +676,9 @@ export class LedgerService {
     return this.tx(companyId, async (db) => {
       await this.lockLedger(db, companyId);
       const ctx = await this.loadContext(db, companyId);
-      return this.reverseIn(db, companyId, entryId, opts, ctx);
+      const reversal = await this.reverseIn(db, companyId, entryId, opts, ctx);
+      await this.moveBankLink(db, companyId, entryId, null);
+      return reversal;
     });
   }
 
@@ -988,6 +1023,7 @@ export class LedgerService {
         [this.now(), entryId],
       );
       await db.run("DELETE FROM journal_line WHERE entry_id = ?", [entryId]);
+      await this.moveBankLink(db, companyId, entryId, null);
       await this.repo.logChange(
         db,
         companyId,
@@ -1565,6 +1601,7 @@ export class LedgerService {
       const p = posted!;
       const reversal = await this.reverseIn(db, companyId, p.id, { date: p.date, text: `Storno zu Nr. ${label} (Stapeländerung): ${p.text}` }, ctx);
       const created = await this.postIn(db, companyId, { ...target, id: newId(this.env) }, ctx);
+      await this.moveBankLink(db, companyId, p.id, created.id);
       result.reversal = { id: reversal.id, number: reversal.number };
       result.created = { id: created.id, number: created.number };
       result.after = { date: created.date, text: created.text, lines: created.lines };

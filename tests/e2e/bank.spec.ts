@@ -122,3 +122,56 @@ test("unknown CSV: set up the import, save it as a file, load it in another comp
   await page.getByTestId("config-load").setInputFiles({ name: "kaputt.yaml", mimeType: "text/yaml", buffer: Buffer.from("name: x") });
   await expect(page.getByTestId("bank-error")).toContainText("Die Import-Konfiguration ist ungültig");
 });
+
+test("anonymised GLS statement: rule from a transaction, proposals, order, booking", async ({ page }) => {
+  await companyWithBank(page, "Regeln GmbH");
+  await importFile(page, "camt052/gls-anonymous-2026-q4.xml");
+  const rows = page.getByTestId("inbox-row");
+  await expect(page.getByRole("heading", { name: "Zu buchen (62)" })).toBeVisible();
+  await expect(page.getByTestId("inbox-book")).toBeDisabled();
+
+  // a rule from the first supply payment; it catches the same company's other payments, too
+  const water = rows.filter({ hasText: "Wasser Abschlag" }).first();
+  await water.getByTestId("inbox-account").fill("Bürokosten");
+  await page.keyboard.press("Enter");
+  await expect(water.getByTestId("inbox-by")).toHaveText("selbst gewählt");
+  await water.getByTestId("inbox-make-rule").click();
+  await expect(page.getByTestId("rule-account")).toHaveValue(/531/);
+  await expect(page.getByTestId("rule-trial")).toContainText("Passende offene Umsätze: 2.");
+  await page.getByTestId("rule-save").click();
+  await expect(page.getByTestId("bank-message")).toContainText("gespeichert");
+
+  // rent, by the bank's booking text
+  await page.getByTestId("rule-new").click();
+  await page.getByTestId("rule-name").fill("Mieten");
+  await page.getByTestId("rule-purposes").fill("Dauerauftragsgutschr");
+  await page.getByTestId("rule-direction").selectOption("in");
+  await page.getByTestId("rule-account").fill("402");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("rule-trial")).toContainText("Passende offene Umsätze: 26.");
+  await page.getByTestId("rule-save").click();
+  await expect(page.getByTestId("rule-row")).toHaveCount(2);
+  await expect(page.getByTestId("rule-row").nth(1)).toContainText("Treffer: 26");
+  await page.getByTestId("rule-up").nth(1).click();
+  await expect(page.getByTestId("rule-row").first()).toContainText("Mieten");
+
+  // changing a rule shows the change first
+  await page.getByTestId("rule-edit").first().click();
+  await page.getByTestId("rule-text").fill("Miete {name}");
+  await page.getByTestId("rule-check").click();
+  await expect(page.getByTestId("rule-changes")).toContainText("Miete {name}");
+  await page.getByTestId("rule-save").click();
+  await expect(rows.filter({ hasText: "Miete Partner 11" }).first()).toBeVisible();
+
+  await page.getByTestId("inbox-more").click();
+  await expect(page.getByTestId("inbox-book")).toHaveText("28 buchen");
+  await rows.filter({ hasText: "Miete Partner 11" }).first().getByRole("checkbox").uncheck();
+  await page.getByTestId("inbox-book").click();
+  await expect(page.getByTestId("bank-message")).toContainText("Gebuchte Umsätze: 27.");
+  await expect(page.getByRole("heading", { name: "Zu buchen (35)" })).toBeVisible();
+  await expect(page.getByTestId("bank-table")).toContainText("gebucht");
+  await expect(page.getByTestId("bank-undo")).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("link", { name: "Journal", exact: true }).click();
+  await expect(page.locator("main")).toContainText("Miete Partner 11");
+});

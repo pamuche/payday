@@ -1,0 +1,8 @@
+rule;count;sum
+Mieten;26;12585.00
+Darlehen;3;-6768.00
+Versorger;7;-1224.00
+Bankgebühren;3;-30.18
+Rechnungen und Auslagen;16;-15154.66
+(ohne Regel);7;-1778.32
+(alle);62;-12370.16

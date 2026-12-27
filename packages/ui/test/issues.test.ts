@@ -9,7 +9,7 @@ const coreDir = join(__dirname, "../../core/src");
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith(".ts") ? [join(dir, e.name)] : []));
 const codes = new Set<string>();
-const bankSources = [...files(join(__dirname, "../../bank/src")), join(__dirname, "../../db/src/bank-import.ts"), join(__dirname, "../../server/src/bank-routes.ts")];
+const bankSources = [...files(join(__dirname, "../../bank/src")), join(__dirname, "../../db/src/bank-import.ts"), join(__dirname, "../../db/src/bank-rules.ts"), join(__dirname, "../../server/src/bank-routes.ts")];
 for (const f of bankSources)
   for (const m of readFileSync(f, "utf8").matchAll(/(?:fail|refuse)\(\s*"([a-z_]+)"|code: "([a-z_]+)"/g)) codes.add((m[1] ?? m[2])!);
 for (const f of files(coreDir)) {

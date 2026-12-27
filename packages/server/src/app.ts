@@ -5,6 +5,7 @@ import { UUID_V7_PATTERN } from "@payday/core";
 import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
 import { registerBankRoutes } from "./bank-routes.js";
+import { registerRuleRoutes } from "./rule-routes.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
 import { checkLogo, LOGO_MAX_BYTES } from "./logo.js";
 
@@ -116,6 +117,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     const routes = { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" };
     registerLedgerRoutes(app, routes); // also sets the error handler
     registerBankRoutes(app, routes);
+    registerRuleRoutes(app, routes);
   }
 
   if (opts.uiDir) {
