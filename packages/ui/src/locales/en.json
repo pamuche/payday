@@ -611,6 +611,11 @@
     "notEditable": "This booking can no longer be changed; correct it with a Storno.",
     "editRow": "Edit in the row",
     "saveRow": "Save",
-    "open": "Open details"
+    "open": "Open details",
+    "correct": "Correct",
+    "correctHint": "Posted bookings are final (GoBD). Saving reverses the booking and posts the corrected one.",
+    "correctSave": "Storno + new entry",
+    "correctCancel": "Cancel",
+    "corrected": "No. {{no}} corrected: Storno {{storno}}, new {{created}}"
   }
 }

@@ -611,6 +611,11 @@
     "notEditable": "Diese Buchung kann nicht mehr geändert werden; korrigieren Sie sie per Storno.",
     "editRow": "In der Zeile bearbeiten",
     "saveRow": "Speichern",
-    "open": "Details öffnen"
+    "open": "Details öffnen",
+    "correct": "Korrigieren",
+    "correctHint": "Gebuchte Buchungen sind festgeschrieben (GoBD). Beim Speichern wird die Buchung storniert und korrigiert neu gebucht.",
+    "correctSave": "Storno + Neubuchung",
+    "correctCancel": "Abbrechen",
+    "corrected": "Nr. {{no}} korrigiert: Storno {{storno}}, neu {{created}}"
   }
 }

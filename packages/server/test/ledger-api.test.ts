@@ -379,6 +379,25 @@ for (const h of harnesses) {
       expect((await C("POST", "/batches", { entryIds: ids, change: { setParty: { account: 5, partyId: null } } })).statusCode).toBe(400);
     });
 
+    it("correction from the drawer (C20): the whole booking replaced, strict → Storno + new; one booking only", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Korrektur GmbH" } })).json().id as string;
+      const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const id = (await C("POST", "/entries", { date: "2026-05-01", text: "Zinsen", lines: [line(interest, "debit", "1000"), line(bank, "credit", "1000")] })).json().id as string;
+      const replace = { date: "2026-05-02", text: "Zinsen korrigiert", lines: [line(interest, "debit", "1200"), line(bank, "credit", "1200")] };
+      const r = await C("POST", "/batches", { entryIds: [id], change: { replace } });
+      expect(r.statusCode, r.body).toBe(201);
+      const it0 = r.json().items[0];
+      expect(it0.action).toBe("storno_and_new");
+      const created = (await C("GET", `/entries/${it0.created.id}`)).json();
+      expect([created.date, created.text]).toEqual(["2026-05-02", "Zinsen korrigiert"]);
+      expect(created.lines.map((l: { amount: string }) => l.amount)).toEqual(["1200", "1200"]);
+      expect((await C("GET", `/entries/${id}`)).json().reversedBy.no).toMatch(/\/2$/);
+      // a correction must balance like any booking, and is for one booking only
+      const unbalanced = await C("POST", "/batches", { entryIds: [it0.created.id], change: { replace: { ...replace, lines: [line(interest, "debit", "1200"), line(bank, "credit", "1100")] } } });
+      expect(unbalanced.statusCode).toBe(422);
+      expect((await C("POST", "/batches", { entryIds: [id, it0.created.id], change: { replace } })).statusCode).toBe(400);
+    });
+
     it("company settings (A11): raw config, preview, save, YAML file export and import, locks", async () => {
       const r0 = await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Einstellungen GmbH" } });
       const co = r0.json().id as string;

@@ -164,3 +164,32 @@ test("display settings: multi-line (one account per line) and one amount column 
   await expect(kb.locator('td[data-col="balance"]').first()).toContainText("H");
   await expect(page.getByTestId("account-line")).toHaveCount(0);
 });
+
+// Strict mode: the drawer corrects a posted booking as Storno + new entry; account names open
+// their Kontoblatt (click: this tab, middle-click: a new tab).
+test("strict: correct in the drawer (Storno + new), account names open the Kontoblatt", async ({ page }) => {
+  await createCompany(page, "Korrektur Streng GmbH");
+  await book(page, "10,00", "Eins");
+  await page.getByRole("link", { name: "Journal" }).click();
+  await rows(page).first().hover();
+  await rows(page).first().getByTestId("row-open").click();
+  const drawer = page.getByTestId("entry-drawer");
+  await drawer.getByTestId("entry-correct").click();
+  await expect(drawer.getByTestId("entry-correct-hint")).toContainText("storniert");
+  await drawer.getByLabel("Soll Zeile 1").fill("12,00");
+  await drawer.getByLabel("Haben Zeile 2").fill("12,00");
+  await drawer.getByTestId("expert-text").fill("Eins korrigiert");
+  await drawer.getByTestId("expert-save").click();
+  await expect(page.getByText(/korrigiert: Storno 2026\/2, neu 2026\/3/)).toBeVisible();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.getByTestId("journal-table")).toContainText("Eins korrigiert");
+
+  // account names in the drawer are links to the Kontoblatt
+  await rows(page).filter({ hasText: "Eins korrigiert" }).first().getByTestId("row-open").click();
+  await drawer.getByTestId("account-link-590").click({ button: "middle" });
+  await expect(page.getByTestId("tab-1")).toContainText("590");
+  await expect(page).toHaveURL(/journal/); // opened in the background
+  await drawer.getByTestId("account-link-590").click();
+  await expect(page).toHaveURL(/accounts\?account=590/);
+  await expect(page.getByTestId("ledger-closing")).toContainText("12,00");
+});

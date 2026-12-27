@@ -23,6 +23,11 @@ export interface BatchChange {
   setParty?: { account: string | null; partyId: string | null };
   /** Category values (C14); an empty value removes a category. Never needs a Storno. */
   categories?: Record<string, string>;
+  /**
+   * The whole booking corrected (date, text, lines), e.g. from the booking drawer. Applied first;
+   * posted entries in strict mode get a Storno + the corrected new entry like any other change.
+   */
+  replace?: { date: IsoDate; text: string; lines: DraftLine[] };
 }
 
 /** How one booking is changed. */
@@ -95,7 +100,8 @@ function draftLineOf(m: JournalLine, taxes: JournalLine[]): DraftLine {
 }
 
 /** The draft with the batch's record changes (date, text, accounts, tax code) applied. */
-export function applyBatchChange(draft: EntryDraft, change: BatchChange): EntryDraft {
+export function applyBatchChange(base: EntryDraft, change: BatchChange): EntryDraft {
+  const draft: EntryDraft = change.replace ? { ...base, date: change.replace.date, text: change.replace.text, lines: change.replace.lines } : base;
   const repl = new Map((change.replaceAccounts ?? []).map((r) => [r.from, r.to]));
   return {
     ...draft,

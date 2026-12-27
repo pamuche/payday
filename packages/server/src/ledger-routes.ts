@@ -613,7 +613,13 @@ function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
   if (typeof c !== "object" || Array.isArray(c)) throw new BadRequest("change must be an object");
   const change: BatchChange = {};
   for (const k of Object.keys(c))
-    if (!["date", "text", "replaceAccounts", "setTaxCode", "setParty", "categories"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+    if (!["date", "text", "replaceAccounts", "setTaxCode", "setParty", "categories", "replace"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+  if (c.replace !== undefined) {
+    // one booking corrected as a whole (drawer): same checks as any draft
+    if (b.entryIds.length !== 1) throw new BadRequest("replace corrects exactly one booking");
+    const d = draftFromBody(c.replace, b.entryIds[0] as string);
+    change.replace = { date: d.date, text: d.text, lines: d.lines };
+  }
   if (c.date !== undefined) {
     if (!isIsoDate(c.date)) throw new BadRequest("date must be YYYY-MM-DD");
     change.date = c.date;

@@ -363,6 +363,8 @@ export interface BatchChangeDto {
   setTaxCode?: { account: string; code: string | null };
   setParty?: { account: string | null; partyId: string | null };
   categories?: Record<string, string>;
+  /** One booking corrected as a whole (drawer, strict mode: Storno + new entry). */
+  replace?: { date: string; text: string; lines: DraftLineDto[] };
 }
 export type BatchActionDto = "unchanged" | "categories" | "in_place" | "storno_and_new";
 export interface BatchItemDto {

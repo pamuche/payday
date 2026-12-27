@@ -44,6 +44,9 @@ export function EntryDrawer(p: {
   }, [p]);
   const e = entry.data;
   const no = e ? `${e.fiscalYear.label}/${e.number}` : "";
+  // strict mode: a posted booking is corrected by Storno + new entry (not for Stornos or reversed ones)
+  const correctable = !!e && !e.editable && !!e.draft && e.status === "posted" && !e.reverses && !e.reversedBy;
+  const [correcting, setCorrecting] = useState(false);
   return (
     <aside
       data-testid="entry-drawer"
@@ -78,8 +81,41 @@ export function EntryDrawer(p: {
               }}
             />
           </>
+        ) : correcting && e?.draft ? (
+          <>
+            <p data-testid="entry-correct-hint" className="mb-3 text-sm text-muted">{t("entry.correctHint")}</p>
+            <ExpertBooking
+              key={`c${e.id}`}
+              companyId={p.companyId}
+              edit={{
+                draft: e.draft,
+                categories: e.categories,
+                correct: true,
+                onSaved: () => undefined,
+                onCorrected: (r) => {
+                  const it = r.items[0];
+                  p.onMessage(
+                    it?.created
+                      ? t("entry.corrected", { no, storno: `${it.fiscalYear}/${it.reversal?.number}`, created: `${it.fiscalYear}/${it.created.number}` })
+                      : t("entry.saved", { no }),
+                  );
+                  p.onClose();
+                },
+              }}
+            />
+            <button type="button" className="mt-2 text-sm text-muted hover:text-text" onClick={() => setCorrecting(false)}>{t("entry.correctCancel")}</button>
+          </>
         ) : (
-          e && <EntryDetail entry={e} companyId={p.companyId} byNo={p.byNo} categories={p.categories} onMessage={p.onMessage} />
+          e && (
+            <>
+              {correctable && (
+                <div className="mb-3">
+                  <Button data-testid="entry-correct" onClick={() => setCorrecting(true)}>{t("entry.correct")}</Button>
+                </div>
+              )}
+              <EntryDetail entry={e} companyId={p.companyId} byNo={p.byNo} categories={p.categories} onMessage={p.onMessage} />
+            </>
+          )
         )}
       </div>
     </aside>

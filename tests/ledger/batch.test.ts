@@ -115,6 +115,19 @@ describe("batch changes", () => {
     expect(sameRecord(base, removed)).toBe(true);
   });
 
+  it("the whole booking replaced (drawer correction), other changes applied on top", () => {
+    const lines = [
+      { account: interest, side: "debit" as const, amount: Money.parse("50,00"), taxCode: null },
+      { account: bank, side: "credit" as const, amount: Money.parse("50,00"), taxCode: null },
+    ];
+    const d = applyBatchChange(base, { replace: { date: "2026-02-02", text: "Korrigiert", lines } });
+    expect(d.id).toBe(base.id);
+    expect([d.date, d.text]).toEqual(["2026-02-02", "Korrigiert"]);
+    expect(d.lines.map((l) => l.amount.format("de-DE"))).toEqual(["50,00", "50,00"]);
+    expect(sameRecord(base, d)).toBe(false);
+    expect(applyBatchChange(base, { replace: { date: base.date, text: "X", lines }, text: "Y" }).text).toBe("Y");
+  });
+
   it("category changes list only what differs", () => {
     expect(categoriesChange({ projekt: "A", bereich: "B" }, { categories: { projekt: "A", bereich: "", foerderung: "KfW" } })).toEqual({ bereich: "", foerderung: "KfW" });
   });

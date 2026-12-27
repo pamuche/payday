@@ -264,6 +264,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
 | company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
+| correction from the drawer | a whole booking replaced through `/batches` gives Storno + new in strict mode; an unbalanced correction is refused (422); `replace` is for one booking only (400) |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
 
@@ -457,6 +458,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | partner | the Geschäftspartner is set on the lines of one account or on every line, and removed again; it counts as a record change |
 | category changes | only values that differ are changed |
 | decision | from GobdPolicy: strict or a chained entry → Storno + new entry; relaxed → in place; a locked period → Storno + new; drafts in place; categories only; unchanged |
+| whole booking replaced | the drawer correction replaces date, text and lines; other changes apply on top |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/batch.test.ts`
 
@@ -531,6 +533,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | strict | checkboxes and row icons appear only on mouse-over (and stay once something is selected); no edit icon; the drawer shows the booking with details and Storno and closes with Escape |
 | relaxed | in one-line mode a click unfolds and folds the booking's accounts (the drawer opens from the row icon); date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
 | display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt keeps the Gegenkonto in the first line and shows every account of the booking below with a coloured mark on its own account, the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
+| strict: correct, account links | "Korrigieren" in the drawer opens the grid; saving posts a Storno and the corrected entry (message with both numbers); a middle click on an account name opens its Kontoblatt in a background tab, a click in this tab |
 
 Run: `make e2e-test F=booking-rows`
 

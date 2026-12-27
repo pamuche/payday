@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useTabs } from "../tabs/context";
 import type { Account, JournalLineDto, PartyDto } from "../api/client";
 import { formatCents } from "../booking/format";
 import { PartnerCell } from "../booking/PartnerPicker";
@@ -13,7 +15,7 @@ import { accountLabel } from "../journal/rows";
 export function AccountName(p: { account: string; taxCode?: string | undefined; byNo: Map<string, Account>; vat: boolean; current?: boolean }) {
   return (
     <span data-testid={p.current ? "account-current" : undefined} className={p.current ? "font-medium text-accent" : undefined}>
-      {accountLabel(p.account, p.byNo)}
+      <AccountLink account={p.account}>{accountLabel(p.account, p.byNo)}</AccountLink>
       {p.vat && p.taxCode && <span className="text-xs font-normal text-muted"> ({p.taxCode})</span>}
     </span>
   );
@@ -48,4 +50,32 @@ export function accountSubRows(
     if (l.text && l.text !== o.entryText) out.text = l.text;
     return out;
   });
+}
+
+/**
+ * An account name that opens its Kontoblatt: click in this tab, Ctrl/Cmd+click or middle-click in a
+ * new tab (C19). The click doesn't reach the table row (which would fold or open the booking).
+ */
+export function AccountLink({ account, children }: { account: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  const tabs = useTabs();
+  const href = `/accounts?${new URLSearchParams({ account })}`;
+  const open = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey || e.button === 1) tabs.open(href, true);
+    else void navigate({ to: "/accounts", search: { account } });
+  };
+  return (
+    <a
+      href={href}
+      data-testid={`account-link-${account}`}
+      className="hover:underline"
+      onClick={open}
+      onAuxClick={(e) => e.button === 1 && open(e)}
+      onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+    >
+      {children}
+    </a>
+  );
 }

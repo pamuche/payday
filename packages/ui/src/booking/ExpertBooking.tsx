@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { vatAt } from "@payday/core";
-import { ApiError, ledgerApi, type DraftDto, type LedgerIssueDto, type PostedDto } from "../api/client";
+import { ApiError, ledgerApi, type DraftDto, type LedgerIssueDto, type BatchResultDto, type PostedDto } from "../api/client";
 import { Button, Notice, Panel } from "../components/ui";
 import { AccountPicker } from "./AccountPicker";
 import { PartnerPicker } from "./PartnerPicker";
@@ -50,7 +50,16 @@ export function ExpertBooking({
   account?: string | undefined;
   /** Prefills the first row's Geschäftspartner (booking from a Personenkonto). */
   party?: string | undefined;
-  edit?: { draft: DraftDto; categories?: Record<string, string> | undefined; onSaved: (e: PostedDto) => void } | undefined;
+  edit?:
+    | {
+        draft: DraftDto;
+        categories?: Record<string, string> | undefined;
+        onSaved: (e: PostedDto) => void;
+        /** The booking can't be changed in place (strict mode): save as Storno + corrected new entry. */
+        correct?: boolean;
+        onCorrected?: (r: BatchResultDto) => void;
+      }
+    | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "de";
@@ -111,7 +120,18 @@ export function ExpertBooking({
       edit?.onSaved(entry);
     },
   });
-  const failure = (post.error ?? save.error ?? update_.error) as Error | null;
+  const correct_ = useMutation({
+    mutationFn: () =>
+      api.applyBatch([edit!.draft.id], {
+        replace: { date: draft!.date, text: draft!.text, lines: draft!.lines },
+        categories: Object.fromEntries((config.data?.categories ?? []).map((c) => [c.id, cats[c.id] ?? ""])),
+      }),
+    onSuccess: async (r) => {
+      await Promise.all(["entries", "ledger", "susa", "entry", "batches"].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })));
+      edit?.onCorrected?.(r);
+    },
+  });
+  const failure = (post.error ?? save.error ?? update_.error ?? correct_.error) as Error | null;
   const failureIssues = failure instanceof ApiError ? (failure.body as { issues?: LedgerIssueDto[] } | null)?.issues : undefined;
   const canPost = !!draft && preview.data?.ok === true && !post.isPending && !save.isPending;
   const balanced = grid.difference.isZero();
@@ -125,7 +145,8 @@ export function ExpertBooking({
           onSubmit={(e) => {
             e.preventDefault();
             if (!canPost) return;
-            if (edit) update_.mutate();
+            if (edit?.correct) correct_.mutate();
+            else if (edit) update_.mutate();
             else post.mutate();
           }}
         >
@@ -272,8 +293,8 @@ export function ExpertBooking({
               </Button>
             </div>
             {edit ? (
-              <Button type="submit" variant="primary" data-testid="expert-save" disabled={!canPost || update_.isPending}>
-                {t("entry.save")}
+              <Button type="submit" variant="primary" data-testid="expert-save" disabled={!canPost || update_.isPending || correct_.isPending}>
+                {edit.correct ? t("entry.correctSave") : t("entry.save")}
               </Button>
             ) : (
               <div className="flex gap-2">
