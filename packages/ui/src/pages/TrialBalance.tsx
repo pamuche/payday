@@ -1,5 +1,6 @@
 import { amountForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
+import { FilterButton } from "../components/FilterButton";
 import { PenIcon } from "../components/FeatureMenu";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
@@ -88,6 +89,12 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const susa = useQuery({ queryKey: ["susa", companyId, range, catFilter], queryFn: () => api.susa(range!.from, range!.to, catFilter), enabled: !!range });
   const rowOf = useMemo(() => new Map((susa.data?.rows ?? []).map((r) => [r.account, r])), [susa.data]);
   const [text, setText] = useTabState("susa.text", "");
+  const [moreOpen, setMoreOpen] = useTabState("susa.more", false);
+  const detailCount = (shown !== "booked" ? 1 : 0) + Object.values(catFilter).filter((v) => v.trim()).length;
+  const resetDetails = () => {
+    setShown("booked");
+    setCatFilter({});
+  };
   const amounts = (s: Sums) => [s.opening, s.debit, s.credit, s.closing].flatMap((c) => (c ? amountForms(c < 0n ? -c : c) : []));
   const include = (a: { number: string; active: boolean; name?: string }, s: Sums) =>
     matchesWords([a.number, a.name ?? byNo.get(a.number)?.name ?? "", ...amounts(s)], text) &&
@@ -197,13 +204,25 @@ function TrialBalance({ companyId }: { companyId: string }) {
       title={t("susa.title")}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-            <PeriodPicker value={range} onChange={setRange} />
+          <SearchField testId="susa-search" value={text} onChange={setText} placeholder={t("susa.search")} />
+          <PeriodPicker value={range} onChange={setRange} />
+          <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />
         </div>
       }
     >
-      {categories.length > 0 && (
-        <div className="mb-3 rounded-sm border border-border p-3">
-          <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+      {moreOpen && (
+        <div data-testid="filter-details" className="mb-3 flex flex-col gap-3 rounded-sm border border-border p-3 text-sm">
+          <label className="flex items-center gap-2">
+            {t("susa.shown")}
+            <select data-testid="susa-accounts" value={shown} onChange={(e) => setShown(e.target.value as Shown)} className="rounded-sm border border-border bg-surface px-1.5 py-1">
+              <option value="booked">{t("susa.shownBooked")}</option>
+              <option value="balance">{t("susa.shownBalance")}</option>
+              <option value="all">{t("susa.shownAll", { chart: data?.chartId ?? "" })}</option>
+            </select>
+          </label>
+          {categories.length > 0 && (
+            <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+          )}
         </div>
       )}
       {added && (
@@ -248,15 +267,6 @@ function TrialBalance({ companyId }: { companyId: string }) {
         </div>
       )}
       <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
-        <SearchField testId="susa-search" value={text} onChange={setText} placeholder={t("susa.search")} />
-        <label className="flex items-center gap-2">
-          {t("susa.shown")}
-          <select data-testid="susa-accounts" value={shown} onChange={(e) => setShown(e.target.value as Shown)} className="rounded-sm border border-border bg-surface px-1.5 py-1">
-            <option value="booked">{t("susa.shownBooked")}</option>
-            <option value="balance">{t("susa.shownBalance")}</option>
-            <option value="all">{t("susa.shownAll", { chart: data?.chartId ?? "" })}</option>
-          </select>
-        </label>
         <label className="flex items-center gap-2">
           {t("susa.structure")}
           <select

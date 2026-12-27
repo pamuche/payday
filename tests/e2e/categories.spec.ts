@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openFilters } from "./helpers.js";
 
 // Booking categories (C14): define in the settings, set when booking, change after posting,
 // filter the journal and the SuSa.
@@ -68,6 +68,7 @@ test("categories: define, book with them, change after posting, filter journal a
   // SuSa per project
   await page.getByRole("link", { name: "SuSa" }).click();
   await expect(page.getByTestId("susa-590")).toContainText("140,00");
+  await openFilters(page);
   await page.getByTestId("filter-cat-projekt").selectOption("Sanierung");
   await expect(page.getByTestId("susa-590").locator("td").nth(3)).toHaveText("40,00");
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openFilters } from "./helpers.js";
 
 // Kontoblatt feature menu (⚡): book on the account shown, edit it; SuSa: edit an account in place.
 test("Kontoblatt: 'Buchen auf diesem Konto' from the feature menu, with the account prefilled", async ({ page }) => {
@@ -35,6 +35,7 @@ test("Kontoblatt: 'Buchen auf diesem Konto' from the feature menu, with the acco
 test("SuSa: an existing account is edited from its row", async ({ page }) => {
   await createCompany(page, "Susa Edit GmbH");
   await page.getByRole("link", { name: "SuSa" }).click();
+  await openFilters(page);
   await page.getByTestId("susa-accounts").selectOption("all");
   await page.getByTestId("susa-edit-530").click();
   await expect(page.getByTestId("acc-name")).toHaveValue("Miete");

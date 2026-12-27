@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openFilters } from "./helpers.js";
 
 // SuSa: all accounts of the chart as a tree (groups from the chart data), an own account added
 // from the SuSa, account colours on SuSa, journal and Kontoblatt rows (B2).
@@ -16,6 +16,7 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
 
   await page.getByRole("link", { name: "SuSa" }).click();
   await expect(page.getByTestId("susa-101")).toHaveCount(0); // flat: only accounts with bookings
+  await openFilters(page);
   await page.getByTestId("susa-accounts").selectOption("all");
   await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // flat list of all accounts, with zeros
   await page.getByTestId("susa-structure").selectOption("numbers");
@@ -57,6 +58,7 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await expect(page.getByTestId("susa-group-ausgaben")).toContainText("EÜR – Betriebsausgaben");
   await expect(page.getByTestId("susa-group-euer.a.zinsen")).toContainText("40,00");
   await expect(page.getByTestId("susa-101")).toBeVisible(); // "all": money accounts under "Ohne Zuordnung"
+  await openFilters(page);
   await page.getByTestId("susa-accounts").selectOption("balance");
   await expect(page.getByTestId("susa-101")).toHaveCount(0);
   await expect(page.getByTestId("susa-590")).toBeVisible();

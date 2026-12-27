@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openFilters } from "./helpers.js";
 
 // Period picker in the journal (as on SuSa and Kontoblatt); one search field in Kontoblatt and SuSa.
 async function book(page: Page, date: string, amount: string, text: string, search: string, option: RegExp) {
@@ -37,6 +37,15 @@ test("journal period, Kontoblatt and SuSa search", async ({ page }) => {
   await page.getByTestId("ledger-search").fill("40,00");
   await expect(page.getByRole("cell", { name: "Zinsen Januar" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Zinsen April" })).toHaveCount(0);
+  // "Filter" next to search and period: amount range, counted on the button
+  await page.getByTestId("ledger-search").fill("");
+  await openFilters(page);
+  await page.getByTestId("filter-min").fill("50,00");
+  await expect(page.getByTestId("filter-more")).toContainText("1");
+  await expect(page.getByRole("cell", { name: "Zinsen April" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Zinsen Januar" })).toHaveCount(0);
+  await page.getByTestId("filter-reset").click();
+  await expect(page.getByRole("cell", { name: "Zinsen Januar" })).toBeVisible();
 
   // SuSa: search by name and number, also inside the tree
   await page.getByRole("link", { name: "SuSa" }).click();

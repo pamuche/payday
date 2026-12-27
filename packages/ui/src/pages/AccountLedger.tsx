@@ -1,5 +1,5 @@
 import { markStyle } from "../theme/marks";
-import { PartnerCell, usePartners } from "../booking/PartnerPicker";
+import { PartnerCell, PartnerPicker, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import { BatchEditor } from "../journal/BatchEditor";
 import { Button } from "../components/ui";
 import { amountForms, dateForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
+import { FilterButton } from "../components/FilterButton";
 import { BookIcon, FeatureMenu, PenIcon } from "../components/FeatureMenu";
 import { ExpertBooking } from "../booking/ExpertBooking";
 import { AccountForm, accountInputOf } from "./Chart";
@@ -16,7 +17,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { chartApi, ledgerApi, type LedgerLineDto } from "../api/client";
 import { AccountPicker } from "../booking/AccountPicker";
-import { formatCents } from "../booking/format";
+import { formatCents, parseAmount } from "../booking/format";
 import { Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
 import { accountLabel } from "../journal/rows";
@@ -30,6 +31,8 @@ import { errorText } from "./Journal";
 import { Balance } from "./TrialBalance";
 
 // Kontoblatt: every booking on one account in a period, with Gegenkonten and running balance.
+
+const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text";
 
 export function AccountLedgerPage() {
   const { t } = useTranslation();
@@ -80,6 +83,21 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const [batchMsg, setBatchMsg] = useState<string>();
   // One search field over every column (as in the journal): text, number, date, counter-accounts, partner, amounts.
   const [text, setText] = useTabState("ledger.text", "");
+  // Detailed filters behind "Filter": amount range, partner (in the browser) and categories (server).
+  const [moreOpen, setMoreOpen] = useTabState("ledger.more", false);
+  const [min, setMin] = useTabState("ledger.min", "");
+  const [max, setMax] = useTabState("ledger.max", "");
+  const [partyFilter, setPartyFilter] = useTabState<string | undefined>("ledger.partner", undefined);
+  const minC = parseAmount(min, lang);
+  const maxC = parseAmount(max, lang);
+  const badAmount = (min.trim() && !minC) || (max.trim() && !maxC);
+  const detailCount = [min, max].filter((v) => v.trim()).length + (partyFilter ? 1 : 0) + Object.values(catFilter).filter((v) => v.trim()).length;
+  const resetDetails = () => {
+    setMin("");
+    setMax("");
+    setPartyFilter(undefined);
+    setCatFilter({});
+  };
   const stored = chartTable.data?.accounts.find((a) => a.number === account);
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: hasVat(config.data) });
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
@@ -114,7 +132,13 @@ function AccountLedger({ companyId }: { companyId: string }) {
   }));
 
   const d = ledger.data;
+  const inAmount = (l: LedgerLineDto) => {
+    const c = BigInt(l.debit) || BigInt(l.credit);
+    return (!minC || c >= minC.cents) && (!maxC || c <= maxC.cents);
+  };
   const shownLines = (d?.lines ?? []).filter((l) =>
+    inAmount(l) &&
+    (!partyFilter || (l.partyIds ?? []).includes(partyFilter)) &&
     matchesWords(
       [
         l.text,
@@ -138,7 +162,9 @@ function AccountLedger({ companyId }: { companyId: string }) {
       title={account ? accountLabel(account, byNo) : t("ledger.title")}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-            <PeriodPicker value={range} onChange={(r) => go(r)} />
+            {account && <SearchField testId="ledger-search" value={text} onChange={setText} />}
+          <PeriodPicker value={range} onChange={(r) => go(r)} />
+          {account && <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />}
           <FeatureMenu
             testId="ledger-menu"
             label={t("ledger.features")}
@@ -182,13 +208,22 @@ function AccountLedger({ companyId }: { companyId: string }) {
         <div className="w-full max-w-md">
         <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
         </div>
-        {account && <SearchField testId="ledger-search" value={text} onChange={setText} />}
       </div>
-      {categories.length > 0 && (
-        <div className="mb-3 rounded-sm border border-border p-3">
-          <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+      {account && moreOpen && (
+        <div data-testid="filter-details" className="mb-3 rounded-sm border border-border p-3">
+          <div className="grid gap-2 text-sm sm:grid-cols-3">
+            <input data-testid="filter-min" inputMode="decimal" aria-label={t("journal.filter.min")} placeholder={t("journal.filter.min")} className={INPUT} value={min} onChange={(e) => setMin(e.target.value)} />
+            <input data-testid="filter-max" inputMode="decimal" aria-label={t("journal.filter.max")} placeholder={t("journal.filter.max")} className={INPUT} value={max} onChange={(e) => setMax(e.target.value)} />
+            <PartnerPicker hideLabel companyId={companyId} label={t("journal.filter.partner")} value={partyFilter} onChange={setPartyFilter} testId="filter-partner" />
+          </div>
+          {categories.length > 0 && (
+            <div className="mt-3">
+              <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
+            </div>
+          )}
         </div>
       )}
+      {account && badAmount && <Notice tone="error">{t("journal.filter.badAmount")}</Notice>}
       {!account && <Notice>{t("ledger.choose")}</Notice>}
       {ledger.isError && <Notice tone="error">{errorText(ledger.error)}</Notice>}
       {account && d && (

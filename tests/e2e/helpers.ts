@@ -22,3 +22,9 @@ export async function createCompany(page: Page, prefix = "E2E GmbH", opts: { vat
   await expect(page.getByTestId("current-company")).toHaveText(name);
   return name;
 }
+
+/** Open the detailed filters ("Filter" next to search and period) if they are closed. */
+export async function openFilters(page: Page): Promise<void> {
+  if (!(await page.getByTestId("filter-details").isVisible())) await page.getByTestId("filter-more").click();
+  await page.getByTestId("filter-details").waitFor();
+}

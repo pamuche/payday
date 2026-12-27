@@ -578,7 +578,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 | Test | What it protects |
 |---|---|
-| journal period, Kontoblatt and SuSa search | the journal's period picker narrows to a quarter and works with the search field; the Kontoblatt search finds lines by text and amount; the SuSa search finds accounts by name and number, in the list and the tree |
+| journal period, Kontoblatt and SuSa search | the journal's period picker narrows to a quarter and works with the search field; the Kontoblatt search finds lines by text and amount; its "Filter" (next to search and period) narrows by amount, shows the count and resets; the SuSa search finds accounts by name and number, in the list and the tree |
 
 **[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
 

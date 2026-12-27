@@ -11,6 +11,7 @@ import { useCompany } from "../company";
 import { useFiscalYear } from "../fiscal-year";
 import { PeriodPicker } from "../reports/PeriodPicker";
 import { SearchField } from "../components/SearchField";
+import { FilterButton } from "../components/FilterButton";
 import { hasVat, useHasVat } from "../vat";
 import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
@@ -232,20 +233,10 @@ function Journal({ companyId }: { companyId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <SearchField testId="filter-text" value={filter.text} onChange={(v) => setFilter((f) => ({ ...f, text: v }))} />
             <PeriodPicker value={period} onChange={(r) => setFilter((f) => ({ ...f, from: r.from, to: r.to }))} />
+            <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />
           </div>
         }
       >
-        <form role="search" className="mb-3 flex flex-wrap items-center gap-2 text-sm" onSubmit={(e) => e.preventDefault()}>
-          <Button type="button" data-testid="filter-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-            {t("journal.filter.more")}
-            {detailCount > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{detailCount}</span>}
-          </Button>
-          {detailCount > 0 && (
-            <Button type="button" variant="ghost" data-testid="filter-reset" onClick={resetDetails}>
-              {t("journal.filter.reset")}
-            </Button>
-          )}
-        </form>
         {moreOpen && (
           <div data-testid="filter-details" className="mb-3 rounded-sm border border-border p-3">
             <div className="grid gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
