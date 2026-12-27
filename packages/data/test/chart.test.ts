@@ -5,21 +5,56 @@ import {
   reportPositionOf,
   type ChartFiles,
 } from "../src/chart.js";
-import { bundle, chartFiles, ctx, hasSkr04 } from "./helpers.js";
+import { bundle, chartFiles, ctx, hasSkr04, skr04Ids } from "./helpers.js";
 
 describe("bundled charts", () => {
   it("load without issues", () => {
     expect([...bundle.charts.keys()]).toContain("testframe");
   });
-  it.skipIf(!hasSkr04)(
-    "SKR04: 400 curated accounts, all with a report position",
-    () => {
-      const c = bundle.charts.get("skr04-2026")!;
-      expect(c.accounts).toHaveLength(400);
-      for (const a of c.accounts)
+  it.skipIf(!skr04Ids.length).each(skr04Ids)(
+    "%s: the whole DATEV list, 400 accounts active, all with a report position and an EÜR line",
+    (id) => {
+      const c = bundle.charts.get(id)!;
+      expect(c.accounts.length).toBeGreaterThan(1500);
+      expect(c.accounts.filter((a) => a.active)).toHaveLength(400);
+      for (const a of c.accounts) {
         expect(reportPositionOf(c, a), a.number).toBeDefined();
+        expect(c.euerMap.some((r) => a.number >= r.from && a.number <= r.to), a.number).toBe(true);
+      }
     },
   );
+  it.skipIf(!skr04Ids.length).each(skr04Ids)("%s: tax codes of the automatic accounts", (id) => {
+    const code = (n: string) => bundle.charts.get(id)!.accounts.find((a) => a.number === n)!.taxCode;
+    const want: Record<string, string | undefined> = {
+      "4400": "USt19", "4300": "USt7", "5400": "VSt19", "5300": "VSt7", "4862": "USt19",
+      "4736": "USt19", "5736": "VSt19", // Skonti (function S/AM, S/AV)
+      "5425": "IGE19", "5162": "IGE19", "5923": "RC13b19", "5910": "RC13b7", "4335": "RC13bOUT",
+      // Dreiecksgeschäft, Umsatzsteuerlager, Neufahrzeuge, 16 %: de-ust has no code for them
+      "5553": undefined, "5565": undefined, "5440": undefined, "4340": undefined,
+    };
+    expect(Object.fromEntries(Object.keys(want).map((n) => [n, code(n)]))).toEqual(want);
+  });
+  it.skipIf(!skr04Ids.length).each(skr04Ids)("%s: accounts outside the GmbH selection", (id) => {
+    const c = bundle.charts.get(id)!;
+    const of = (n: string) => {
+      const a = c.accounts.find((x) => x.number === n)!;
+      return [a.type, reportPositionOf(c, a), a.active];
+    };
+    expect(of("7200")).toEqual(["expense", "guv.5", false]); // Abschreibungen auf Finanzanlagen
+    expect(of("7451")).toEqual(["revenue", "guv.2", false]);
+    expect(of("7551")).toEqual(["expense", "guv.6", false]);
+    expect(of("7750")).toEqual(["closing", "none", false]); // Ergebnisverwendung
+  });
+  it.skipIf(!bundle.charts.has("skr04-2027"))("SKR04 2027 follows DATEV's change list 2026/2027", () => {
+    const c = bundle.charts.get("skr04-2027")!;
+    const numbers = new Set(c.accounts.map((a) => a.number));
+    expect(["6969", "9057"].filter((n) => !numbers.has(n))).toEqual([]); // new
+    expect(
+      ["2963", "2964", "2965", "2966", "2967", "2968", "2969", "4136", "4138", "5787", "5795", "9101", "9102"]
+        .filter((n) => numbers.has(n)),
+    ).toEqual([]); // now reserved
+    expect(c.manifest.validFrom).toBe("2027-01-01");
+  });
   it.skipIf(!hasSkr04).each([
     ["1800", "aktiva.B"],
     ["0135", "aktiva.A"],
@@ -54,7 +89,7 @@ describe("bundled charts", () => {
 });
 
 describe("export → import round trip", () => {
-  it.each(["skr04-2026", "testframe"].filter((id) => bundle.charts.has(id)))(
+  it.each([...skr04Ids, "testframe"])(
     "%s",
     (id) => {
       const chart = bundle.charts.get(id)!;

@@ -18,3 +18,5 @@ export function chartFiles(dir: string): ChartFiles {
 export const hasSkr04 = bundle.charts.has("skr04-2026");
 
 export const ctx = { taxSets: bundle.taxSets, layouts: bundle.layouts };
+/** Every installed SKR04 year, e.g. skr04-2026 and skr04-2027. */
+export const skr04Ids = [...bundle.charts.keys()].filter((id) => id.startsWith("skr04-")).sort();

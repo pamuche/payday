@@ -471,6 +471,7 @@
     "active": "Active",
     "noTax": "none",
     "noPosition": "none (closing accounts only)",
+    "rangePosition": "from the chart: {{position}}",
     "usedHint": "The account has postings: only the name can change.",
     "roleHint": "System role {{roles}}: the account must stay active.",
     "check": "Check changes",

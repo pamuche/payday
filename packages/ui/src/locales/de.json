@@ -471,6 +471,7 @@
     "active": "Aktiv",
     "noTax": "keine",
     "noPosition": "keine (nur Abschlusskonten)",
+    "rangePosition": "aus dem Kontenrahmen: {{position}}",
     "usedHint": "Das Konto ist bebucht: nur der Name kann geändert werden.",
     "roleHint": "Systemrolle {{roles}}: das Konto muss aktiv bleiben.",
     "check": "Änderungen prüfen",
