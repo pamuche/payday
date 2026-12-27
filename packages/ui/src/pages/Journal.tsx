@@ -139,7 +139,7 @@ function Journal({ companyId }: { companyId: string }) {
       vat,
       signedAmounts: display.amounts === "signed",
       entryText: r.entry.text,
-      current: filter.account.trim() || undefined,
+      isCurrent: filter.account.trim() ? (l) => l.account === filter.account.trim() : undefined,
       accountCol: (side) => side,
       amountCol: () => "amount",
     });

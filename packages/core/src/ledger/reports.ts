@@ -88,22 +88,78 @@ export interface AccountLedger {
   closing: Money;
 }
 
+/** Kontoblatt of one account: opening balance, every booking with running balance, totals. */
 export function accountLedger(
   entries: readonly PostedEntry[],
   account: string,
   period: Period,
 ): AccountLedger {
-  let opening = 0n;
-  const hits: { e: PostedEntry; debit: bigint; credit: bigint; taxCode: string | undefined }[] = [];
+  return ledgerOf(entries, account, (l) => l.account === account, period);
+}
+
+/**
+ * Kontoblatt of a Personenkonto (Debitor or Kreditor, C18): the lines on its Sammelkonten
+ * (Forderungen or Verbindlichkeiten, by role) that carry the contact. It is a sub-ledger: the
+ * Sammelkonto stays the account in the books; this view only selects its lines.
+ */
+export function personalLedger(
+  entries: readonly PostedEntry[],
+  personal: { number: string; partyId: string; collective: readonly string[] },
+  period: Period,
+): AccountLedger {
+  const col = new Set(personal.collective);
+  return ledgerOf(entries, personal.number, (l) => col.has(l.account) && l.partyId === personal.partyId, period);
+}
+
+export interface PersonalBalance {
+  partyId: string | null;
+  opening: Money;
+  debit: Money;
+  credit: Money;
+  closing: Money;
+}
+
+/**
+ * Saldenliste of the Personenkonten on some Sammelkonten: per contact, and the lines without a
+ * contact (partyId null). Together they add up to the Sammelkonten's balances (Abstimmung).
+ */
+export function personalBalances(entries: readonly PostedEntry[], collective: readonly string[], period: Period): PersonalBalance[] {
+  const col = new Set(collective);
+  const acc = new Map<string | null, { o: bigint; d: bigint; c: bigint }>();
   for (const e of entries) {
     if (e.date > period.to) continue;
-    const mine = e.lines.filter((l) => l.account === account);
+    for (const l of e.lines) {
+      if (!col.has(l.account)) continue;
+      const k = l.partyId ?? null;
+      const a = acc.get(k) ?? { o: 0n, d: 0n, c: 0n };
+      const v = l.side === "debit" ? l.amount.cents : -l.amount.cents;
+      if (e.date < period.from) a.o += v;
+      else if (v > 0n) a.d += v;
+      else a.c -= v;
+      acc.set(k, a);
+    }
+  }
+  return [...acc.entries()].map(([partyId, a]) => ({
+    partyId,
+    opening: Money.fromCents(a.o),
+    debit: Money.fromCents(a.d),
+    credit: Money.fromCents(a.c),
+    closing: Money.fromCents(a.o + a.d - a.c),
+  }));
+}
+
+function ledgerOf(entries: readonly PostedEntry[], account: string, mine_: (l: PostedEntry["lines"][number]) => boolean, period: Period): AccountLedger {
+  let opening = 0n;
+  const hits: { e: PostedEntry; debit: bigint; credit: bigint; taxCode: string | undefined; own: Set<string> }[] = [];
+  for (const e of entries) {
+    if (e.date > period.to) continue;
+    const mine = e.lines.filter(mine_);
     if (mine.length === 0) continue;
     let d = 0n;
     let c = 0n;
     for (const l of mine) if (l.side === "debit") d += l.amount.cents; else c += l.amount.cents;
     if (e.date < period.from) opening += d - c;
-    else hits.push({ e, debit: d, credit: c, taxCode: mine.find((l) => l.taxCode)?.taxCode });
+    else hits.push({ e, debit: d, credit: c, taxCode: mine.find((l) => l.taxCode)?.taxCode, own: new Set(mine.map((l) => l.account)) });
   }
   hits.sort((a, b) =>
     a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1
@@ -113,7 +169,7 @@ export function accountLedger(
   let bal = opening;
   let td = 0n;
   let tc = 0n;
-  const lines = hits.map(({ e, debit, credit, taxCode }) => {
+  const lines = hits.map(({ e, debit, credit, taxCode, own }) => {
     bal += debit - credit;
     td += debit;
     tc += credit;
@@ -126,7 +182,7 @@ export function accountLedger(
       debit: Money.fromCents(debit),
       credit: Money.fromCents(credit),
       balance: Money.fromCents(bal),
-      counterAccounts: [...new Set(e.lines.map((l) => l.account).filter((a) => a !== account))],
+      counterAccounts: [...new Set(e.lines.map((l) => l.account).filter((a) => a !== account && !own.has(a)))],
     };
     if (taxCode) line.taxCode = taxCode;
     if (e.reverses) line.reverses = e.reverses;

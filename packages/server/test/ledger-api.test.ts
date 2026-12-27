@@ -316,6 +316,32 @@ for (const h of harnesses) {
       expect((await api(tenantB, "PUT", `/api/companies/${relaxed}/entries/${r1.id}`, one.draft)).statusCode).toBe(404);
     });
 
+    it("Personenkonto (C18): Kontoblatt by Debitor/Kreditor number, Saldenliste adds up to the Sammelkonto", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Personen GmbH" } })).json().id as string;
+      const C = (method: "GET" | "POST", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const payables = role("verbindlichkeiten_ll");
+      const nord = (await C("POST", "/parties", { name: "Lieferant Nord", roles: ["supplier"] })).json();
+      const sued = (await C("POST", "/parties", { name: "Lieferant Süd", roles: ["supplier"] })).json();
+      await C("POST", "/entries", { date: "2026-01-05", text: "Rechnung Nord", lines: [line(interest, "debit", "10000"), line(payables, "credit", "10000", { partyId: nord.id })] });
+      await C("POST", "/entries", { date: "2026-01-06", text: "Rechnung Süd", lines: [line(interest, "debit", "5000"), line(payables, "credit", "5000", { partyId: sued.id })] });
+      await C("POST", "/entries", { date: "2026-02-10", text: "Zahlung Nord", lines: [line(payables, "debit", "4000", { partyId: nord.id }), line(bank, "credit", "4000")] });
+      await C("POST", "/entries", { date: "2026-02-11", text: "ohne Partner", lines: [line(interest, "debit", "300"), line(payables, "credit", "300")] });
+
+      const kb = await C("GET", "/accounts/70000/ledger?from=2026-02-01&to=2026-12-31");
+      expect(kb.statusCode, kb.body).toBe(200);
+      expect(kb.json()).toMatchObject({ account: "70000", opening: "-10000", closing: "-6000" });
+      expect(kb.json().lines.map((l: { text: string; counterAccounts: string[] }) => [l.text, l.counterAccounts])).toEqual([["Zahlung Nord", [bank]]]);
+
+      const bal = (await C("GET", "/personal-balances?from=2026-01-01&to=2026-12-31")).json();
+      const kred = bal.rows.filter((r: { kind: string }) => r.kind === "kreditor");
+      expect(kred.find((r: { number?: string }) => r.number === "70000")).toMatchObject({ partyId: nord.id, closing: "-6000" });
+      expect(kred.find((r: { number?: string }) => r.number === "70001")).toMatchObject({ partyId: sued.id, closing: "-5000" });
+      expect(kred.find((r: { partyId: string | null }) => r.partyId === null)).toMatchObject({ closing: "-300" }); // lines without a partner
+      const sammel = (await C("GET", `/accounts/${payables}/ledger?from=2026-01-01&to=2026-12-31`)).json();
+      expect(kred.reduce((a: bigint, r: { closing: string }) => a + BigInt(r.closing), 0n)).toBe(BigInt(sammel.closing)); // Abstimmung
+      expect((await api(tenantB, "GET", `/api/companies/${co}/personal-balances?from=2026-01-01&to=2026-12-31`)).statusCode).toBe(404);
+    });
+
     it("batch partner (C18/C15): set on one account's lines (Storno + new, Kreditor number), remove; foreign contact refused", async () => {
       const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Stapel Partner GmbH" } })).json().id as string;
       const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);

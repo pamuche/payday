@@ -6,6 +6,8 @@ import {
   Money,
   UUID_V7_PATTERN,
   accountLedger,
+  personalBalances,
+  personalLedger,
   draftFromPosted,
   checkCategoryValues,
   addDays,
@@ -16,6 +18,7 @@ import {
   type SearchNames,
   moneyAccounts,
   COLLECTIVE_ROLES,
+  type PersonalKind,
   parseCompanyConfig,
   trialBalance,
   type BatchChange,
@@ -522,11 +525,50 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   /** Kontoblatt of one account for [from, to] (one fiscal year, or several). */
   app.get("/api/companies/:companyId/accounts/:account/ledger", async (req) => {
     const { entries, period } = await periodEntries(req);
-    const kb = accountLedger(entries, (req.params as { account: string }).account, period);
+    const number = (req.params as { account: string }).account;
+    // a Debitor or Kreditor number is a Personenkonto: its contact's lines on the Sammelkonten
+    const personal = await personalAccount(req, number);
+    const kb = personal ? personalLedger(entries, { number, ...personal }, period) : accountLedger(entries, number, period);
     const byId = new Map(entries.map((e) => [e.id, e]));
     const editable = await ledger(req).editableIds(company(req), entries.filter((e) => kb.lines.some((l) => l.entryId === e.id)));
     // every line of the booking, for the multi-line view (all accounts, the current one marked)
     return { ...kb, lines: kb.lines.map((l) => ({ ...l, entryLines: byId.get(l.entryId)?.lines ?? [], ...(editable.has(l.entryId) ? { editable: true } : {}) })) };
+  });
+
+  /** Sammelkonten (Forderungen or Verbindlichkeiten) of a kind, by role. */
+  async function collectiveAccounts(req: FastifyRequest, kind: PersonalKind): Promise<string[]> {
+    const { roles } = await ledger(req).chart(company(req));
+    return COLLECTIVE_ROLES[kind].flatMap((r) => (roles[r] ? [roles[r]] : []));
+  }
+
+  /** The contact and Sammelkonten behind a Personenkonto number, unless the number is a chart account. */
+  async function personalAccount(req: FastifyRequest, number: string): Promise<{ partyId: string; collective: string[] } | undefined> {
+    const svc = ledger(req);
+    const { accounts } = await svc.chart(company(req));
+    if (accounts.some((a) => a.number === number)) return undefined;
+    const party = (await svc.parties(company(req))).find((x) => x.debitorNo === number || x.kreditorNo === number);
+    if (!party) return undefined;
+    const kind: PersonalKind = party.debitorNo === number ? "debitor" : "kreditor";
+    return { partyId: party.id, collective: await collectiveAccounts(req, kind) };
+  }
+
+  /**
+   * Saldenliste of the Personenkonten (Debitoren and Kreditoren) for [from, to]: per contact with
+   * a number, plus the Sammelkonto lines without a contact, so the Abstimmung is visible.
+   */
+  app.get("/api/companies/:companyId/personal-balances", async (req) => {
+    const { entries, period } = await periodEntries(req);
+    const parties = await ledger(req).parties(company(req));
+    const out = [];
+    for (const kind of ["debitor", "kreditor"] as const) {
+      const rows = personalBalances(entries, await collectiveAccounts(req, kind), period);
+      for (const r of rows) {
+        const p = r.partyId ? parties.find((x) => x.id === r.partyId) : undefined;
+        const number = kind === "debitor" ? p?.debitorNo : p?.kreditorNo;
+        out.push({ kind, partyId: r.partyId, ...(number ? { number } : {}), opening: r.opening, debit: r.debit, credit: r.credit, closing: r.closing });
+      }
+    }
+    return { period, rows: out };
   });
 
   async function periodEntries(req: FastifyRequest) {

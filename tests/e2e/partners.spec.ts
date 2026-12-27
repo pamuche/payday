@@ -167,3 +167,36 @@ test("on account: needs a partner and books against Verbindlichkeiten", async ({
   await page.getByTestId("book-post").click();
   await expect(page.getByTestId("book-done")).toContainText("2026/1");
 });
+
+// C18 Personenkonto view: the Kreditor number is a Kontoblatt (its lines on the Sammelkonto
+// Verbindlichkeiten), linked from the partner list, which shows its Saldo.
+test("Personenkonto: Kontoblatt of a Kreditor and Saldo in the partner list", async ({ page }) => {
+  await createCompany(page, "Personenkonto GmbH");
+  await page.getByRole("link", { name: "Geschäftspartner" }).click();
+  await page.getByTestId("partner-add").click();
+  await page.getByTestId("partner-name").fill("Lieferant Nord");
+  await page.getByTestId("partner-create").click();
+  await expect(page.getByTestId("partner-row-Lieferant Nord")).toBeVisible();
+
+  await page.getByRole("link", { name: "Buchen" }).click();
+  await page.getByTestId("direction-out").click();
+  await page.getByTestId("settle-account").click();
+  await page.getByTestId("book-date").fill("2026-01-20");
+  await page.getByTestId("book-amount").fill("50,00");
+  await page.getByTestId("book-counter").fill("zins");
+  await page.getByRole("option", { name: /590\s*Zinsen/ }).click();
+  await page.getByTestId("book-partner").fill("nord");
+  await page.getByRole("option", { name: /Lieferant Nord/ }).click();
+  await page.getByTestId("book-post").click();
+  await expect(page.getByTestId("book-done")).toContainText("2026/1");
+
+  await page.getByRole("link", { name: "Geschäftspartner" }).click();
+  await expect(page.getByTestId("personal-saldo-70000")).toContainText("50,00");
+  await page.getByTestId("personal-link-70000").click();
+
+  await expect(page).toHaveURL(/account=70000/);
+  const rows = page.getByTestId("ledger-table").locator("tbody tr");
+  await expect(rows.first()).toContainText("590");
+  await expect(rows.first()).toContainText("50,00");
+  await expect(page.getByTestId("ledger-closing")).toContainText("50,00");
+});

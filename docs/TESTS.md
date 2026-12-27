@@ -248,6 +248,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | catalog | the setup wizard gets legal forms (with names), size classes, charts and tax code files |
 | invalid configuration | a company with a broken config is refused with the config issues, nothing is created |
 | account search | search by number prefix and by name |
+| Personenkonto (C18) | the Kontoblatt route accepts a Debitor/Kreditor number and returns that contact's Sammelkonto lines; `personal-balances` per contact adds up to the Sammelkonto |
 | money accounts | the simple dialog gets bank and cash accounts with names, found by role |
 | preview | the booking dialog sees the VAT split from the core; nothing is written; an unbalanced draft is reported |
 | drafts | save, update, list and discard; amounts round-trip as cents |
@@ -482,6 +483,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | journal search | text (entry and line texts, case-insensitive), booking number, date range, account and amount range; all criteria must match |
 | free search | one search text matches date (ISO and German), account number and name, amounts in German and English form, line texts and category values; every word must match |
 | one search field | every word must appear somewhere (case ignored), empty text matches everything; dates also as DD.MM.YYYY |
+| Personenkonten | a Kreditor's Kontoblatt holds only its lines on the Sammelkonto, with running balance; the Saldenliste per contact (plus "without partner") adds up to the Sammelkonto's SuSa balance (Abstimmung, also for random bookings) |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
 
@@ -631,6 +633,7 @@ Run: `make test-file F=packages/ui/test/inline.test.ts`
 | booking with a partner | the simple dialog finds a partner by name and posts it; the journal details show "70000 name"; after renaming the partner the booking shows the new name; the field is empty for the next booking |
 | partner column and filter | journal and Kontoblatt show a "Geschäftspartner" column with "number name" and a Kreditor badge; the journal's partner filter shows only that partner's bookings and clearing it shows all again |
 | on account | "Auf Rechnung" shows the Verbindlichkeiten account, refuses to post without a partner, and posts against it with one |
+| Personenkonto | the partner list shows the Kreditor's Saldo for the fiscal year; its number links to the Kontoblatt 70000, which lists the invoice with the counter-account and ends at the same Saldo |
 
 **[no-vat.spec.ts](../tests/e2e/no-vat.spec.ts)** — a company without VAT sees no tax anywhere (C17)
 

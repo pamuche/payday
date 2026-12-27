@@ -3,6 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { PARTY_ROLES, partiesApi, type PartyDto, type PartyInput, type PartySaveDto } from "../api/client";
 import { useCompany } from "../company";
+import { Link } from "@tanstack/react-router";
+import { ledgerApi } from "../api/client";
+import { useYearRange } from "../fiscal-year";
+import { SignedAmount } from "../components/Amount";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { emptyPartner, filterPartners, toInput, toggleRole, type PartnerFilter } from "../partners/partnerForm";
 
@@ -33,10 +37,29 @@ export function PartnerBadges({ p }: { p: Pick<PartyDto, "debitorNo" | "kreditor
 }
 
 function Partners({ companyId }: { companyId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language.startsWith("en") ? "en" : "de";
   const qc = useQueryClient();
   const api = partiesApi(companyId);
   const list = useQuery({ queryKey: ["parties", companyId], queryFn: api.list });
+  // Saldo per Personenkonto for the chosen fiscal year (C18)
+  const range = useYearRange({});
+  const balances = useQuery({
+    queryKey: ["personal-balances", companyId, range?.from, range?.to],
+    queryFn: () => ledgerApi(companyId).personalBalances(range!.from, range!.to),
+    enabled: !!range,
+  });
+  const saldo = (no: string | null | undefined) => {
+    const r = no ? balances.data?.rows.find((x) => x.number === no) : undefined;
+    return r ? BigInt(r.closing) : null;
+  };
+  const personalCell = (no: string | null | undefined) =>
+    no ? (
+      <span className="flex items-center gap-2">
+        <Link to="/accounts" search={{ account: no }} data-testid={`personal-link-${no}`} className="text-accent underline-offset-2 hover:underline">{no}</Link>
+        {saldo(no) !== null && <span data-testid={`personal-saldo-${no}`}><SignedAmount cents={saldo(no)!} lang={lang} /></span>}
+      </span>
+    ) : "";
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<PartnerFilter>("all");
   const [onlyActive, setOnlyActive] = useState(true);
@@ -128,8 +151,8 @@ function Partners({ companyId }: { companyId: string }) {
                     {!p.active && <span className="ml-2 text-xs">({t("partners.inactive")})</span>}
                   </td>
                   <td className="py-1 pr-3 text-xs">{p.roles.map((r) => t(`partners.role.${r}`)).join(", ")}</td>
-                  <td className="num py-1 pr-3">{p.debitorNo ?? ""}</td>
-                  <td className="num py-1 pr-3">{p.kreditorNo ?? ""}</td>
+                  <td className="num py-1 pr-3">{personalCell(p.debitorNo)}</td>
+                  <td className="num py-1 pr-3">{personalCell(p.kreditorNo)}</td>
                   <td className="num py-1 pr-3 text-xs">{p.iban ?? ""}</td>
                   <td className="num py-1 pr-3 text-right">{p.uses}</td>
                   <td className="py-1 text-right whitespace-nowrap">

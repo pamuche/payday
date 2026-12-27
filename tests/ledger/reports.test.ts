@@ -4,6 +4,8 @@ import {
   GENESIS_HASH,
   Money,
   accountLedger,
+  personalBalances,
+  personalLedger,
   matchEntry,
   matchesWords,
   dateForms,
@@ -126,6 +128,62 @@ describe.each(charts)("read models (%s)", (_id, chart) => {
         },
       ),
       { numRuns: 200 },
+    );
+  });
+});
+
+describe.each(charts)("Personenkonten (%s)", (_id, chart) => {
+  const ctx = ctxFor(chart);
+  const bank = role(chart, "bank_default");
+  const payables = role(chart, "verbindlichkeiten_ll");
+  const equity = role(chart, "gezeichnetes_kapital");
+
+  it("a Kreditor's Kontoblatt: its lines on the Sammelkonto, running balance, Gegenkonto without the Sammelkonto", () => {
+    const list: PostedEntry[] = [];
+    book(ctx, list, draft("2026-01-05", [debit(equity, "100,00", { taxCode: null }), credit(payables, "100,00", { taxCode: null, partyId: "nord" })]));
+    book(ctx, list, draft("2026-02-05", [debit(equity, "50,00", { taxCode: null }), credit(payables, "50,00", { taxCode: null, partyId: "sued" })]));
+    book(ctx, list, draft("2026-02-10", [debit(payables, "40,00", { taxCode: null, partyId: "nord" }), credit(bank, "40,00", { taxCode: null })]));
+    const kb = personalLedger(list, { number: "70000", partyId: "nord", collective: [payables] }, { from: "2026-02-01", to: "2026-12-31" });
+    expect(kb.account).toBe("70000");
+    expect(kb.opening.cents).toBe(-10_000n); // Haben: owed to Nord
+    expect(kb.lines.map((l) => [l.date, l.debit.cents, l.balance.cents])).toEqual([["2026-02-10", 4_000n, -6_000n]]);
+    expect(kb.lines[0]!.counterAccounts).toEqual([bank]);
+    expect(kb.closing.cents).toBe(-6_000n);
+  });
+
+  it("property: Personenkonten plus the lines without a contact add up to the Sammelkonto (Abstimmung)", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            month: fc.integer({ min: 1, max: 12 }),
+            party: fc.constantFrom("a", "b", "c", undefined),
+            pay: fc.boolean(),
+            cents: fc.bigInt({ min: 1n, max: 1_000_000n }),
+          }),
+          { maxLength: 30 },
+        ),
+        fc.integer({ min: 1, max: 12 }),
+        (rows, m) => {
+          const list: PostedEntry[] = [];
+          for (const r of rows) {
+            const amt = Money.fromCents(r.cents).format();
+            const date = `2026-${String(r.month).padStart(2, "0")}-15`;
+            const p = r.party ? { partyId: r.party } : {};
+            book(ctx, list, r.pay
+              ? draft(date, [debit(payables, amt, { taxCode: null, ...p }), credit(bank, amt, { taxCode: null })])
+              : draft(date, [debit(equity, amt, { taxCode: null }), credit(payables, amt, { taxCode: null, ...p })]));
+          }
+          const period = { from: `2026-${String(m).padStart(2, "0")}-01`, to: "2026-12-31" };
+          const bal = personalBalances(list, [payables], period);
+          const sammel = accountLedger(list, payables, period);
+          expect(bal.reduce((a, b) => a + b.closing.cents, 0n)).toBe(sammel.closing.cents);
+          expect(bal.reduce((a, b) => a + b.opening.cents, 0n)).toBe(sammel.opening.cents);
+          for (const b of bal.filter((x) => x.partyId))
+            expect(personalLedger(list, { number: "x", partyId: b.partyId!, collective: [payables] }, period).closing.cents).toBe(b.closing.cents);
+        },
+      ),
+      { numRuns: 150 },
     );
   });
 });

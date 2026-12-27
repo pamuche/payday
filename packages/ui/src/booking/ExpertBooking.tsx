@@ -17,7 +17,7 @@ import { CategoryFields, filledCategories } from "./CategoryFields";
 
 const INPUT = "min-h-9 w-full rounded-sm border border-border-strong bg-surface px-2 text-text";
 const today = () => new Date().toISOString().slice(0, 10);
-const startRows = (account?: string) => [{ ...emptyRow(), ...(account ? { account } : {}) }, emptyRow()];
+const startRows = (account?: string, party?: string) => [{ ...emptyRow(), ...(account ? { account } : {}), ...(party ? { partyId: party } : {}) }, emptyRow()];
 
 /** The grid rows of a saved booking (for editing). */
 export function rowsOfDraft(d: DraftDto, lang: "de" | "en"): GridRow[] {
@@ -43,10 +43,13 @@ export function rowsOfDraft(d: DraftDto, lang: "de" | "en"): GridRow[] {
 export function ExpertBooking({
   companyId,
   account,
+  party,
   edit,
 }: {
   companyId: string;
   account?: string | undefined;
+  /** Prefills the first row's Geschäftspartner (booking from a Personenkonto). */
+  party?: string | undefined;
   edit?: { draft: DraftDto; categories?: Record<string, string> | undefined; onSaved: (e: PostedDto) => void } | undefined;
 }) {
   const { t, i18n } = useTranslation();
@@ -60,7 +63,7 @@ export function ExpertBooking({
   const [id, setId] = useState(() => edit?.draft.id ?? newEntryId());
   const [date, setDate] = useState(() => edit?.draft.date ?? today());
   const [text, setText] = useState(() => edit?.draft.text ?? "");
-  const [rows, setRows] = useState<GridRow[]>(() => (edit ? rowsOfDraft(edit.draft, lang) : startRows(account)));
+  const [rows, setRows] = useState<GridRow[]>(() => (edit ? rowsOfDraft(edit.draft, lang) : startRows(account, party)));
   const [cats, setCats] = useState<Record<string, string>>(() => edit?.categories ?? {});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
@@ -78,7 +81,7 @@ export function ExpertBooking({
   const update = (key: string, patch: Partial<GridRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const reset = () => {
     setId(newEntryId());
-    setRows(startRows(account));
+    setRows(startRows(account, party));
     setText("");
     setCats({});
   };

@@ -34,7 +34,8 @@ export function accountSubRows(
     signedAmounts: boolean;
     /** The booking text: a line text equal to it isn't repeated. */
     entryText: string;
-    current?: string | undefined;
+    /** Marks the account line(s) the list is about. */
+    isCurrent?: ((l: JournalLineDto) => boolean) | undefined;
     accountCol: (side: "debit" | "credit") => string;
     amountCol: (side: "debit" | "credit") => string;
   },
@@ -42,7 +43,7 @@ export function accountSubRows(
   return lines.map((l) => {
     const cents = BigInt(l.amount);
     const out: Record<string, ReactNode> = {};
-    out[o.accountCol(l.side)] = <AccountName account={l.account} taxCode={l.taxCode} byNo={o.byNo} vat={o.vat} current={l.account === o.current} />;
+    out[o.accountCol(l.side)] = <AccountName account={l.account} taxCode={l.taxCode} byNo={o.byNo} vat={o.vat} current={o.isCurrent?.(l) ?? false} />;
     out[o.amountCol(l.side)] = o.signedAmounts ? <SignedAmount cents={l.side === "debit" ? cents : -cents} lang={o.lang} /> : formatCents(cents, o.lang);
     if (l.partyId) out.partner = <PartnerCell ids={[l.partyId]} byId={o.partyById} />;
     if (l.text && l.text !== o.entryText) out.text = l.text;

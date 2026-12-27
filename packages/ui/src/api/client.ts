@@ -417,6 +417,10 @@ export function ledgerApi(companyId: string) {
   return {
     accounts: (q = "") => api<Account[]>(c(`/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
     moneyAccounts: () => api<Account[]>(c("/money-accounts")),
+    personalBalances: (from: string, to: string) =>
+      api<{ rows: { kind: "debitor" | "kreditor"; partyId: string | null; number?: string; closing: string }[] }>(
+        c(`/personal-balances?from=${from}&to=${to}`),
+      ),
     collectiveAccounts: () => api<{ debitor: Account | null; kreditor: Account | null }>(c("/collective-accounts")),
     taxCodes: () => api<TaxCode[]>(c("/tax-codes")),
     config: () => api<CompanyConfig>(c("/config")),

@@ -5,6 +5,7 @@ import { useInlineEdit } from "../entry/useInlineEdit";
 import { DRAWER_SPACE, EntryDrawer } from "../entry/EntryDrawer";
 import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, usePartners } from "../booking/PartnerPicker";
+import { personalAccounts } from "../partners/personal";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -64,7 +65,12 @@ function AccountLedger({ companyId }: { companyId: string }) {
     void navigate({ to: "/accounts", search: next, replace: true });
   };
 
-  const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
+  const chartAccounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
+  const parties = usePartners(companyId);
+  const collective = useQuery({ queryKey: ["collective-accounts", companyId], queryFn: api.collectiveAccounts });
+  // Personenkonten (C18) can be chosen like accounts: "10000 Kunde A", "70000 Lieferant Nord"
+  const personal = useMemo(() => personalAccounts(parties.data ?? []), [parties.data]);
+  const accounts = useMemo(() => ({ data: chartAccounts.data && [...chartAccounts.data, ...personal.map((x) => x.account)] }), [chartAccounts.data, personal]);
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
   const categories = config.data?.categories ?? [];
@@ -120,6 +126,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
     setCatFilter({});
   };
   const stored = chartTable.data?.accounts.find((a) => a.number === account);
+  const currentPersonal = personal.find((x) => x.account.number === account);
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: hasVat(config.data) });
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
 
@@ -233,7 +240,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
               {t("ledger.close")}
             </button>
           </div>
-          <ExpertBooking key={account ?? ""} companyId={companyId} account={account} />
+          {/* a Personenkonto books on its Sammelkonto with the contact */}
+          <ExpertBooking key={account ?? ""} companyId={companyId} account={currentPersonal ? (collective.data?.[currentPersonal.kind]?.number ?? undefined) : account} party={currentPersonal?.partyId} />
         </div>
       )}
       {panel === "edit" && stored && chartTable.data && (
@@ -329,7 +337,9 @@ function AccountLedger({ companyId }: { companyId: string }) {
                       vat: hasVat(config.data),
                       signedAmounts,
                       entryText: l.text,
-                      current: account,
+                      isCurrent: currentPersonal
+                        ? (x) => x.partyId === currentPersonal.partyId && x.account === collective.data?.[currentPersonal.kind]?.number
+                        : (x) => x.account === account,
                       accountCol: () => "counter",
                       amountCol: (side) => (signedAmounts ? "amount" : side),
                     }),
