@@ -161,7 +161,11 @@ for (const h of harnesses) {
         [4, String(2500000 - 1190)],
       ]);
 
-      expect((await A("GET", "/susa?from=2026-12-01&to=2027-01-31")).statusCode).toBe(400);
+      // A period over two fiscal years ("Alle Jahre") is allowed; the opening counts from the
+      // start of the first year.
+      const span = await A("GET", "/susa?from=2026-12-01&to=2027-01-31");
+      expect(span.statusCode).toBe(200);
+      expect((await A("GET", "/susa?from=2027-01-31&to=2026-12-01")).statusCode).toBe(400);
     });
 
     it("another tenant can neither read nor post in the company", async () => {

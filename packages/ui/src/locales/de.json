@@ -229,7 +229,8 @@
     "period": "Zeitraum",
     "wholeYear": "Ganzes Geschäftsjahr",
     "quarter": "{{n}}. Quartal",
-    "custom": "Benutzerdefiniert"
+    "custom": "Benutzerdefiniert",
+    "allYears": "Gesamter Zeitraum"
   },
   "susa": {
     "title": "Summen- und Saldenliste",
@@ -458,7 +459,9 @@
   },
   "fiscalYear": {
     "choose": "Geschäftsjahr wählen",
-    "closed": "abgeschlossen"
+    "closed": "abgeschlossen",
+    "all": "Alle Jahre",
+    "allHint": "ohne zeitliche Beschränkung"
   },
   "partners": {
     "title": "Geschäftspartner",

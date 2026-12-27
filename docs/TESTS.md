@@ -549,6 +549,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | pill and dropdown | the pill shows the year in use; the dropdown lists the years; choosing 2027 empties journal and SuSa, Escape closes the list, the choice survives a reload, and choosing 2026 brings the booking back |
+| 'Alle Jahre' | the GJ list offers 'Alle Jahre': the journal shows every booking, the SuSa sums over all years and can still pick one year; the choice survives a reload |
 
 **[susa-tree.spec.ts](../tests/e2e/susa-tree.spec.ts)** — SuSa tree, accounts from the SuSa, account colours (J1, B2b)
 
@@ -634,7 +635,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | logo | a PNG is uploaded, shown in the list and in the menu, and removed again |
 | SVG refused | an SVG logo is refused with a message; nothing is stored |
-| menu logos | ticked companies appear as logos in the menu (no dropdown); a click switches the company in use; an unticked company disappears; the company in use cannot be unticked; "Verwenden" in the settings also switches; all remembered after reload |
+| company switch | the logo of the company in use sits top left next to "PayDay", with the name below; a click on it lists the other ticked companies and choosing one switches; an unticked company is not offered; the company in use cannot be unticked; "Verwenden" in the settings also switches; all remembered after reload |
 
 Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data. The database is fresh each time the `e2e-server` container starts; to empty it between local runs: `docker compose -f compose.dev.yml --profile e2e up -d --force-recreate e2e-server`.
 | dark mode | switched in Settings › Darstellung (no button in the top bar any more) and remembered after reload |

@@ -75,7 +75,7 @@ function Journal({ companyId }: { companyId: string }) {
   const maxC = parseAmount(filter.max, lang);
   const badAmount = (filter.min && !minC) || (filter.max && !maxC);
   const query: JournalQuery = {
-    ...(fy.data ? { fy: fy.data.start } : {}),
+    ...(fy.data && !fy.data.all ? { fy: fy.data.start } : {}),
     text: filter.text.trim(),
     from: filter.from,
     to: filter.to,

@@ -484,13 +484,13 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       .map((e) => withCategories(e, cats));
   });
 
-  /** Summen- und Saldenliste for [from, to] within one fiscal year. */
+  /** Summen- und Saldenliste for [from, to] (one fiscal year, or several). */
   app.get("/api/companies/:companyId/susa", async (req) => {
     const { entries, period } = await periodEntries(req);
     return trialBalance(entries, period);
   });
 
-  /** Kontoblatt of one account for [from, to] within one fiscal year. */
+  /** Kontoblatt of one account for [from, to] (one fiscal year, or several). */
   app.get("/api/companies/:companyId/accounts/:account/ledger", async (req) => {
     const { entries, period } = await periodEntries(req);
     return accountLedger(entries, (req.params as { account: string }).account, period);
@@ -502,13 +502,13 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     if (to < from) throw new BadRequest("to is before from");
     const id = company(req);
     const svc = ledger(req);
+    // The opening balance counts from the start of the fiscal year `from` is in. A period may
+    // run over several years ("Alle Jahre"); without a closing (M4) the years then add up.
     const fy = fiscalYearOf((await svc.config(id)).fiscalYear, from);
-    if (to > fy.end) throw new BadRequest(`the period must end within the fiscal year ${fy.label} (${fy.end})`);
     const want = categoryFilter(req.query as Record<string, string | undefined>);
     const cats = want.length ? await svc.categories(id) : undefined;
-    const entries = (await svc.listEntries(id, fy.start)).filter(
-      (e) => e.status === "posted" && (!cats || matchCategories(cats.get(e.id), want)),
-    );
+    const all = to > fy.end ? (await svc.listEntries(id)).filter((e) => e.date >= fy.start) : await svc.listEntries(id, fy.start);
+    const entries = all.filter((e) => e.status === "posted" && (!cats || matchCategories(cats.get(e.id), want)));
     return { entries, period: { from, to } };
   }
 }

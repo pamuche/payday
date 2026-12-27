@@ -7,9 +7,13 @@ import { useCompany } from "./company";
 // The fiscal year in use (header pill). Journal, SuSa and Kontoblatt work inside it.
 // Remembered per company in this browser; the default is the year of today.
 
+/** A fiscal year, or "Alle Jahre" (`all`): from the first year's start to the last year's end. */
+export type YearChoice = FiscalYearListDto & { all?: boolean };
+export const ALL_YEARS = "all";
+
 interface FiscalYearState {
   years: FiscalYearListDto[];
-  current: FiscalYearListDto | undefined;
+  current: YearChoice | undefined;
   select: (start: string) => void;
   /** Switch to the year containing `date` (e.g. a bookmarked report period). */
   selectDate: (date: string) => void;
@@ -31,13 +35,25 @@ export function FiscalYearProvider({ children }: { children: ReactNode }) {
   const list = years.data ?? [];
   const stored = id ? (chosen[id] ?? localStorage.getItem(key(id)) ?? undefined) : undefined;
   const t = today();
-  const current = list.find((y) => y.start === stored) ?? list.find((y) => y.start <= t && t <= y.end) ?? list[0];
+  const allYears: YearChoice | undefined = list.length
+    ? {
+        start: list.reduce((m, y) => (y.start < m ? y.start : m), list[0]!.start),
+        end: list.reduce((m, y) => (y.end > m ? y.end : m), list[0]!.end),
+        label: ALL_YEARS,
+        short: false,
+        closed: false,
+        all: true,
+      }
+    : undefined;
+  const current: YearChoice | undefined =
+    stored === ALL_YEARS ? allYears : (list.find((y) => y.start === stored) ?? list.find((y) => y.start <= t && t <= y.end) ?? list[0]);
   const select = (start: string) => {
     if (!id) return;
     localStorage.setItem(key(id), start);
     setChosen((o) => ({ ...o, [id]: start }));
   };
   const selectDate = (date: string) => {
+    if (current?.all && current.start <= date && date <= current.end) return;
     const y = list.find((x) => x.start <= date && date <= x.end);
     if (y && y.start !== current?.start) select(y.start);
   };
@@ -96,7 +112,7 @@ export function FiscalYearPill() {
         onClick={() => setOpen((o) => !o)}
         className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-3 text-sm font-semibold text-text hover:bg-accent hover:text-on-accent"
       >
-        <span data-testid="fy-label" className="num">{t("journal.fiscalYear", { label: current.label })}</span>
+        <span data-testid="fy-label" className="num">{current.all ? t("fiscalYear.all") : t("journal.fiscalYear", { label: current.label })}</span>
         {current.closed && <span className="text-xs font-normal">· {t("fiscalYear.closed")}</span>}
         <span aria-hidden="true">▾</span>
       </button>
@@ -107,8 +123,22 @@ export function FiscalYearPill() {
           aria-label={t("fiscalYear.choose")}
           className="absolute right-0 top-full z-20 mt-1 min-w-56 rounded-sm border border-border bg-surface py-1 shadow-md"
         >
+          <li role="option" aria-selected={!!current.all}>
+            <button
+              type="button"
+              data-testid="fy-option-all"
+              onClick={() => {
+                select(ALL_YEARS);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center justify-between gap-3 border-b border-border px-3 py-1.5 text-left text-sm hover:bg-subtle ${current.all ? "font-semibold text-accent" : ""}`}
+            >
+              <span>{t("fiscalYear.all")}</span>
+              <span className="text-xs text-muted">{t("fiscalYear.allHint")}</span>
+            </button>
+          </li>
           {years.map((y) => {
-            const active = y.start === current.start;
+            const active = !current.all && y.start === current.start;
             return (
               <li key={y.start} role="option" aria-selected={active}>
                 <button

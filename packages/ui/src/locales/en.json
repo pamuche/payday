@@ -229,7 +229,8 @@
     "period": "Period",
     "wholeYear": "Whole fiscal year",
     "quarter": "Quarter {{n}}",
-    "custom": "Custom"
+    "custom": "Custom",
+    "allYears": "Whole period"
   },
   "susa": {
     "title": "Trial balance",
@@ -458,7 +459,9 @@
   },
   "fiscalYear": {
     "choose": "Choose fiscal year",
-    "closed": "closed"
+    "closed": "closed",
+    "all": "All years",
+    "allHint": "no time limit"
   },
   "partners": {
     "title": "Business partners",
