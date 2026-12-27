@@ -10,7 +10,7 @@ export function SearchField({ value, onChange, testId, placeholder }: { value: s
       type="search"
       aria-label={label}
       placeholder={label}
-      className="min-h-9 min-w-64 flex-1 rounded-sm border border-border-strong bg-surface px-2 text-sm text-text"
+      className="min-h-9 w-64 max-w-full rounded-sm border border-border-strong bg-surface px-2 text-sm text-text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />

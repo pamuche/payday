@@ -10,6 +10,7 @@ import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
 import { useFiscalYear } from "../fiscal-year";
 import { PeriodPicker } from "../reports/PeriodPicker";
+import { SearchField } from "../components/SearchField";
 import { hasVat, useHasVat } from "../vat";
 import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
@@ -225,17 +226,16 @@ function Journal({ companyId }: { companyId: string }) {
         </Panel>
       )}
 
-      <Panel title={t("journal.entries")} actions={<PeriodPicker value={period} onChange={(r) => setFilter((f) => ({ ...f, from: r.from, to: r.to }))} />}>
+      <Panel
+        title={t("journal.entries")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchField testId="filter-text" value={filter.text} onChange={(v) => setFilter((f) => ({ ...f, text: v }))} />
+            <PeriodPicker value={period} onChange={(r) => setFilter((f) => ({ ...f, from: r.from, to: r.to }))} />
+          </div>
+        }
+      >
         <form role="search" className="mb-3 flex flex-wrap items-center gap-2 text-sm" onSubmit={(e) => e.preventDefault()}>
-          <input
-            data-testid="filter-text"
-            type="search"
-            aria-label={t("journal.filter.all")}
-            placeholder={t("journal.filter.all")}
-            className={`${INPUT} min-w-64 flex-1`}
-            value={filter.text}
-            onChange={setF("text")}
-          />
           <Button type="button" data-testid="filter-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
             {t("journal.filter.more")}
             {detailCount > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs text-on-accent">{detailCount}</span>}

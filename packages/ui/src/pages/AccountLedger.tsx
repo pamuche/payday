@@ -138,7 +138,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
       title={account ? accountLabel(account, byNo) : t("ledger.title")}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <PeriodPicker value={range} onChange={(r) => go(r)} />
+            <PeriodPicker value={range} onChange={(r) => go(r)} />
           <FeatureMenu
             testId="ledger-menu"
             label={t("ledger.features")}

@@ -195,7 +195,11 @@ function TrialBalance({ companyId }: { companyId: string }) {
   return (
     <Panel
       title={t("susa.title")}
-      actions={<PeriodPicker value={range} onChange={setRange} />}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+            <PeriodPicker value={range} onChange={setRange} />
+        </div>
+      }
     >
       {categories.length > 0 && (
         <div className="mb-3 rounded-sm border border-border p-3">
