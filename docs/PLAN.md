@@ -146,6 +146,11 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 | B2 | **Own chart per company:** each company has its own copy of its chart (from any chart file), and can add, rename and deactivate accounts without affecting other companies | MVP |
 | B2b | **Account colours:** each account can be marked with one of 8 colours (red, orange, yellow, green, teal, blue, violet, grey; none by default), chosen in the account form (chart screen, SuSa "Konto anlegen"); presentation only, so it can always change, also on accounts in use, and is not part of any posting. SuSa, chart, Kontoblatt (by counter-account) and journal rows (first coloured account of the entry) get a tint and a left stripe; the colour values belong to the theme (light and dark per colour, readable with every palette: checked by a test) | M2.5 |
 | B3 | Account → Bilanz/GuV position mapping (HGB §266/§275 Gesamtkostenverfahren) | MVP |
+| B3a | **Accounts that change side with their balance:** bank, VAT clearing (Umsatzsteuer-Vorauszahlung/-Verrechnung) and similar accounts carry a second position (`balance_flip`, or a range entry in report-map.yaml); the report engine places each account by its balance at the reporting date. The SuSa tree shows the position from the number range | M4 |
+| B1d | **Full SKR04 master with variants:** install the complete DATEV SKR04 list (not only the curated GmbH selection), each account tagged with `legal_forms`, `methods` and validity (3.1 columns); a company gets the accounts of its Rechtsform and profit method active, the rest stay available but hidden. Charts stay decoupled from the report trees (Bilanz, GuV, BWA, EÜR are separate mapping files) | V1 |
+| B1e | **Longer account numbers:** a company can extend Sachkonten to 5–8 digits (`number_length` in the company's chart, e.g. 1800 → 18000); number ranges in report-map, groups and roles are compared **right-padded** (1800–1899 covers 180000–189999), so own sub-accounts land in the right branch and position automatically. Personenkonten stay one digit longer than Sachkonten | V1 |
+| B6 | **BWA mapping** as a data file (account ranges → BWA lines, like report-map.yaml), the base for J5 | MVP (with J5) |
+| B7 | **EÜR mapping** (Anlage EÜR lines and Kennzahlen, Ist-Versteuerung for USt/VSt) as a second report tree over the same accounts. Needs an Einzelunternehmen/Freiberufler Rechtsform profile with profit method `euer` (3.5 limits); a GmbH always bilanziert | V2 |
 | B4 | Account → E-Bilanz taxonomy position mapping (data only) | Prep |
 | B5 | Automatic accounts (Automatikkonten with fixed tax key) | MVP |
 
@@ -177,6 +182,10 @@ skr04-2026/
 | taxonomy | no | `de-gaap-ci_is.netIncome.regular.operatingTC.grossTradingProfit.totalOutput.netSales` | E-Bilanz position (prep) |
 | group | no | `Erlöse` | grouping for the UI and BWA |
 | active | no | `true` | hidden when false |
+| legal_forms | no | `kapg` | Rechtsform groups the account is meant for (`all`, `kapg` = GmbH/UG, `persg` = OHG/KG, `eu` = Einzelunternehmen); on install only the accounts of the company's Rechtsform are active (B1d) |
+| methods | no | `bilanz` | profit method: `bilanz`, `euer` or both (B1d) |
+| valid_from / valid_to | no | `2026-01-01` | validity for yearly DATEV changes; outside it the account can't be booked |
+| balance_flip | no | `passiva.C` | position used when the balance is on the other side, e.g. an overdrawn bank account under Verbindlichkeiten gegenüber Kreditinstituten (B3a) |
 
 `roles.yaml` (example):
 ```yaml
