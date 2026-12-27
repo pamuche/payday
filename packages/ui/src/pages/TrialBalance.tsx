@@ -4,7 +4,7 @@ import { useTabState, useTabs } from "../tabs/context";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { chartApi, ledgerApi } from "../api/client";
+import { chartApi, ledgerApi, type TrialBalanceRowDto } from "../api/client";
 import { Button } from "../components/ui";
 import { markStyle } from "../theme/marks";
 import { accountTree, positionTree, type Sums, type TreeNode } from "../reports/tree";
@@ -20,6 +20,14 @@ import { errorText } from "./Journal";
 
 // Summen- und Saldenliste (SuSa) for a period inside one fiscal year. Opening balance (EB),
 // debit and credit of the period, closing balance. A click on an account opens its Kontoblatt.
+
+type Shown = "booked" | "balance" | "all";
+const STRUCTURES = ["flat", "numbers", "positions", "euer"] as const;
+type Structure = (typeof STRUCTURES)[number];
+const lastStructure = (): Structure => {
+  const v = localStorage.getItem("payday.susa.structure");
+  return STRUCTURES.includes(v as Structure) ? (v as Structure) : localStorage.getItem("payday.susa.tree") === "1" ? "numbers" : "flat";
+};
 
 export function TrialBalancePage() {
   const { t } = useTranslation();
@@ -50,13 +58,18 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
   const range: Range | undefined = useYearRange(search);
   const setRange = (r: Range) => void navigate({ to: "/trial-balance", search: r, replace: true });
-  const [onlyBalance, setOnlyBalance] = useTabState("susa.onlyBalance", false);
-  const [tree, setTree] = useState(() => localStorage.getItem("payday.susa.tree") === "1");
-  // Tree structure: account numbers (Klasse › Gruppe › Untergruppe › Konto) or Bilanz/GuV positions.
-  const [structure, setStructure] = useState<"numbers" | "positions">(() =>
-    localStorage.getItem("payday.susa.structure") === "positions" ? "positions" : "numbers",
-  );
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // Two independent filters: which accounts ("Konten") and how they are grouped ("Gliederung").
+  const [shown, setShown] = useTabState<Shown>("susa.accounts", "booked");
+  // Kept per tab (C19): two SuSa tabs can show different groupings. A new tab starts with the
+  // grouping last chosen.
+  const [structure, setStructureTab] = useTabState<Structure>("susa.structure", lastStructure());
+  const [collapsedList, setCollapsedList] = useTabState<string[]>("susa.collapsed", []);
+  const collapsed = new Set(collapsedList);
+  const setCollapsed = (f: (c: Set<string>) => Set<string>) => setCollapsedList([...f(collapsed)]);
+  const setStructure = (v: Structure) => {
+    setStructureTab(v);
+    localStorage.setItem("payday.susa.structure", v);
+  };
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string>();
   const vat = useHasVat();
@@ -70,7 +83,9 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => api.accounts() });
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
   const susa = useQuery({ queryKey: ["susa", companyId, range, catFilter], queryFn: () => api.susa(range!.from, range!.to, catFilter), enabled: !!range });
-  const rows = (susa.data?.rows ?? []).filter((r) => !onlyBalance || BigInt(r.closing) !== 0n);
+  const rowOf = useMemo(() => new Map((susa.data?.rows ?? []).map((r) => [r.account, r])), [susa.data]);
+  const include = (a: { number: string; active: boolean }, s: Sums) =>
+    shown === "balance" ? s.closing !== 0n : shown === "booked" ? rowOf.has(a.number) : a.active || rowOf.has(a.number);
   const num = "num py-1.5 pr-3 text-right";
   const tabs = useTabs();
   const ledgerHref = (no: string) => `/accounts?${new URLSearchParams({ account: no, ...(range ?? {}) })}`;
@@ -97,12 +112,26 @@ function TrialBalance({ companyId }: { companyId: string }) {
       </svg>
     </button>
   );
-  const nodes =
-    tree && chart.data
-      ? structure === "positions"
-        ? positionTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.positions, lang)
-        : accountTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.groups, lang)
-      : [];
+  const data = chart.data;
+  const hasEuer = !!data?.accounts.some((a) => a.euer);
+  const susaRows = susa.data?.rows ?? [];
+  const nodes = !data
+    ? []
+    : structure === "numbers"
+      ? accountTree(data.accounts, susaRows, data.groups, lang, include)
+      : structure === "positions"
+        ? positionTree(data.accounts, susaRows, data.statements.filter((x) => x.statement !== "euer"), data.positions, (a) => a.position, lang, include)
+        : structure === "euer" && hasEuer
+          ? positionTree(data.accounts, susaRows, data.statements.filter((x) => x.statement === "euer"), data.positions, (a) => a.euer, lang, include)
+          : [];
+  const tree = structure !== "flat" && nodes.length > 0;
+  const zeroSums = (r?: TrialBalanceRowDto): Sums =>
+    r ? { opening: BigInt(r.opening), debit: BigInt(r.debit), credit: BigInt(r.credit), closing: BigInt(r.closing) } : { opening: 0n, debit: 0n, credit: 0n, closing: 0n };
+  // Flat list: the chart's accounts (or, before the chart is loaded, the SuSa rows) in number order.
+  const flat = (data ? data.accounts.map((a) => ({ number: a.number, name: a.name, active: a.active })) : susaRows.map((r) => ({ number: r.account, name: byNo.get(r.account)?.name ?? "", active: true })))
+    .map((a) => ({ ...a, sums: zeroSums(rowOf.get(a.number)) }))
+    .filter((a) => include(a, a.sums))
+    .sort((a, b) => (a.number.length - b.number.length) || (a.number < b.number ? -1 : a.number > b.number ? 1 : 0));
   const cells = (s: Sums, strong = false) => (
     <>
       <td className={num}><Balance cents={s.opening} lang={lang} /></td>
@@ -114,7 +143,6 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const render = (n: TreeNode, depth: number): React.ReactNode[] => {
     const pad = { paddingLeft: `${depth * 1.25}rem` };
     if (n.kind === "account") {
-      if (onlyBalance && n.sums.closing === 0n) return [];
       return [
         <tr key={n.account.number} data-testid={`susa-${n.account.number}`} style={markStyle(n.account.color)} className={`cursor-pointer border-b border-border hover:bg-subtle ${n.account.used || n.sums.debit || n.sums.credit ? "" : "text-muted"}`} onClick={(e) => openLedger(n.account.number, e)} onAuxClick={(e) => e.button === 1 && openLedger(n.account.number, e)}>
           <td className="num py-1.5 pr-3 text-left" style={pad}>{n.account.number}</td>
@@ -130,7 +158,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
       <tr key={`g-${key}`} data-testid={`susa-group-${key}`} className="cursor-pointer border-b border-border bg-subtle font-semibold" onClick={toggle}>
         <td className="py-1.5 pr-3" style={pad} colSpan={2}>
           <span aria-hidden className="mr-1 inline-block w-3">{shut ? "▸" : "▾"}</span>
-          <button type="button" aria-expanded={!shut} className="font-semibold">{n.prefix ? `${n.prefix} ${n.name}` : n.name}</button>
+          <button type="button" aria-expanded={!shut} className="font-semibold">{/^\d+$/.test(n.prefix) ? `${n.prefix} ${n.name}` : n.name}</button>
         </td>
         {cells(n.sums, true)}
       </tr>,
@@ -173,40 +201,31 @@ function TrialBalance({ companyId }: { companyId: string }) {
       )}
       <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2">
-          <input type="checkbox" data-testid="only-balance" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)} />
-          {t("susa.onlyBalance")}
+          {t("susa.shown")}
+          <select data-testid="susa-accounts" value={shown} onChange={(e) => setShown(e.target.value as Shown)} className="rounded-sm border border-border bg-surface px-1.5 py-1">
+            <option value="booked">{t("susa.shownBooked")}</option>
+            <option value="balance">{t("susa.shownBalance")}</option>
+            <option value="all">{t("susa.shownAll", { chart: data?.chartId ?? "" })}</option>
+          </select>
         </label>
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            data-testid="susa-tree"
-            checked={tree}
+          {t("susa.structure")}
+          <select
+            data-testid="susa-structure"
+            value={structure}
             onChange={(e) => {
-              setTree(e.target.checked);
-              localStorage.setItem("payday.susa.tree", e.target.checked ? "1" : "0");
+              const v = e.target.value as Structure;
+              setStructure(v);
+              setCollapsedList([]);
             }}
-          />
-          {t("susa.tree", { chart: chart.data?.chartId ?? "" })}
+            className="rounded-sm border border-border bg-surface px-1.5 py-1"
+          >
+            <option value="flat">{t("susa.flat")}</option>
+            <option value="numbers">{t("susa.byNumbers")}</option>
+            <option value="positions">{t("susa.byPositions")}</option>
+            {hasEuer && <option value="euer">{t("susa.byEuer")}</option>}
+          </select>
         </label>
-        {tree && (
-          <label className="flex items-center gap-2">
-            {t("susa.structure")}
-            <select
-              data-testid="susa-structure"
-              value={structure}
-              onChange={(e) => {
-                const v = e.target.value === "positions" ? "positions" : "numbers";
-                setStructure(v);
-                setCollapsed(new Set());
-                localStorage.setItem("payday.susa.structure", v);
-              }}
-              className="rounded-sm border border-border bg-surface px-1.5 py-1"
-            >
-              <option value="numbers">{t("susa.byNumbers")}</option>
-              <option value="positions">{t("susa.byPositions")}</option>
-            </select>
-          </label>
-        )}
         <Button data-testid="susa-add-account" onClick={() => { setAdded(undefined); setAdding(true); }}>{t("susa.addAccount")}</Button>
       </div>
       {susa.isError && <Notice tone="error">{errorText(susa.error)}</Notice>}
@@ -223,7 +242,7 @@ function TrialBalance({ companyId }: { companyId: string }) {
             </tr>
           </thead>
           <tbody>
-            {!tree && rows.length === 0 && (
+            {!tree && flat.length === 0 && (
               <tr>
                 <td colSpan={6} className="py-4 text-muted">
                   {susa.isLoading || !range ? t("status.loading") : t("susa.empty")}
@@ -232,21 +251,18 @@ function TrialBalance({ companyId }: { companyId: string }) {
             )}
             {!tree && (
             <>
-            {rows.map((r) => (
+            {flat.map((r) => (
               <tr
-                key={r.account}
-                data-testid={`susa-${r.account}`}
-                style={markStyle(colorOf.get(r.account))}
-                className="cursor-pointer border-b border-border hover:bg-subtle"
-                onClick={(e) => openLedger(r.account, e)}
-                onAuxClick={(e) => e.button === 1 && openLedger(r.account, e)}
+                key={r.number}
+                data-testid={`susa-${r.number}`}
+                style={markStyle(colorOf.get(r.number))}
+                className={`cursor-pointer border-b border-border hover:bg-subtle ${rowOf.has(r.number) ? "" : "text-muted"}`}
+                onClick={(e) => openLedger(r.number, e)}
+                onAuxClick={(e) => e.button === 1 && openLedger(r.number, e)}
               >
-                <td className="num py-1.5 pr-3 text-left">{r.account}</td>
-                <td className="py-1.5 pr-3">{byNo.get(r.account)?.name ?? ""}<NewTab no={r.account} /></td>
-                <td className={num}><Balance cents={r.opening} lang={lang} /></td>
-                <td className={num}>{formatCents(r.debit, lang)}</td>
-                <td className={num}>{formatCents(r.credit, lang)}</td>
-                <td className={`${num} font-medium`}><Balance cents={r.closing} lang={lang} /></td>
+                <td className="num py-1.5 pr-3 text-left">{r.number}</td>
+                <td className="py-1.5 pr-3">{r.name}<NewTab no={r.number} /></td>
+                {cells(r.sums)}
               </tr>
             ))}
             </>

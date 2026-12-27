@@ -239,12 +239,16 @@
     "closing": "Balance",
     "total": "Total",
     "empty": "No entries in this period.",
-    "onlyBalance": "Only accounts with a balance",
-    "tree": "All accounts of the chart as a tree ({{chart}})",
     "addAccount": "Add account",
     "structure": "Structure",
     "byNumbers": "Account classes (class › group › subgroup)",
-    "byPositions": "Balance sheet / P&L positions"
+    "byPositions": "Balance sheet / P&L",
+    "shown": "Accounts",
+    "shownBooked": "with bookings",
+    "shownBalance": "with a balance",
+    "shownAll": "all accounts of the chart ({{chart}})",
+    "flat": "List",
+    "byEuer": "EÜR (cash-basis profit)"
   },
   "ledger": {
     "title": "Account ledger",
@@ -540,7 +544,8 @@
     "hint": "Double-click: rename · drag: move · middle-click: close",
     "account": "Account {{no}} {{name}}",
     "accountNo": "Account {{no}}",
-    "openInTab": "Open in new tab"
+    "openInTab": "Open in new tab",
+    "duplicate": "Duplicate tab (same view with all settings)"
   },
   "menu": {
     "switch": "Menu",

@@ -129,13 +129,17 @@ export interface ChartAccountDto {
   roles: string[];
   /** Report position in effect: own, else from the chart's number ranges. */
   position: string | null;
+  /** EÜR line from the chart's euer-map.yaml (null: the chart has no EÜR assignment). */
+  euer: string | null;
 }
 export interface ChartTableDto {
   chartId: string;
   numberLength: number;
   accounts: ChartAccountDto[];
   groups: { prefix: string; name: Record<string, string> }[];
-  positions: { id: string; label: Record<string, string>; statement: string }[];
+  positions: { id: string; label: Record<string, string>; statement: string; side?: string }[];
+  /** The report layouts of the chart: headings for the tree views, review notes. */
+  statements: { statement: string; name: string; title: Record<string, string> | null; sides: Record<string, Record<string, string>>; review: string | null }[];
 }
 export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active" | "color">;
 export interface AccountSaveDto {

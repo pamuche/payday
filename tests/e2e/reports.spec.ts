@@ -75,6 +75,6 @@ test("an empty period and 'only accounts with a balance'", async ({ page }) => {
   await page.getByTestId("period").selectOption({ label: "2. Quartal" });
   // Q2: no movement, but the March booking is in the opening balance
   await expect(page.getByTestId("susa-590").locator("td").nth(2)).toHaveText("10,00S");
-  await page.getByTestId("only-balance").check();
+  await page.getByTestId("susa-accounts").selectOption("balance");
   await expect(page.getByTestId("susa-590")).toBeVisible();
 });

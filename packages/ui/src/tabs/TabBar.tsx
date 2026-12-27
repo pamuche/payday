@@ -43,7 +43,7 @@ export function useHrefTitle() {
 /** Tab strip above the work area: switch, rename (double-click), drag to reorder, close, new. */
 export function TabBar() {
   const { t } = useTranslation();
-  const { set, open, close, activate, rename, move } = useTabs();
+  const { set, open, close, activate, rename, move, duplicate } = useTabs();
   const title = useHrefTitle();
   const [editing, setEditing] = useState<string>();
   const [draft, setDraft] = useState("");
@@ -133,6 +133,16 @@ export function TabBar() {
           </div>
         );
       })}
+      <button
+        type="button"
+        data-testid="tab-duplicate"
+        aria-label={t("tabs.duplicate")}
+        title={t("tabs.duplicate")}
+        className="mb-0.5 shrink-0 rounded-sm px-2 py-1 text-muted hover:bg-subtle hover:text-text"
+        onClick={() => duplicate(set.active)}
+      >
+        ⧉
+      </button>
       <button
         type="button"
         data-testid="tab-new"

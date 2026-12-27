@@ -55,7 +55,8 @@ export interface ChartManifest {
   version: string;
   validFrom: string;
   numberLength?: number;
-  layouts: { bilanz: string; guv: string };
+  /** Report layouts; `euer` is optional (Einnahmen-Überschuss-Rechnung, e.g. for a Verein). */
+  layouts: { bilanz: string; guv: string; euer?: string };
   /** Tax code file the accounts' tax_code column refers to (default "de-ust"). */
   taxCodes: string;
   source?: string;
@@ -89,6 +90,8 @@ export interface Chart {
   roles: Record<string, string>;
   reportMap: NumberRange[];
   taxonomyMap: NumberRange[];
+  /** Number ranges → lines of the EÜR layout (euer-map.yaml); empty when the chart has none. */
+  euerMap: NumberRange[];
 }
 
 /** File name → file text, as found in a chart folder or zip. */
@@ -184,6 +187,19 @@ function parseChartInner(
           positions,
           issues,
         );
+  const euerLayout = manifest?.layouts.euer ? ctx.layouts.get(manifest.layouts.euer) : undefined;
+  const euerMap =
+    files["euer-map.yaml"] === undefined
+      ? []
+      : !euerLayout
+        ? (issues.push({ file: "euer-map.yaml", message: "needs layouts.euer in manifest.yaml" }), [])
+        : readRanges(
+            files["euer-map.yaml"],
+            "euer-map.yaml",
+            manifest?.numberLength,
+            new Set([NO_POSITION, ...euerLayout.positions.map((p) => p.id)]),
+            issues,
+          );
   const taxonomyMap =
     files["taxonomy-map.yaml"] === undefined
       ? []
@@ -208,7 +224,7 @@ function parseChartInner(
   if (issues.length || !manifest) return { ok: false, issues };
   return {
     ok: true,
-    value: { manifest, accounts, roles, reportMap, taxonomyMap },
+    value: { manifest, accounts, roles, reportMap, taxonomyMap, euerMap },
   };
 }
 
@@ -243,6 +259,11 @@ function readManifest(
     if (!layout) bad(`layouts.${kind}: unknown layout ${String(id)}`);
     else if (layout.statement !== kind)
       bad(`layouts.${kind}: layout ${id} is a ${layout.statement} layout`);
+  }
+  if (layouts.euer !== undefined) {
+    const l = typeof layouts.euer === "string" ? ctx.layouts.get(layouts.euer) : undefined;
+    if (!l) bad(`layouts.euer: unknown layout ${String(layouts.euer)}`);
+    else if (l.statement !== "euer") bad(`layouts.euer: layout ${String(layouts.euer)} is a ${l.statement} layout`);
   }
   let personal: ChartManifest["personalAccounts"];
   if (doc.personal_accounts !== undefined) {
@@ -290,7 +311,11 @@ function readManifest(
     name: doc.name as string,
     version: doc.version as string,
     validFrom: doc.valid_from as string,
-    layouts: { bilanz: layouts.bilanz as string, guv: layouts.guv as string },
+    layouts: {
+      bilanz: layouts.bilanz as string,
+      guv: layouts.guv as string,
+      ...(typeof layouts.euer === "string" ? { euer: layouts.euer } : {}),
+    },
     taxCodes: taxCodes as string,
   };
   if (typeof doc.number_length === "number") m.numberLength = doc.number_length;
@@ -491,7 +516,7 @@ export function exportChart(chart: Chart): ChartFiles {
     valid_from: m.validFrom,
   };
   if (m.numberLength !== undefined) manifest.number_length = m.numberLength;
-  manifest.layouts = { bilanz: m.layouts.bilanz, guv: m.layouts.guv };
+  manifest.layouts = { bilanz: m.layouts.bilanz, guv: m.layouts.guv, ...(m.layouts.euer ? { euer: m.layouts.euer } : {}) };
   manifest.tax_codes = m.taxCodes;
   if (m.source !== undefined) manifest.source = m.source;
   if (m.licenceNote !== undefined) manifest.licence_note = m.licenceNote;
@@ -515,6 +540,7 @@ export function exportChart(chart: Chart): ChartFiles {
     "roles.yaml": toYaml(chart.roles),
     "report-map.yaml": toYaml({ ranges: chart.reportMap }),
   };
+  if (chart.euerMap.length) files["euer-map.yaml"] = toYaml({ ranges: chart.euerMap });
   if (chart.taxonomyMap.length)
     files["taxonomy-map.yaml"] = toYaml({ ranges: chart.taxonomyMap });
   return files;

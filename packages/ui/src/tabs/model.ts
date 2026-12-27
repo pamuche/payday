@@ -32,6 +32,17 @@ export function openTab(s: TabSet, href: string, id: string, background = false)
   return { tabs, active: background ? s.active : id };
 }
 
+/** A copy of tab `id` (same view and settings) right after it, active. */
+export function duplicateTab(s: TabSet, id: string, newId: string): TabSet {
+  const i = s.tabs.findIndex((t) => t.id === id);
+  if (i < 0 || s.tabs.length >= MAX_TABS) return s;
+  const src = s.tabs[i]!;
+  const copy: Tab = { id: newId, href: src.href, ...(src.title ? { title: src.title } : {}), ...(src.state ? { state: structuredClone(src.state) } : {}) };
+  const tabs = [...s.tabs];
+  tabs.splice(i + 1, 0, copy);
+  return { tabs, active: newId };
+}
+
 /** Close a tab; the neighbour to the right (or left) becomes active. The last tab stays. */
 export function closeTab(s: TabSet, id: string): TabSet {
   if (s.tabs.length <= 1) return s;

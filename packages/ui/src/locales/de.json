@@ -239,12 +239,16 @@
     "closing": "Saldo",
     "total": "Summe",
     "empty": "Keine Buchungen im Zeitraum.",
-    "onlyBalance": "Nur Konten mit Saldo",
-    "tree": "Alle Konten des Kontenrahmens als Baum ({{chart}})",
     "addAccount": "Konto anlegen",
     "structure": "Gliederung",
     "byNumbers": "Kontenklassen (Klasse › Gruppe › Untergruppe)",
-    "byPositions": "Bilanz / GuV-Positionen"
+    "byPositions": "Bilanz / GuV",
+    "shown": "Konten",
+    "shownBooked": "mit Buchungen",
+    "shownBalance": "mit Saldo",
+    "shownAll": "alle Konten des Kontenrahmens ({{chart}})",
+    "flat": "Liste",
+    "byEuer": "EÜR (Einnahmen-Überschuss-Rechnung)"
   },
   "ledger": {
     "title": "Kontoblatt",
@@ -540,7 +544,8 @@
     "hint": "Doppelklick: umbenennen · Ziehen: verschieben · Mittelklick: schließen",
     "account": "Konto {{no}} {{name}}",
     "accountNo": "Konto {{no}}",
-    "openInTab": "In neuem Tab öffnen"
+    "openInTab": "In neuem Tab öffnen",
+    "duplicate": "Tab duplizieren (gleiche Ansicht mit allen Einstellungen)"
   },
   "menu": {
     "switch": "Menü",

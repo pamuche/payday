@@ -16,7 +16,9 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
 
   await page.getByRole("link", { name: "SuSa" }).click();
   await expect(page.getByTestId("susa-101")).toHaveCount(0); // flat: only accounts with bookings
-  await page.getByTestId("susa-tree").check();
+  await page.getByTestId("susa-accounts").selectOption("all");
+  await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // flat list of all accounts, with zeros
+  await page.getByTestId("susa-structure").selectOption("numbers");
   await expect(page.getByTestId("susa-group-1")).toContainText("Aktiva");
   await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // every account, with zeros
   await expect(page.getByTestId("susa-group-5")).toContainText("40,00");
@@ -36,9 +38,10 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await expect(own).toContainText("Eigene Werbung");
   await expect(own).toHaveAttribute("style", /mark-blue/);
 
-  // the tree setting is remembered
+  // both filters are remembered (per tab)
   await page.reload();
-  await expect(page.getByTestId("susa-tree")).toBeChecked();
+  await expect(page.getByTestId("susa-structure")).toHaveValue("numbers");
+  await expect(page.getByTestId("susa-accounts")).toHaveValue("all");
 
   // second structure: Bilanz / GuV positions (HGB § 266 / § 275), remembered
   await page.getByTestId("susa-structure").selectOption("positions");
@@ -47,6 +50,24 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await expect(page.getByTestId("susa-group-guv.6")).toContainText("40,00");
   await expect(page.getByTestId("susa-590")).toBeVisible();
   await page.reload();
+  await expect(page.getByTestId("susa-structure")).toHaveValue("positions");
+
+  // third structure: EÜR lines from the chart's euer-map.yaml; "with a balance" filters inside it
+  await page.getByTestId("susa-structure").selectOption("euer");
+  await expect(page.getByTestId("susa-group-ausgaben")).toContainText("EÜR – Betriebsausgaben");
+  await expect(page.getByTestId("susa-group-euer.a.zinsen")).toContainText("40,00");
+  await expect(page.getByTestId("susa-101")).toBeVisible(); // "all": money accounts under "Ohne Zuordnung"
+  await page.getByTestId("susa-accounts").selectOption("balance");
+  await expect(page.getByTestId("susa-101")).toHaveCount(0);
+  await expect(page.getByTestId("susa-590")).toBeVisible();
+
+  // a second SuSa tab with another grouping; each tab keeps its own
+  await page.getByTestId("tab-duplicate").click();
+  await expect(page.getByTestId("susa-structure")).toHaveValue("euer");
+  await page.getByTestId("susa-structure").selectOption("positions");
+  await page.getByTestId("tab-0").getByRole("tab").click();
+  await expect(page.getByTestId("susa-structure")).toHaveValue("euer");
+  await page.getByTestId("tab-1").getByRole("tab").click();
   await expect(page.getByTestId("susa-structure")).toHaveValue("positions");
   await page.getByTestId("susa-structure").selectOption("numbers");
 

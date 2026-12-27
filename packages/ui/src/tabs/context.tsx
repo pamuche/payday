@@ -12,6 +12,7 @@ interface TabsCtx {
   set: M.TabSet;
   open: (href: string, background?: boolean) => void;
   close: (id: string) => void;
+  duplicate: (id: string) => void;
   activate: (id: string) => void;
   rename: (id: string, title: string) => void;
   move: (id: string, to: number) => void;
@@ -84,6 +85,7 @@ export function TabsProvider({ children }: { children: ReactNode }) {
       const next = update((s) => M.openTab(s, h, newEntryId(), background));
       if (!background && next.active !== set.active) go(h);
     },
+    duplicate: (id) => void update((s) => M.duplicateTab(s, id, newEntryId())),
     close: (id) => {
       const next = update((s) => M.closeTab(s, id));
       const tab = next.tabs.find((t) => t.id === next.active);

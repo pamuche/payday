@@ -164,6 +164,8 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 | roles | every system role points to an active account; the test frame has the same roles as SKR04 |
 | export → import | the chart comes back identical; exporting twice gives the same files |
 | invalid files (one test per kind) | missing file, bad date, unknown or wrong layout, unknown column, duplicate/wrong/non-digit numbers, unknown type or tax code, auto without tax code, bad flags, wrong field count, unknown or missing position, roles to missing/inactive accounts, unquoted role numbers, missing tax roles, overlapping ranges: each is refused with file and line |
+| euer-map | the EÜR assignment (euer-map.yaml) is read and exported; overlapping ranges, unknown EÜR lines and a chart without `layouts.euer` are refused |
+| EÜR layout sides | every EÜR position is on the einnahmen or ausgaben side |
 | personal account ranges | Debitor and Kreditor ranges (Personenkonten, C18) are read and exported; wrong lengths or overlapping ranges are refused; the section is optional |
 | all issues at once | the import lists every problem, not just the first |
 
@@ -552,7 +554,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 | Test | What it protects |
 |---|---|
-| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; the "Gliederung" switch shows the same accounts by Bilanz/GuV position (side › position › account) and is remembered; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart) and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate filters, kept per tab; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
 
 **[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
 
@@ -560,7 +562,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | groups | accounts go to the group with the longest prefix; groups nest and carry the sums; accounts without a group go to "Sonstige" with zeros |
 | no groups | a chart without groups is grouped by first digit; inactive unused accounts are hidden unless asked for |
-| by Bilanz / GuV position | side, then positions in layout order with sub-positions nested, accounts sorted inside; sums per position; accounts without a position (or "none") go last |
+| by report layout | Bilanz/GuV: headings from the layout files, positions in layout order with sub-positions nested, accounts sorted inside, sums; accounts without a position go last. EÜR: the same by EÜR line, with the account filter applied |
 
 **[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
 
@@ -576,6 +578,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | open, close, follow, rename, move, state, limit | new tabs open after the active one (or in the background); closing picks the right neighbour and keeps the last tab; navigation moves only the active tab; per-tab state; at most 20 tabs |
 | restore | stored tabs and menu are read back; malformed data, unknown active tabs and links outside the app ("https://…", "//host") are dropped |
 | titles | a Kontoblatt tab is named after its account |
+| duplicate | a copy of a tab keeps view, name and settings, and changes independently |
 | personal menu | no duplicates or empty names; order, rename, remove |
 
 **[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_TABS, activate, closeTab, hrefTitle, initialTabs, moveTab, openTab, parseTabs, rename, setHref, setState,
+  MAX_TABS, activate, closeTab, duplicateTab, hrefTitle, initialTabs, moveTab, openTab, parseTabs, rename, setHref, setState,
 } from "../src/tabs/model";
 import { addItem, emptyMenu, parseMenu, removeItem, renameItem, shiftItem } from "../src/tabs/menu";
 
@@ -46,6 +46,17 @@ describe("tabs", () => {
     s = setState(s, "a", "filter", { text: "miete" });
     expect(s.tabs[0]!.state).toEqual({ filter: { text: "miete" } });
     expect(s.tabs[1]!.state).toBeUndefined();
+  });
+
+  it("duplicates a tab with its view, name and settings", () => {
+    let s = openTab(initialTabs("/", "a"), "/trial-balance?from=2026-01-01", "b");
+    s = setState(rename(s, "b", "Bilanz-Sicht"), "b", "susa.structure", "positions");
+    s = duplicateTab(s, "b", "c");
+    expect(ids(s)).toBe("a,b,c");
+    expect(s.active).toBe("c");
+    expect(s.tabs[2]).toEqual({ id: "c", href: "/trial-balance?from=2026-01-01", title: "Bilanz-Sicht", state: { "susa.structure": "positions" } });
+    s = setState(s, "c", "susa.structure", "euer");
+    expect(s.tabs[1]!.state).toEqual({ "susa.structure": "positions" }); // independent copy
   });
 
   it("has a limit", () => {

@@ -37,7 +37,7 @@ export function accountTree(
   rows: readonly TrialBalanceRowDto[],
   groups: readonly { prefix: string; name: Record<string, string> }[],
   lang: "de" | "en",
-  opts: { showInactive?: boolean } = {},
+  include: (a: ChartAccountDto, s: Sums) => boolean = (a, s) => a.active || s.debit !== 0n || s.credit !== 0n || s.opening !== 0n,
 ): GroupNode[] {
   const byNo = new Map(rows.map((r) => [r.account, r]));
   const defs = groups.length
@@ -55,9 +55,8 @@ export function accountTree(
   }
   const rest: GroupNode = { kind: "group", prefix: "", name: lang === "en" ? "Other" : "Sonstige", children: [], sums: zero() };
   for (const a of accounts) {
-    const r = byNo.get(a.number);
-    const sums = sumsOf(r);
-    if (!a.active && !opts.showInactive && !r) continue;
+    const sums = sumsOf(byNo.get(a.number));
+    if (!include(a, sums)) continue;
     (longest(nodes, a.number, false) ?? rest).children.push({ kind: "account", account: a, sums });
   }
   if (rest.children.length) roots.push(rest);
@@ -90,45 +89,67 @@ function prune(gs: GroupNode[], sort = true): GroupNode[] {
 const sumsOf = (r: TrialBalanceRowDto | undefined): Sums =>
   r ? { opening: BigInt(r.opening), debit: BigInt(r.debit), credit: BigInt(r.credit), closing: BigInt(r.closing) } : zero();
 
-const SIDES = [
-  { id: "aktiva", de: "Bilanz – Aktiva", en: "Balance sheet – assets" },
-  { id: "passiva", de: "Bilanz – Passiva", en: "Balance sheet – equity and liabilities" },
-  { id: "guv", de: "Gewinn- und Verlustrechnung", en: "Profit and loss" },
-] as const;
+export interface StatementInfo {
+  statement: string;
+  name: string;
+  title: Record<string, string> | null;
+  sides: Record<string, Record<string, string>>;
+}
 
 /**
- * The same accounts grouped like the Bilanz and GuV (HGB § 266 / § 275): side, then the
- * positions of the company's layouts in layout order (a position "aktiva.B.II" nests under
- * "aktiva.B"), then the accounts. The position is the account's own, else from the chart's
- * number ranges; accounts without one go to "Ohne Bilanz-/GuV-Position".
+ * Accounts grouped by a report layout (Bilanz + GuV, or EÜR): one top node per side of each
+ * statement (headings from the layout files, e.g. "Bilanz – Aktiva"), then the positions in
+ * layout order (a position "aktiva.B.II" nests under "aktiva.B"), then the accounts. `pick`
+ * gives an account's position; accounts without one (or "none") go to a last group.
+ * `include` decides which accounts are shown (all of the chart, with bookings, with a balance).
  */
 export function positionTree(
   accounts: readonly ChartAccountDto[],
   rows: readonly TrialBalanceRowDto[],
-  positions: readonly { id: string; label: Record<string, string> }[],
+  statements: readonly StatementInfo[],
+  positions: readonly { id: string; label: Record<string, string>; statement: string; side?: string }[],
+  pick: (a: ChartAccountDto) => string | null,
   lang: "de" | "en",
-  opts: { showInactive?: boolean } = {},
+  include: (a: ChartAccountDto, s: Sums) => boolean = () => true,
 ): GroupNode[] {
   const byNo = new Map(rows.map((r) => [r.account, r]));
+  const label = (l: Record<string, string> | null | undefined, fallback: string) => l?.[lang] ?? l?.de ?? fallback;
   const group = (prefix: string, name: string): GroupNode => ({ kind: "group", prefix, name, children: [], sums: zero() });
-  const sides = new Map(SIDES.map((x) => [x.id as string, group(x.id, x[lang])]));
+  const roots: GroupNode[] = [];
+  const top = new Map<string, GroupNode>();
+  for (const st of statements) {
+    const sides = Object.entries(st.sides);
+    if (sides.length)
+      for (const [side, l] of sides) {
+        const g = group(side, label(l, side));
+        top.set(`${st.statement}/${side}`, g);
+        roots.push(g);
+      }
+    else {
+      const g = group(st.statement, label(st.title, st.name));
+      top.set(`${st.statement}/`, g);
+      roots.push(g);
+    }
+  }
   const nodes = new Map<string, GroupNode>();
   for (const p of positions) {
-    const node = group(p.id, p.label[lang] ?? p.label.de ?? p.id);
+    const root = top.get(`${p.statement}/${p.side ?? ""}`) ?? top.get(`${p.statement}/`);
+    if (!root) continue;
+    const node = group(p.id, label(p.label, p.id));
     nodes.set(p.id, node);
     const parts = p.id.split(".");
     let parent: GroupNode | undefined;
     for (let l = parts.length - 1; l > 1 && !parent; l--) parent = nodes.get(parts.slice(0, l).join("."));
-    (parent ?? sides.get(parts[0]!) ?? sides.get("guv")!).children.push(node);
+    (parent ?? root).children.push(node);
   }
-  const none = group("none", lang === "en" ? "Without balance sheet / P&L position" : "Ohne Bilanz-/GuV-Position");
+  const none = group("none", lang === "en" ? "Without a position" : "Ohne Zuordnung");
   for (const a of accounts) {
-    const r = byNo.get(a.number);
-    if (!a.active && !opts.showInactive && !r) continue;
-    const at = a.position ? nodes.get(a.position) : undefined;
-    (at ?? none).children.push({ kind: "account", account: a, sums: sumsOf(r) });
+    const sums = sumsOf(byNo.get(a.number));
+    if (!include(a, sums)) continue;
+    const id = pick(a);
+    ((id ? nodes.get(id) : undefined) ?? none).children.push({ kind: "account", account: a, sums });
   }
-  const roots = [...sides.values(), none];
+  roots.push(none);
   const total = (g: GroupNode): Sums => {
     for (const c of g.children) add(g.sums, c.kind === "group" ? total(c) : c.sums);
     return g.sums;

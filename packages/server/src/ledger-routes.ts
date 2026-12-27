@@ -259,7 +259,7 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   const positionsOf = (layouts: Record<string, string>) =>
     Object.values(layouts).flatMap((id) => {
       const l = opts.data.layouts.get(id);
-      return l ? l.positions.map((p) => ({ id: p.id, label: p.label, statement: l.statement })) : [];
+      return l ? l.positions.map((p) => ({ id: p.id, label: p.label, statement: l.statement, ...(p.side ? { side: p.side } : {}) })) : [];
     });
 
   /** Every account with whether it is in use and its system roles, plus the report positions to choose from. */
@@ -267,8 +267,24 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     const t = await ledger(req).chartTable(company(req));
     // Groups only shape the tree view: take them from the current chart file, so a company
     // installed before the groups were extended sees them too.
-    const groups = opts.data.charts.get(t.chartId)?.manifest.groups ?? t.groups;
-    return { ...t, groups, positions: positionsOf(t.layouts) };
+    // The same for the EÜR assignment (euer-map.yaml): it only feeds the EÜR view for now.
+    const file = opts.data.charts.get(t.chartId);
+    const groups = file?.manifest.groups ?? t.groups;
+    const layouts: Record<string, string> = { ...t.layouts, ...(file?.manifest.layouts.euer ? { euer: file.manifest.layouts.euer } : {}) };
+    const euerMap = file?.euerMap ?? [];
+    const euerOf = (n: string) => euerMap.find((r) => n.length === r.from.length && n >= r.from && n <= r.to)?.position ?? null;
+    const statements = Object.values(layouts).flatMap((id) => {
+      const l = opts.data.layouts.get(id);
+      return l ? [{ statement: l.statement, name: l.name, title: l.title ?? null, sides: l.sides ?? {}, review: l.review ?? null }] : [];
+    });
+    return {
+      ...t,
+      layouts,
+      groups,
+      statements,
+      accounts: t.accounts.map((a) => ({ ...a, euer: euerMap.length ? euerOf(a.number) : null })),
+      positions: positionsOf(layouts),
+    };
   });
 
   /** The company's chart as accounts.csv (B1b), in the chart file format (PLAN 3.1). */

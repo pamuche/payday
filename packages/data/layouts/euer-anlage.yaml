@@ -1,0 +1,31 @@
+id: euer-anlage
+name: "Einnahmen-Überschuss-Rechnung (§ 4 Abs. 3 EStG, Gliederung nach Anlage EÜR)"
+statement: euer
+source: "§ 4 Abs. 3 EStG; Gliederung angelehnt an den amtlichen Vordruck Anlage EÜR (Abschnitte Betriebseinnahmen / Betriebsausgaben)"
+review: "Gliederung in eigenen Worten nach den Abschnitten der Anlage EÜR; Zeilennummern und Kennzahlen des Vordrucks sind noch nicht übernommen. Vor einer Steuererklärung mit dem Steuerberater prüfen."
+title: { de: "Einnahmen-Überschuss-Rechnung", en: "Cash-basis profit (EÜR)" }
+sides:
+  einnahmen: { de: "EÜR – Betriebseinnahmen", en: "EÜR – business income" }
+  ausgaben: { de: "EÜR – Betriebsausgaben", en: "EÜR – business expenses" }
+positions:
+  - { id: euer.e.ustpflichtig, side: einnahmen, label: { de: "Umsatzsteuerpflichtige Betriebseinnahmen", en: "Taxable business income" } }
+  - { id: euer.e.ustfrei, side: einnahmen, label: { de: "Umsatzsteuerfreie und nicht steuerbare Betriebseinnahmen", en: "Tax-exempt and non-taxable income" } }
+  - { id: euer.e.ust, side: einnahmen, label: { de: "Vereinnahmte Umsatzsteuer", en: "VAT received" } }
+  - { id: euer.e.ust_erstattet, side: einnahmen, label: { de: "Vom Finanzamt erstattete Umsatzsteuer", en: "VAT refunded by the tax office" } }
+  - { id: euer.e.entnahmen, side: einnahmen, label: { de: "Private Nutzung und unentgeltliche Wertabgaben", en: "Private use and withdrawals in kind" } }
+  - { id: euer.e.anlagen, side: einnahmen, label: { de: "Veräußerung oder Entnahme von Anlagevermögen", en: "Sale or withdrawal of fixed assets" } }
+  - { id: euer.e.sonstige, side: einnahmen, label: { de: "Übrige Betriebseinnahmen", en: "Other business income" } }
+  - { id: euer.a.waren, side: ausgaben, label: { de: "Waren, Roh- und Hilfsstoffe", en: "Goods and materials" } }
+  - { id: euer.a.fremdleistungen, side: ausgaben, label: { de: "Bezogene Fremdleistungen", en: "Purchased services" } }
+  - { id: euer.a.personal, side: ausgaben, label: { de: "Ausgaben für Personal", en: "Staff costs" } }
+  - { id: euer.a.afa, side: ausgaben, label: { de: "Absetzung für Abnutzung (AfA)", en: "Depreciation" } }
+  - { id: euer.a.gwg, side: ausgaben, label: { de: "Geringwertige Wirtschaftsgüter", en: "Low-value assets" } }
+  - { id: euer.a.raum, side: ausgaben, label: { de: "Raumkosten", en: "Premises" } }
+  - { id: euer.a.kfz, side: ausgaben, label: { de: "Fahrzeugkosten", en: "Vehicle costs" } }
+  - { id: euer.a.werbung, side: ausgaben, label: { de: "Werbe- und Reisekosten", en: "Advertising and travel" } }
+  - { id: euer.a.bewirtung, side: ausgaben, label: { de: "Bewirtungsaufwendungen", en: "Entertainment" } }
+  - { id: euer.a.geschenke, side: ausgaben, label: { de: "Geschenke", en: "Gifts" } }
+  - { id: euer.a.zinsen, side: ausgaben, label: { de: "Schuldzinsen", en: "Interest paid" } }
+  - { id: euer.a.vst, side: ausgaben, label: { de: "Gezahlte Vorsteuer", en: "Input VAT paid" } }
+  - { id: euer.a.ust, side: ausgaben, label: { de: "An das Finanzamt gezahlte Umsatzsteuer", en: "VAT paid to the tax office" } }
+  - { id: euer.a.sonstige, side: ausgaben, label: { de: "Übrige Betriebsausgaben", en: "Other business expenses" } }

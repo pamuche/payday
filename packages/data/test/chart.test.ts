@@ -233,6 +233,36 @@ describe("invalid chart files are rejected as a whole, with file and line", () =
     }
   });
 
+  it("euer-map (EÜR lines): read and exported; overlaps, unknown lines and a missing EÜR layout are refused", () => {
+    const good = parseChart(chartFiles("testframe"), ctx);
+    expect(good.ok).toBe(true);
+    if (good.ok) {
+      expect(good.value.manifest.layouts.euer).toBe("euer-anlage");
+      expect(good.value.euerMap.find((r) => r.from <= "590" && "590" <= r.to)?.position).toBe("euer.a.zinsen");
+      expect(exportChart(good.value)["euer-map.yaml"]).toContain("euer.a.zinsen");
+    }
+    const f = chartFiles("testframe");
+    f["euer-map.yaml"] =
+      'ranges:\n  - { from: "100", to: "199", position: none }\n  - { from: "150", to: "250", position: none }\n  - { from: "300", to: "399", position: euer.x.unknown }\n';
+    const r = parseChart(f, ctx);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      const msgs = r.issues.map((i) => i.message);
+      expect(msgs).toContainEqual(expect.stringMatching(/150–250: overlaps 100–199/));
+      expect(msgs).toContainEqual(expect.stringMatching(/euer.x.unknown/));
+    }
+    const noLayout = chartFiles("testframe");
+    noLayout["manifest.yaml"] = noLayout["manifest.yaml"]!.replace("  euer: euer-anlage\n", "");
+    const r2 = parseChart(noLayout, ctx);
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(r2.issues.map((i) => i.message)).toContainEqual(expect.stringMatching(/needs layouts.euer/));
+  });
+
+  it("layouts: EÜR positions need the side einnahmen or ausgaben", () => {
+    expect(bundle.layouts.get("euer-anlage")?.statement).toBe("euer");
+    expect(bundle.layouts.get("euer-anlage")?.positions.every((p) => p.side === "einnahmen" || p.side === "ausgaben")).toBe(true);
+  });
+
   it("personal account ranges (Personenkonten): read, exported, refused when wrong or overlapping", () => {
     const ok = parseChart(chartFiles("testframe"), ctx);
     expect(ok.ok && ok.value.manifest.personalAccounts).toEqual({

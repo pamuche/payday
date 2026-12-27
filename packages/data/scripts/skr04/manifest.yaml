@@ -11,6 +11,7 @@ personal_accounts:
 layouts:
   bilanz: hgb-266-kleinst
   guv: hgb-275-5
+  euer: euer-anlage
 source: >-
   DATEV-Kontenrahmen nach dem Bilanzrichtlinie-Umsetzungsgesetz,
   Standardkontenrahmen (SKR 04), gültig für 2026, DATEV Art.-Nr. 11175.
