@@ -880,6 +880,7 @@ export class LedgerService {
       if (!old || old.status !== "posted")
         throw new LedgerError("entry not found");
       this.allowChange(old, ctx);
+      await this.checkPartiesIn(db, companyId, draft);
       const r = prepareEntry(draft, ctx);
       if (!r.ok)
         throw new LedgerError(

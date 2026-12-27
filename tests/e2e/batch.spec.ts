@@ -102,3 +102,40 @@ test("batch editing in the Kontoblatt: move two bookings from 590 to 530", async
   await page.goto("/accounts?account=530&from=2026-01-01&to=2026-12-31");
   await expect(lines).toHaveCount(2);
 });
+
+test("set a Geschäftspartner on two posted bookings in a batch (C18): Storno + new, partner column filled", async ({ page }) => {
+  await createCompany(page, "Stapel Partner GmbH");
+  await page.getByRole("link", { name: "Geschäftspartner" }).click();
+  await page.getByTestId("partner-add").click();
+  await page.getByTestId("partner-name").fill("Lieferant Ost");
+  await page.getByTestId("partner-create").click();
+  await expect(page.getByTestId("partner-row-Lieferant Ost")).toBeVisible();
+  await book(page, "10,00", "Eins");
+  await book(page, "20,00", "Zwei");
+  await page.getByRole("link", { name: "Journal" }).click();
+  await expect(rows(page)).toHaveCount(2);
+
+  await rows(page).nth(0).getByTestId("row-select").check();
+  await rows(page).nth(1).getByTestId("row-select").check();
+  await page.getByTestId("batch-open").click();
+  await page.getByTestId("batch-party-on").check();
+  await page.getByTestId("batch-party").fill("ost");
+  await page.getByRole("option", { name: /Lieferant Ost/ }).click();
+  await page.getByTestId("batch-party-account").fill("giro");
+  await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
+
+  await page.getByTestId("batch-preview").click();
+  await expect(page.getByTestId("batch-item")).toHaveCount(2);
+  await expect(page.getByTestId("batch-action").first()).toContainText("Storno + Neubuchung");
+  await expect(page.getByTestId("batch-item").first()).toContainText("(Lieferant Ost)");
+
+  await page.getByTestId("batch-apply").click();
+  await expect(page.getByTestId("journal-message")).toContainText("Stapel auf 2 Buchungen angewendet.");
+  await expect(rows(page)).toHaveCount(6);
+  await expect(page.getByTestId("journal-table").getByTestId("partner-cell").filter({ hasText: "Lieferant Ost" })).not.toHaveCount(0);
+
+  await page.getByTestId("filter-more").click();
+  await page.getByTestId("filter-partner").fill("ost");
+  await page.getByRole("option", { name: /Lieferant Ost/ }).click();
+  await expect(rows(page)).toHaveCount(2); // only the two corrected entries carry the partner
+});

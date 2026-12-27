@@ -272,6 +272,43 @@ for (const h of harnesses) {
       expect((await C("POST", "/batches", { entryIds: ids, change: { date: "1.4.2026" } })).statusCode).toBe(400);
     });
 
+    it("batch partner (C18/C15): set on one account's lines (Storno + new, Kreditor number), remove; foreign contact refused", async () => {
+      const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Stapel Partner GmbH" } })).json().id as string;
+      const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);
+      const payables = role("verbindlichkeiten_ll");
+      const sup = (await C("POST", "/parties", { name: "Lieferant Süd", roles: ["supplier"] })).json();
+      const ids: string[] = [];
+      for (const cents of ["1000", "2000"]) ids.push((await C("POST", "/entries", { date: "2026-05-01", text: "Rechnung", lines: [line(interest, "debit", cents), line(payables, "credit", cents)] })).json().id);
+
+      const set = await C("POST", "/batches", { entryIds: ids, change: { setParty: { account: payables, partyId: sup.id } } });
+      expect(set.statusCode, set.body).toBe(201);
+      expect(set.json().items.map((i: { action: string }) => i.action)).toEqual(["storno_and_new", "storno_and_new"]);
+      const created = set.json().items.map((i: { created: { id: string } }) => i.created.id) as string[];
+      const byParty = (await C("GET", `/entries?party=${sup.id}`)).json();
+      expect(byParty.map((e: { id: string }) => e.id).sort()).toEqual([...created].sort());
+      const lines = byParty[0].lines as { account: string; partyId?: string }[];
+      expect(lines.find((l) => l.account === payables)?.partyId).toBe(sup.id);
+      expect(lines.find((l) => l.account === interest)?.partyId).toBeUndefined(); // only the chosen account's lines
+      const party = (await C("GET", "/parties")).json().find((x: { id: string }) => x.id === sup.id);
+      expect(party).toMatchObject({ kreditorNo: "70000", uses: 2 }); // posted on the Sammelkonto: Personenkonto
+
+      const removed = await C("POST", "/batches", { entryIds: created, change: { setParty: { account: null, partyId: null } } });
+      expect(removed.statusCode, removed.body).toBe(201);
+      // only the reversed entries and their Stornos still carry the partner; the current entries don't
+      const all = (await C("GET", "/entries")).json() as { id: string; reverses?: string }[];
+      const reversed = new Set(all.flatMap((e) => (e.reverses ? [e.reverses] : [])));
+      const current = (await C("GET", `/entries?party=${sup.id}`)).json().filter((e: { id: string; reverses?: string }) => !e.reverses && !reversed.has(e.id));
+      expect(current).toHaveLength(0);
+
+      const otherCo = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Fremd Stapel GmbH" } })).json().id as string;
+      const foreign = (await api(tenantA, "POST", `/api/companies/${otherCo}/parties`, { name: "Fremd", roles: ["supplier"] })).json();
+      const before = (await C("GET", "/entries")).json().length;
+      const bad = await C("POST", "/batches", { entryIds: [created[0]], change: { setParty: { account: null, partyId: foreign.id } } });
+      expect(bad.statusCode).toBe(422);
+      expect((await C("GET", "/entries")).json()).toHaveLength(before);
+      expect((await C("POST", "/batches", { entryIds: ids, change: { setParty: { account: 5, partyId: null } } })).statusCode).toBe(400);
+    });
+
     it("company settings (A11): raw config, preview, save, YAML file export and import, locks", async () => {
       const r0 = await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Einstellungen GmbH" } });
       const co = r0.json().id as string;

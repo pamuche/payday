@@ -538,7 +538,7 @@ function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
   if (typeof c !== "object" || Array.isArray(c)) throw new BadRequest("change must be an object");
   const change: BatchChange = {};
   for (const k of Object.keys(c))
-    if (!["date", "text", "replaceAccounts", "setTaxCode", "categories"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+    if (!["date", "text", "replaceAccounts", "setTaxCode", "setParty", "categories"].includes(k)) throw new BadRequest(`unknown change ${k}`);
   if (c.date !== undefined) {
     if (!isIsoDate(c.date)) throw new BadRequest("date must be YYYY-MM-DD");
     change.date = c.date;
@@ -558,6 +558,12 @@ function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
     if (typeof t?.account !== "string" || !(typeof t.code === "string" || t.code === null))
       throw new BadRequest("setTaxCode must be {account, code (text or null)}");
     change.setTaxCode = { account: t.account, code: t.code };
+  }
+  if (c.setParty !== undefined) {
+    const s = c.setParty as { account?: unknown; partyId?: unknown };
+    if (!(typeof s?.account === "string" || s?.account === null) || !(typeof s.partyId === "string" || s.partyId === null))
+      throw new BadRequest("setParty must be {account (text or null), partyId (text or null)}");
+    change.setParty = { account: s.account, partyId: s.partyId };
   }
   if (c.categories !== undefined) change.categories = categoryValues(c.categories);
   return { entryIds: b.entryIds as string[], change };

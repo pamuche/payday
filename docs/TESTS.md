@@ -254,6 +254,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
 | tenant isolation | another tenant gets 404 on every company route and cannot post |
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
+| batch partner (C18) | a partner set on the Verbindlichkeiten lines of two posted bookings in strict mode gives Storno + new entry each, only those lines carry it, the contact gets its Kreditor number; removing it works; a contact of another company stops the batch and nothing changes; a malformed change gives 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
 | contacts (C18) | a new contact has no Personenkonto number and numbers sent are ignored; a booking paid at once assigns none; the first posting on Verbindlichkeiten assigns Kreditor 70000, on Forderungen Debitor 10000 (next free per range); input can't change a number; the journal filters by `party`; Kontoblatt lines carry the entry's partners; Kreditor 70000 / Debitor 10000 numbers assigned; IBAN normalised; invalid contact 422; a contact of another company can't be put on a booking; renaming lists the changes and every booking shows the new name; numbers fixed once in use; a contact in use can't be deleted but can be deactivated; an unused one is deleted; other tenants 404 |
@@ -450,6 +451,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | round trip (property) | a posted entry turned back into a draft posts to exactly the same lines again: every tax code, gross and net, any amount (400 random entries) |
 | rounding edge cases | amounts where gross and net round differently (e.g. 0,03 € at 19 %) keep their exact split |
 | changes | date, text, account replacement and tax code; a category-only change is not a record change |
+| partner | the Geschäftspartner is set on the lines of one account or on every line, and removed again; it counts as a record change |
 | category changes | only values that differ are changed |
 | decision | from GobdPolicy: strict or a chained entry → Storno + new entry; relaxed → in place; a locked period → Storno + new; drafts in place; categories only; unchanged |
 
@@ -519,6 +521,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | replace account + undo | two selected posted bookings get the Barkasse instead of the Girokonto; the preview shows "Storno + Neubuchung" with the numbers and changes nothing; applying adds Storno and corrected entry for each, the unselected booking stays; undo from the history restores the Girokonto by the same rules |
 | refused batch | a selection with a reversed booking is shown as not possible, can't be applied, and nothing changes |
+| set partner | a Geschäftspartner set on the Girokonto lines of two posted bookings: the preview shows "Storno + Neubuchung" and the partner, applying fills the Geschäftspartner column, and the partner filter finds only the two corrected entries |
 | batch in the Kontoblatt | lines selected in a Kontoblatt go to the same batch editor; moving two bookings from 590 to 530 leaves originals and Stornos on 590 and the new entries on 530 |
 
 **[company-settings.spec.ts](../tests/e2e/company-settings.spec.ts)** — company settings screen (A11)

@@ -349,6 +349,7 @@ export interface BatchChangeDto {
   text?: string;
   replaceAccounts?: { from: string; to: string }[];
   setTaxCode?: { account: string; code: string | null };
+  setParty?: { account: string | null; partyId: string | null };
   categories?: Record<string, string>;
 }
 export type BatchActionDto = "unchanged" | "categories" | "in_place" | "storno_and_new";
@@ -358,8 +359,8 @@ export interface BatchItemDto {
   number?: number;
   fiscalYear?: string;
   action: BatchActionDto;
-  before: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
-  after: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
+  before: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string; partyId?: string }[] };
+  after: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string; partyId?: string }[] };
   categoriesBefore: Record<string, string>;
   categoriesAfter: Record<string, string>;
   reversal?: { id: string; number: number };

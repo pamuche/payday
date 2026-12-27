@@ -15,6 +15,12 @@ export interface BatchChange {
   replaceAccounts?: { from: string; to: string }[];
   /** Set the tax code on the main lines of one account (null = no tax). */
   setTaxCode?: { account: string; code: string | null };
+  /**
+   * Geschäftspartner (C18) on the lines of one account, or on every line when account is null;
+   * partyId null removes it. Part of the booking record: posted entries in strict mode get a
+   * Storno + new entry.
+   */
+  setParty?: { account: string | null; partyId: string | null };
   /** Category values (C14); an empty value removes a category. Never needs a Storno. */
   categories?: Record<string, string>;
 }
@@ -92,6 +98,10 @@ export function applyBatchChange(draft: EntryDraft, change: BatchChange): EntryD
       if (change.setTaxCode && account === change.setTaxCode.account) {
         out.taxCode = change.setTaxCode.code;
         if (change.setTaxCode.code === null) delete out.amountIs;
+      }
+      if (change.setParty && (change.setParty.account === null || account === change.setParty.account)) {
+        if (change.setParty.partyId) out.partyId = change.setParty.partyId;
+        else delete out.partyId;
       }
       return out;
     }),

@@ -85,6 +85,17 @@ describe("batch changes", () => {
     expect(sameRecord(base, applyBatchChange(base, { categories: { projekt: "A" } }))).toBe(true);
   });
 
+  it("partner on the lines of one account, on all lines, or removed", () => {
+    const one = applyBatchChange(base, { setParty: { account: bank, partyId: "p1" } });
+    expect(one.lines.map((l) => l.partyId)).toEqual([undefined, "p1"]);
+    expect(sameRecord(base, one)).toBe(false);
+    const all = applyBatchChange(base, { setParty: { account: null, partyId: "p2" } });
+    expect(all.lines.map((l) => l.partyId)).toEqual(["p2", "p2"]);
+    const removed = applyBatchChange(all, { setParty: { account: null, partyId: null } });
+    expect(removed.lines.every((l) => !("partyId" in l))).toBe(true);
+    expect(sameRecord(base, removed)).toBe(true);
+  });
+
   it("category changes list only what differs", () => {
     expect(categoriesChange({ projekt: "A", bereich: "B" }, { categories: { projekt: "A", bereich: "", foerderung: "KfW" } })).toEqual({ bereich: "", foerderung: "KfW" });
   });

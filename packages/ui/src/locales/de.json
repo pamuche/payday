@@ -339,7 +339,11 @@
     "undo": "Rückgängig …",
     "undoConfirm": "Rückgängig machen",
     "undoneMsg_one": "Stapel rückgängig gemacht ({{count}} Buchung).",
-    "undoneMsg_other": "Stapel rückgängig gemacht ({{count}} Buchungen)."
+    "undoneMsg_other": "Stapel rückgängig gemacht ({{count}} Buchungen).",
+    "party": "Geschäftspartner",
+    "partyValue": "Geschäftspartner (leer = entfernen)",
+    "partyAccount": "Nur auf Zeilen dieses Kontos (leer = alle Zeilen)",
+    "partyHint": "Der Geschäftspartner gehört zur Buchung: gebuchte Buchungen im strengen GoBD-Modus werden storniert und neu gebucht."
   },
   "companySettings": {
     "title": "Firmeneinstellungen",

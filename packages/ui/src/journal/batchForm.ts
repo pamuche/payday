@@ -12,6 +12,11 @@ export interface BatchForm {
   taxAccount?: string | undefined;
   /** "none" = no tax, otherwise a tax code. */
   taxCode: string;
+  partyOn: boolean;
+  /** Only lines of this account (none = every line). */
+  partyAccount?: string | undefined;
+  /** none = remove the partner. */
+  partyId?: string | undefined;
   /** Categories to set (empty = unchanged). */
   categories: Record<string, string>;
   /** Categories to remove. */
@@ -26,6 +31,7 @@ export const emptyBatchForm = (): BatchForm => ({
   replace: [{}],
   taxOn: false,
   taxCode: "none",
+  partyOn: false,
   categories: {},
   removeCategories: [],
 });
@@ -37,6 +43,7 @@ export function batchChangeFrom(f: BatchForm): BatchChangeDto {
   const pairs = f.replace.filter((r): r is { from: string; to: string } => !!r.from && !!r.to && r.from !== r.to);
   if (pairs.length) change.replaceAccounts = pairs.map(({ from, to }) => ({ from, to }));
   if (f.taxOn && f.taxAccount) change.setTaxCode = { account: f.taxAccount, code: f.taxCode === "none" ? null : f.taxCode };
+  if (f.partyOn) change.setParty = { account: f.partyAccount ?? null, partyId: f.partyId ?? null };
   const cats: Record<string, string> = {};
   for (const [k, v] of Object.entries(f.categories)) if (v.trim()) cats[k] = v.trim();
   for (const k of f.removeCategories) cats[k] = "";

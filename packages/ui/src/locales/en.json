@@ -339,7 +339,11 @@
     "undo": "Undo …",
     "undoConfirm": "Undo",
     "undoneMsg_one": "Batch undone ({{count}} booking).",
-    "undoneMsg_other": "Batch undone ({{count}} bookings)."
+    "undoneMsg_other": "Batch undone ({{count}} bookings).",
+    "party": "Business partner",
+    "partyValue": "Business partner (empty = remove)",
+    "partyAccount": "Only on lines of this account (empty = all lines)",
+    "partyHint": "The partner is part of the booking: posted entries in strict GoBD mode are reversed and posted again."
   },
   "companySettings": {
     "title": "Company settings",
