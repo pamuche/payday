@@ -1,4 +1,5 @@
 import type { LedgerLineDto } from "../api/client";
+import { counterAccountsBySize } from "../entry/bookingLines";
 import type { ColumnDef } from "../table/columns";
 
 // Columns of the Kontoblatt (C16, same table as the journal).
@@ -7,7 +8,7 @@ export const LEDGER_COLUMNS: ColumnDef[] = [
   { id: "no", defaultVisible: true, width: 90 },
   { id: "date", defaultVisible: true, width: 100 },
   { id: "text", defaultVisible: true, width: 240 },
-  { id: "counter", defaultVisible: true, width: 200 },
+  { id: "counter", defaultVisible: true, width: 320 },
   { id: "partner", defaultVisible: true, width: 200 },
   { id: "taxCode", defaultVisible: true, width: 80 },
   { id: "debit", defaultVisible: true, width: 110 },
@@ -31,7 +32,8 @@ export function ledgerSortValue(l: LedgerLineDto, id: string, partnerName?: (id:
     case "text":
       return l.text;
     case "counter":
-      return l.counterAccounts[0];
+      // the account the cell names: the largest one
+      return counterAccountsBySize((l.entryLines ?? []).filter((x) => l.counterAccounts.includes(x.account)), "")[0];
     case "taxCode":
       return l.taxCode;
     case "debit":

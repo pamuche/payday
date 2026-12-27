@@ -281,6 +281,12 @@
       "partner": "Business partner",
       "amount": "Amount"
     },
+    "more_one": "+ {{count}} more",
+    "more_other": "+ {{count}} more",
+    "split_one": "{{count}} counter-account",
+    "split_other": "{{count}} counter-accounts",
+    "unfold": "Show the whole booking",
+    "fold": "Fold the booking",
     "features": "Actions",
     "bookHere": "Book on this account",
     "editAccount": "Edit account",

@@ -252,7 +252,8 @@ export function DataTable<R>(p: Props<R>) {
                       ),
                     )}
                     {p.rowActions && (
-                      <td className={`sticky right-0 py-1 pr-1 text-right ${active || editing ? "bg-subtle" : "bg-surface group-hover:bg-subtle"}`} onClick={(e) => e.stopPropagation()}>
+                      // sticky, so it needs a background of its own: the row's colour where it has one
+                      <td style={{ backgroundColor: p.rowStyle?.(r)?.backgroundColor }} className={`sticky right-0 py-1 pr-1 text-right ${active || editing ? "bg-subtle" : "bg-surface group-hover:bg-subtle"}`} onClick={(e) => e.stopPropagation()}>
                         <span className={`inline-flex gap-1 ${editing || active ? "" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100"}`}>{p.rowActions(r)}</span>
                       </td>
                     )}

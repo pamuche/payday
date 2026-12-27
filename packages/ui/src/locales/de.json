@@ -281,6 +281,12 @@
       "partner": "Geschäftspartner",
       "amount": "Betrag"
     },
+    "more_one": "+ {{count}} weiteres",
+    "more_other": "+ {{count}} weitere",
+    "split_one": "{{count}} Gegenkonto",
+    "split_other": "{{count}} Gegenkonten",
+    "unfold": "Ganze Buchung zeigen",
+    "fold": "Buchung einklappen",
     "features": "Funktionen",
     "bookHere": "Buchen auf diesem Konto",
     "editAccount": "Konto bearbeiten",

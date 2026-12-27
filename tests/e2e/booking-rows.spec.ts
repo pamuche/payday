@@ -140,14 +140,9 @@ test("display settings: multi-line (one account per line) and one amount column 
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"amount\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"] span").first()).toHaveClass(/text-danger/);
-  // the first line keeps the Gegenkonto; below it every account of the booking, this Kontoblatt's account marked
+  // a booking between two accounts is complete in its first line: nothing is repeated below it
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"counter\"]").first()).toHaveText("590 Zinsen");
-  const kbLines = kb.getByTestId("account-line");
-  await expect(kbLines).toHaveCount(2);
-  await expect(kbLines.first().locator('td[data-col="counter"]')).toHaveText("590 Zinsen");
-  await expect(kbLines.first().locator('td[data-col="amount"]')).toHaveText("+10,00");
-  await expect(kbLines.last().getByTestId("account-current")).toHaveText("100 Girokonto");
-  await expect(kbLines.last().locator('td[data-col="amount"]')).toHaveText("−10,00");
+  await expect(kb.getByTestId("account-line")).toHaveCount(0);
 
   // back to columns: Soll/Haben and S/H
   await page.getByRole("link", { name: "Einstellungen" }).click();
@@ -159,4 +154,71 @@ test("display settings: multi-line (one account per line) and one amount column 
   await expect(kb.locator('td[data-col="credit"]').first()).toHaveText("10,00");
   await expect(kb.locator('td[data-col="balance"]').first()).toContainText("H");
   await expect(page.getByTestId("account-line")).toHaveCount(0);
+});
+
+async function bookSplit(page: Page) {
+  const pick = async (row: number, search: string, option: RegExp) => {
+    await page.getByTestId(`row-${row}-account`).fill(search);
+    await page.getByRole("option", { name: option }).click();
+  };
+  await page.getByRole("link", { name: "Buchen" }).click();
+  await page.getByTestId("mode-expert").click();
+  await page.getByTestId("expert-date").fill("2026-04-02");
+  await page.getByTestId("expert-text").fill("Lieferant geteilt");
+  await pick(0, "500", /500\s*Wareneinkauf normal/);
+  await page.getByTestId("row-0-debit").fill("119,00");
+  await pick(1, "zins", /590\s*Zinsen/);
+  await page.getByTestId("row-1-debit").fill("5,00");
+  await page.getByTestId("expert-add").click();
+  await pick(2, "giro", /100\s*Girokonto/);
+  await page.getByTestId("row-2-credit").fill("124,00");
+  await page.getByTestId("expert-post").click();
+  await expect(page.getByTestId("expert-done")).toBeVisible();
+}
+
+test("Kontoblatt: a split booking names its largest Gegenkonto and unfolds to the whole booking with Soll and Haben", async ({ page }) => {
+  await createCompany(page, "Gegenkonto GmbH");
+  await book(page, "10,00", "Eins");
+  await bookSplit(page);
+  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await page.getByTestId("display-amounts").selectOption("signed");
+
+  await page.getByRole("link", { name: "Kontenblätter" }).click();
+  await page.getByTestId("ledger-account").fill("giro");
+  await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
+  const kb = page.getByTestId("ledger-table");
+  const row = (text: string) => kb.locator("tbody tr[data-testid^='row-']").filter({ hasText: text });
+  const lines = kb.getByTestId("account-line");
+  const counter = row("Lieferant geteilt").locator('td[data-col="counter"]');
+  await expect(row("Eins").getByTestId("ledger-unfold")).toHaveCount(0);
+  await expect(counter).toContainText("500 Wareneinkauf normal");
+  await expect(counter).toContainText("+ 2 weitere");
+
+  await row("Lieferant geteilt").click();
+  await expect(counter).toContainText("3 Gegenkonten");
+  await expect(lines).toHaveCount(4);
+  await expect(lines.getByTestId("line-side")).toHaveText(["Soll", "Soll", "Soll", "Haben"]);
+  await expect(lines.filter({ hasText: "590 Zinsen" }).getByTestId("line-amount")).toHaveText("5,00");
+  await expect(lines.filter({ hasText: "500 Wareneinkauf" }).getByTestId("line-amount")).toHaveText("100,00");
+  await expect(lines.last().getByTestId("account-current")).toHaveText("100 Girokonto");
+  await expect(lines.last().getByTestId("line-amount")).toHaveText("124,00");
+  // the Betrag column holds only what changes this account's balance
+  await expect(lines.locator('td[data-col="amount"]')).toHaveText(["", "", "", ""]);
+  await expect(row("Lieferant geteilt").locator('td[data-col="amount"]')).toHaveText("−124,00");
+  await row("Lieferant geteilt").click();
+  await expect(lines).toHaveCount(0);
+
+  // nothing to unfold: the click opens the booking
+  await row("Eins").click();
+  await expect(page.getByTestId("entry-drawer")).toContainText("Buchung 2026/1");
+  await page.keyboard.press("Escape");
+
+  // multi-line: split bookings are always unfolded, two-account bookings stay on one line
+  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await page.getByTestId("display-rows").selectOption("two");
+  await page.getByRole("link", { name: "Kontenblätter" }).click();
+  await page.getByTestId("ledger-account").fill("giro");
+  await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
+  await expect(lines).toHaveCount(4);
+  await expect(kb.getByTestId("ledger-unfold")).toHaveCount(0);
 });

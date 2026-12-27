@@ -1,4 +1,5 @@
-import { accountSubRows } from "../entry/accountLines";
+import { AccountName, ledgerSubRows } from "../entry/accountLines";
+import { counterAccountsBySize, needsLines } from "../entry/bookingLines";
 import { SignedAmount } from "../components/Amount";
 import { useDisplay } from "../display";
 import { useInlineEdit } from "../entry/useInlineEdit";
@@ -144,6 +145,44 @@ function AccountLedger({ companyId }: { companyId: string }) {
     }
     return undefined;
   };
+  const isSplit = (l: LedgerLineDto) => needsLines(l.entryLines ?? [], l.text);
+  const linesShown = (l: LedgerLineDto) => isSplit(l) && (multi || unfolded.has(l.entryId));
+  /** Two accounts: the Gegenkonto. Split booking: the largest one and how many more, or their number above the open lines. */
+  const counterCell = (l: LedgerLineDto) => {
+    const [main, ...more] = counterAccountsBySize(l.entryLines ?? [], account ?? "");
+    if (!main) return "";
+    const shown = linesShown(l);
+    const taxCode = isSplit(l) ? undefined : l.entryLines?.find((x) => x.account === main)?.taxCode;
+    return (
+      <span className="flex items-baseline gap-1.5" title={[main, ...more].map((a) => accountLabel(a, byNo)).join(", ")}>
+        {isSplit(l) && !multi && (
+          <button
+            type="button"
+            data-testid="ledger-unfold"
+            aria-expanded={shown}
+            aria-label={t(shown ? "ledger.fold" : "ledger.unfold")}
+            className="shrink-0 text-muted hover:text-text"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleLines(l.entryId);
+            }}
+          >
+            {shown ? "▾" : "▸"}
+          </button>
+        )}
+        {shown && more.length > 0 ? (
+          <span className="truncate text-muted">{t("ledger.split", { count: more.length + 1 })}</span>
+        ) : (
+          <>
+            <span className="truncate">
+              <AccountName account={main} taxCode={taxCode} byNo={byNo} vat={hasVat(config.data)} />
+            </span>
+            {more.length > 0 && <span className="shrink-0 text-muted">{t("ledger.more", { count: more.length })}</span>}
+          </>
+        )}
+      </span>
+    );
+  };
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
     ...c,
     label: t(`ledger.col.${c.id}`),
@@ -157,7 +196,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
         case "text":
           return l.text;
         case "counter":
-          return l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+          return counterCell(l);
         case "partner":
           return <PartnerCell ids={l.partyIds} byId={partyById} />;
         case "taxCode":
@@ -313,28 +352,25 @@ function AccountLedger({ companyId }: { companyId: string }) {
             store={store}
             onStore={setStore}
             empty={t("ledger.empty")}
-            // one line per booking: a click unfolds its accounts (the drawer opens from the row icon)
-            onRowClick={(l) => (multi ? setOpen(l.entryId) : toggleLines(l.entryId))}
+            // one line per booking: a click unfolds a split booking; with nothing to unfold it opens the drawer
+            onRowClick={(l) => (multi || !isSplit(l) ? setOpen(l.entryId) : toggleLines(l.entryId))}
             activeKey={open}
             editKey={inline.editingId}
             rowActions={(l) => inline.actions({ id: l.entryId, editable: l.editable }, () => setOpen(l.entryId))}
-            {...(multi || unfolded.size
-              ? {
-                  // every account of the booking, this Kontoblatt's account marked; amounts under Soll/Haben (or Betrag)
-                  subRows: (l: LedgerLineDto) =>
-                    !multi && !unfolded.has(l.entryId) ? [] : accountSubRows(l.entryLines ?? [], {
-                      byNo,
-                      partyById,
-                      lang,
-                      vat: hasVat(config.data),
-                      signedAmounts,
-                      entryText: l.text,
-                      current: account,
-                      accountCol: () => "counter",
-                      amountCol: (side) => (signedAmounts ? "amount" : side),
-                    }),
-                }
-              : {})}
+            // a split booking shows all its lines, this Kontoblatt's account marked
+            subRows={(l) =>
+              !linesShown(l) || store.current.hidden.includes("counter")
+                ? []
+                : ledgerSubRows(l.entryLines ?? [], {
+                    byNo,
+                    partyById,
+                    lang,
+                    vat: hasVat(config.data),
+                    entryText: l.text,
+                    current: account,
+                    sideLabel: (side) => t(`ledger.col.${side}`),
+                  })
+            }
             rowClass={(l) => (l.reverses ? "text-muted" : "")}
             rowStyle={(l) => markStyle(l.counterAccounts.map((n) => colorOf.get(n)).find(Boolean))}
           />

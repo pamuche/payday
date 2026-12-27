@@ -523,7 +523,9 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | strict | checkboxes and row icons appear only on mouse-over (and stay once something is selected); no edit icon; the drawer shows the booking with details and Storno and closes with Escape |
 | relaxed | in one-line mode a click unfolds and folds the booking's accounts (the drawer opens from the row icon); date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
-| display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt keeps the Gegenkonto in the first line and shows every account of the booking below with a coloured mark on its own account, the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
+| display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); in the Kontoblatt a booking between two accounts shows its Gegenkonto once, without extra lines; the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
+
+| Kontoblatt split booking | one-line: largest Gegenkonto "+ n weitere"; a click unfolds the whole booking (Soll lines, then Haben lines, own account marked, amounts inside the Gegenkonto column, Betrag stays empty) and folds it again; a two-account booking opens the drawer instead; multi-line: always unfolded; on a coloured account's booking the icon cell has the row's colour |
 
 Run: `make e2e-test F=booking-rows`
 
@@ -601,6 +603,14 @@ Run: `make e2e-test F=booking-rows`
 |---|---|
 | Kontoblätter in tabs | "↗" on a SuSa row opens the Kontoblatt in a new tab next to the active one; each tab keeps its URL and its journal filter; rename by double-click, move with Alt+←; tabs, names, order, active tab and filters survive a reload; closing activates the neighbour; the last tab can't be closed |
 | personal menu | add a screen and the current view, reorder, use, remove; the menu choice survives a reload; switching back shows the full standard menu |
+
+**[bookingLines.test.ts](../packages/ui/test/bookingLines.test.ts)** — the other side of a booking in the Kontoblatt (C20)
+
+| Test | What it protects |
+|---|---|
+| counter-accounts | largest first, the Kontoblatt's own account left out, several lines of one account added up |
+| extra lines | none for a booking between two accounts, unless a line has a text of its own; always for a split booking |
+| order | Soll before Haben, no line lost |
 
 **[inline.test.ts](../packages/ui/test/inline.test.ts)** — editing a booking in its table row (C20)
 
