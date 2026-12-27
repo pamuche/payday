@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { chartApi, ledgerApi } from "../api/client";
 import { Button } from "../components/ui";
 import { markStyle } from "../theme/marks";
-import { accountTree, type Sums, type TreeNode } from "../reports/tree";
+import { accountTree, positionTree, type Sums, type TreeNode } from "../reports/tree";
 import { AccountForm } from "./Chart";
 import { useHasVat } from "../vat";
 import { formatCents } from "../booking/format";
@@ -52,6 +52,10 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const setRange = (r: Range) => void navigate({ to: "/trial-balance", search: r, replace: true });
   const [onlyBalance, setOnlyBalance] = useTabState("susa.onlyBalance", false);
   const [tree, setTree] = useState(() => localStorage.getItem("payday.susa.tree") === "1");
+  // Tree structure: account numbers (Klasse › Gruppe › Untergruppe › Konto) or Bilanz/GuV positions.
+  const [structure, setStructure] = useState<"numbers" | "positions">(() =>
+    localStorage.getItem("payday.susa.structure") === "positions" ? "positions" : "numbers",
+  );
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<string>();
@@ -93,7 +97,12 @@ function TrialBalance({ companyId }: { companyId: string }) {
       </svg>
     </button>
   );
-  const nodes = tree && chart.data ? accountTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.groups, lang) : [];
+  const nodes =
+    tree && chart.data
+      ? structure === "positions"
+        ? positionTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.positions, lang)
+        : accountTree(chart.data.accounts, susa.data?.rows ?? [], chart.data.groups, lang)
+      : [];
   const cells = (s: Sums, strong = false) => (
     <>
       <td className={num}><Balance cents={s.opening} lang={lang} /></td>
@@ -179,6 +188,25 @@ function TrialBalance({ companyId }: { companyId: string }) {
           />
           {t("susa.tree", { chart: chart.data?.chartId ?? "" })}
         </label>
+        {tree && (
+          <label className="flex items-center gap-2">
+            {t("susa.structure")}
+            <select
+              data-testid="susa-structure"
+              value={structure}
+              onChange={(e) => {
+                const v = e.target.value === "positions" ? "positions" : "numbers";
+                setStructure(v);
+                setCollapsed(new Set());
+                localStorage.setItem("payday.susa.structure", v);
+              }}
+              className="rounded-sm border border-border bg-surface px-1.5 py-1"
+            >
+              <option value="numbers">{t("susa.byNumbers")}</option>
+              <option value="positions">{t("susa.byPositions")}</option>
+            </select>
+          </label>
+        )}
         <Button data-testid="susa-add-account" onClick={() => { setAdded(undefined); setAdding(true); }}>{t("susa.addAccount")}</Button>
       </div>
       {susa.isError && <Notice tone="error">{errorText(susa.error)}</Notice>}

@@ -40,6 +40,16 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await page.reload();
   await expect(page.getByTestId("susa-tree")).toBeChecked();
 
+  // second structure: Bilanz / GuV positions (HGB § 266 / § 275), remembered
+  await page.getByTestId("susa-structure").selectOption("positions");
+  await expect(page.getByTestId("susa-group-aktiva")).toContainText("Bilanz – Aktiva");
+  await expect(page.getByTestId("susa-group-guv.6")).toContainText("6. Sonstige Aufwendungen");
+  await expect(page.getByTestId("susa-group-guv.6")).toContainText("40,00");
+  await expect(page.getByTestId("susa-590")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("susa-structure")).toHaveValue("positions");
+  await page.getByTestId("susa-structure").selectOption("numbers");
+
   // colour 590 in the chart: SuSa row and journal row are tinted
   await page.goto("/chart");
   await page.getByTestId("chart-edit-590").click();

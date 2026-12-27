@@ -160,7 +160,8 @@ export interface ChartTable {
   layouts: Record<string, string>;
   /** Account groups of the chart (tree view); empty for charts without them. */
   groups: { prefix: string; name: Record<string, string> }[];
-  accounts: (AccountRecord & { used: boolean; roles: string[] })[];
+  /** `position`: the report position in effect (own, else from the chart's number ranges). */
+  accounts: (AccountRecord & { used: boolean; roles: string[]; position: string | null })[];
 }
 
 export class LedgerService {
@@ -992,13 +993,15 @@ export class LedgerService {
   }
 
   private async chartTableIn(db: Db, companyId: string): Promise<ChartTable> {
-    const [c] = await db.all<Row>("SELECT chart_id, manifest, roles FROM company_chart WHERE company_id = ? AND tenant_id = ?", [
+    const [c] = await db.all<Row>("SELECT chart_id, manifest, roles, report_map FROM company_chart WHERE company_id = ? AND tenant_id = ?", [
       companyId,
       this.ctx.tenantId,
     ]);
     if (!c) throw new LedgerError("company has no chart");
     const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string>; groups?: { prefix: string; name: Record<string, string> }[] };
     const roles = json(c.roles) as Record<string, string>;
+    const ranges = (json(c.report_map) ?? []) as { from: string; to: string; position: string }[];
+    const rangeOf = (n: string) => ranges.find((r) => n.length === r.from.length && n >= r.from && n <= r.to)?.position ?? null;
     const used = new Set(
       (
         await db.all<Row>(
@@ -1023,6 +1026,7 @@ export class LedgerService {
         active: Number(a.active) === 1,
         color: a.color == null ? null : String(a.color),
         used: used.has(String(a.number)),
+        position: a.report_position == null ? rangeOf(String(a.number)) : String(a.report_position),
         roles: Object.entries(roles)
           .filter(([, n]) => n === String(a.number))
           .map(([r]) => r)

@@ -265,7 +265,10 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   /** Every account with whether it is in use and its system roles, plus the report positions to choose from. */
   app.get("/api/companies/:companyId/chart", async (req) => {
     const t = await ledger(req).chartTable(company(req));
-    return { ...t, positions: positionsOf(t.layouts) };
+    // Groups only shape the tree view: take them from the current chart file, so a company
+    // installed before the groups were extended sees them too.
+    const groups = opts.data.charts.get(t.chartId)?.manifest.groups ?? t.groups;
+    return { ...t, groups, positions: positionsOf(t.layouts) };
   });
 
   /** The company's chart as accounts.csv (B1b), in the chart file format (PLAN 3.1). */

@@ -127,6 +127,8 @@ export interface ChartAccountDto {
   color: string | null;
   used: boolean;
   roles: string[];
+  /** Report position in effect: own, else from the chart's number ranges. */
+  position: string | null;
 }
 export interface ChartTableDto {
   chartId: string;

@@ -241,7 +241,10 @@
     "empty": "Keine Buchungen im Zeitraum.",
     "onlyBalance": "Nur Konten mit Saldo",
     "tree": "Alle Konten des Kontenrahmens als Baum ({{chart}})",
-    "addAccount": "Konto anlegen"
+    "addAccount": "Konto anlegen",
+    "structure": "Gliederung",
+    "byNumbers": "Kontenklassen (Klasse › Gruppe › Untergruppe)",
+    "byPositions": "Bilanz / GuV-Positionen"
   },
   "ledger": {
     "title": "Kontoblatt",

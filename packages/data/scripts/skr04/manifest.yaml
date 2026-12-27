@@ -20,7 +20,9 @@ licence_note: >-
   Account numbers and names follow the DATEV SKR 04. DATEV eG holds the
   rights to its account frame documents; check before redistributing.
 review: "Selection and report positions must be checked by a Steuerberater before productive use."
-# Account groups for the tree view (SuSa "alle Konten"): the SKR04 Kontenklassen.
+# Account groups for the tree view (SuSa "alle Konten"): Kontenklassen (1 digit) and
+# Kontengruppen (2 digits), named in our own words after the HGB terms. The Untergruppen
+# (3 digits) are added by build_skr04.py from the installed account list.
 groups:
   - { prefix: "0", name: { de: "Anlagevermögen", en: "Fixed assets" } }
   - { prefix: "1", name: { de: "Umlaufvermögen", en: "Current assets" } }
@@ -31,3 +33,66 @@ groups:
   - { prefix: "6", name: { de: "Betriebliche Aufwendungen", en: "Operating expenses" } }
   - { prefix: "7", name: { de: "Weitere Erträge und Aufwendungen", en: "Other income and expenses" } }
   - { prefix: "9", name: { de: "Vortrags-, Kapital- und statistische Konten", en: "Carry-forward, capital and statistical accounts" } }
+  - { prefix: "01", name: { de: "Immaterielle Vermögensgegenstände", en: "Intangible assets" } }
+  - { prefix: "02", name: { de: "Grundstücke und Bauten", en: "Land and buildings" } }
+  - { prefix: "04", name: { de: "Technische Anlagen und Maschinen", en: "Plant and machinery" } }
+  - { prefix: "05", name: { de: "Betriebs- und Geschäftsausstattung, Fahrzeuge", en: "Office equipment, vehicles" } }
+  - { prefix: "06", name: { de: "Werkzeuge und Einrichtung", en: "Tools and fittings" } }
+  - { prefix: "07", name: { de: "Anzahlungen und Anlagen im Bau", en: "Prepayments, assets under construction" } }
+  - { prefix: "08", name: { de: "Finanzanlagen: Anteile und Ausleihungen", en: "Financial assets: shares and loans" } }
+  - { prefix: "09", name: { de: "Wertpapiere und sonstige Ausleihungen", en: "Securities and other loans" } }
+  - { prefix: "10", name: { de: "Vorräte: Stoffe und unfertige Erzeugnisse", en: "Inventory: materials, work in progress" } }
+  - { prefix: "11", name: { de: "Vorräte: fertige Erzeugnisse und Waren", en: "Inventory: finished goods and merchandise" } }
+  - { prefix: "12", name: { de: "Forderungen aus Lieferungen und Leistungen", en: "Trade receivables" } }
+  - { prefix: "13", name: { de: "Sonstige Vermögensgegenstände", en: "Other assets" } }
+  - { prefix: "14", name: { de: "Vorsteuer und Steuerforderungen", en: "Input VAT and tax receivables" } }
+  - { prefix: "15", name: { de: "Wertpapiere des Umlaufvermögens", en: "Current securities" } }
+  - { prefix: "16", name: { de: "Kasse", en: "Cash" } }
+  - { prefix: "17", name: { de: "Postbank", en: "Postbank" } }
+  - { prefix: "18", name: { de: "Bankguthaben", en: "Bank balances" } }
+  - { prefix: "19", name: { de: "Aktive Rechnungsabgrenzung", en: "Prepaid expenses" } }
+  - { prefix: "29", name: { de: "Gezeichnetes Kapital und Rücklagen", en: "Subscribed capital and reserves" } }
+  - { prefix: "30", name: { de: "Rückstellungen", en: "Provisions" } }
+  - { prefix: "31", name: { de: "Anleihen und Bankverbindlichkeiten", en: "Bonds and bank liabilities" } }
+  - { prefix: "32", name: { de: "Erhaltene Anzahlungen", en: "Advance payments received" } }
+  - { prefix: "33", name: { de: "Verbindlichkeiten aus Lieferungen und Leistungen", en: "Trade payables" } }
+  - { prefix: "34", name: { de: "Verbindlichkeiten aus Wechseln", en: "Bills payable" } }
+  - { prefix: "35", name: { de: "Sonstige Verbindlichkeiten", en: "Other liabilities" } }
+  - { prefix: "36", name: { de: "Verrechnungskonten", en: "Clearing accounts" } }
+  - { prefix: "37", name: { de: "Steuer- und Lohnverbindlichkeiten", en: "Tax and payroll liabilities" } }
+  - { prefix: "38", name: { de: "Umsatzsteuer", en: "Output VAT" } }
+  - { prefix: "39", name: { de: "Passive Rechnungsabgrenzung", en: "Deferred income" } }
+  - { prefix: "40", name: { de: "Umsatzerlöse", en: "Revenue" } }
+  - { prefix: "41", name: { de: "Steuerfreie Umsätze", en: "Tax-exempt revenue" } }
+  - { prefix: "42", name: { de: "Erlöse", en: "Revenue" } }
+  - { prefix: "43", name: { de: "Erlöse 7 % und EU-Erlöse", en: "Revenue 7 % and EU sales" } }
+  - { prefix: "44", name: { de: "Erlöse 19 %", en: "Revenue 19 %" } }
+  - { prefix: "45", name: { de: "Sonstige Erlöse", en: "Other revenue" } }
+  - { prefix: "46", name: { de: "Unentgeltliche Wertabgaben", en: "Withdrawals in kind" } }
+  - { prefix: "47", name: { de: "Erlösschmälerungen", en: "Sales deductions" } }
+  - { prefix: "48", name: { de: "Bestandsveränderungen und aktivierte Eigenleistungen", en: "Change in inventory, own work capitalised" } }
+  - { prefix: "49", name: { de: "Sonstige betriebliche Erträge", en: "Other operating income" } }
+  - { prefix: "50", name: { de: "Materialaufwand", en: "Cost of materials" } }
+  - { prefix: "51", name: { de: "Einkauf Roh-, Hilfs- und Betriebsstoffe", en: "Purchase of raw materials and supplies" } }
+  - { prefix: "52", name: { de: "Wareneingang", en: "Purchase of goods" } }
+  - { prefix: "53", name: { de: "Wareneingang 7 %", en: "Purchase of goods 7 %" } }
+  - { prefix: "54", name: { de: "Wareneingang 19 % und EU-Erwerb", en: "Purchase of goods 19 %, EU acquisitions" } }
+  - { prefix: "55", name: { de: "Steuerfreie Einfuhren und Erwerbe", en: "Tax-exempt imports and acquisitions" } }
+  - { prefix: "57", name: { de: "Nachlässe und Skonti", en: "Discounts received" } }
+  - { prefix: "58", name: { de: "Bezugsnebenkosten", en: "Incidental purchase costs" } }
+  - { prefix: "59", name: { de: "Fremdleistungen", en: "Purchased services" } }
+  - { prefix: "60", name: { de: "Löhne und Gehälter", en: "Wages and salaries" } }
+  - { prefix: "61", name: { de: "Soziale Abgaben und Altersversorgung", en: "Social security and pensions" } }
+  - { prefix: "62", name: { de: "Abschreibungen", en: "Depreciation and amortisation" } }
+  - { prefix: "63", name: { de: "Sonstige betriebliche Aufwendungen, Raumkosten", en: "Other operating expenses, premises" } }
+  - { prefix: "64", name: { de: "Versicherungen und Beiträge", en: "Insurance and fees" } }
+  - { prefix: "65", name: { de: "Fahrzeugkosten", en: "Vehicle costs" } }
+  - { prefix: "66", name: { de: "Werbe-, Reise- und Bewirtungskosten", en: "Advertising, travel and entertainment" } }
+  - { prefix: "67", name: { de: "Kosten der Warenabgabe", en: "Distribution costs" } }
+  - { prefix: "68", name: { de: "Verwaltungskosten", en: "Administrative costs" } }
+  - { prefix: "69", name: { de: "Verluste und Abschreibungen auf Umlaufvermögen", en: "Losses, write-downs of current assets" } }
+  - { prefix: "70", name: { de: "Erträge aus Beteiligungen", en: "Income from investments" } }
+  - { prefix: "71", name: { de: "Zinserträge", en: "Interest income" } }
+  - { prefix: "73", name: { de: "Zinsaufwendungen", en: "Interest expense" } }
+  - { prefix: "76", name: { de: "Steuern vom Einkommen und Ertrag", en: "Income taxes" } }
+  - { prefix: "90", name: { de: "Saldenvorträge", en: "Balances carried forward" } }

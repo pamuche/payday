@@ -552,7 +552,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 | Test | What it protects |
 |---|---|
-| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; the "Gliederung" switch shows the same accounts by Bilanz/GuV position (side › position › account) and is remembered; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
 
 **[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
 
@@ -560,6 +560,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | groups | accounts go to the group with the longest prefix; groups nest and carry the sums; accounts without a group go to "Sonstige" with zeros |
 | no groups | a chart without groups is grouped by first digit; inactive unused accounts are hidden unless asked for |
+| by Bilanz / GuV position | side, then positions in layout order with sub-positions nested, accounts sorted inside; sums per position; accounts without a position (or "none") go last |
 
 **[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
 
