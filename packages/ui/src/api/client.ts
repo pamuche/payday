@@ -488,37 +488,20 @@ export interface StoredBankTxDto extends BankTxDto {
   /** The booking made from it. */
   entryId?: string;
 }
-/** A rule as stored (packages/core, rules.ts); amounts as decimal text ("12.50"). */
-export interface BankRuleContent {
-  name: string;
-  when: { direction?: "in" | "out"; name?: string[]; purpose?: string[]; iban?: string; min?: string; max?: string; bank?: string };
-  then: { account: string; interest_account?: string; tax_code?: string | null; text?: string };
-}
-export interface BankRuleDto {
-  id: string;
-  version: number;
-  rule: BankRuleContent;
-  hits: number;
-}
-export interface BankProposalDto {
-  /** The bank transaction. */
+/** A bank transaction that isn't booked yet. */
+export interface OpenBankTxDto {
   id: string;
   text: string;
-  rule?: { id: string; name: string };
-  account?: string;
-  taxCode?: string | null;
-  /** Loan instalment: cents of Zins (on `account`) and Tilgung. */
-  split?: { account: string; interest: string; principal: string };
+  /** Loan instalment: cents of Zins and Tilgung as named in the purpose. */
+  split?: { interest: string; principal: string };
   /** A booking made by hand that is probably this transaction. */
   booked?: { entryId: string; number: number; fiscalYear: string; date: string; text: string };
-  issues: BankIssueDto[];
 }
 export interface BookItemDto {
   id: string;
   account: string;
   taxCode?: string | null;
   text: string;
-  ruleId?: string;
   interestAccount?: string;
   evenIfBooked?: boolean;
 }
@@ -598,16 +581,9 @@ export function bankApi(companyId: string) {
     updateConfig: (id: string, config: ImportConfigFile, expectedVersion: number, preview: boolean) =>
       api<{ changes: ConfigChangeDto[] }>(`${c}/import-configs/${id}`, { method: "PUT", body: { config, expectedVersion, preview } }),
     deleteConfig: (id: string) => api<void>(`${c}/import-configs/${id}`, { method: "DELETE" }),
-    rules: () => api<BankRuleDto[]>(`${c}/bank-rules`),
-    tryRule: (rule: BankRuleContent, id?: string) => api<{ transactions: StoredBankTxDto[]; count: number; earlier: number; unsplit: number }>(`${c}/bank-rules/try`, { method: "POST", body: { rule, ...(id ? { id } : {}) } }),
-    createRule: (rule: BankRuleContent) => api<{ id: string }>(`${c}/bank-rules`, { method: "POST", body: { rule } }),
-    updateRule: (id: string, rule: BankRuleContent, expectedVersion: number, preview: boolean) =>
-      api<{ changes: ConfigChangeDto[] }>(`${c}/bank-rules/${id}`, { method: "PUT", body: { rule, expectedVersion, preview } }),
-    deleteRule: (id: string) => api<void>(`${c}/bank-rules/${id}`, { method: "DELETE" }),
-    orderRules: (ids: string[]) => api<void>(`${c}/bank-rules/order`, { method: "POST", body: { ids } }),
     linkBooked: (id: string, entryId: string) => api<void>(`${c}/bank-transactions/${id}/link`, { method: "POST", body: { entryId } }),
     unlink: (id: string) => api<void>(`${c}/bank-transactions/${id}/unlink`, { method: "POST", body: {} }),
-    proposals: () => api<BankProposalDto[]>(`${c}/bank-proposals`),
+    open: () => api<OpenBankTxDto[]>(`${c}/bank-transactions/open`),
     book: (items: BookItemDto[]) => api<{ id: string; number: number }[]>(`${c}/bank-transactions/book`, { method: "POST", body: { items } }),
     transactions: () => api<StoredBankTxDto[]>(`${c}/bank-transactions`),
     decide: (ids: string[], decision: "new" | "duplicate") => api<void>(`${c}/bank-transactions/decide`, { method: "POST", body: { ids, decision } }),
