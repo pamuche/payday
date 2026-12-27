@@ -1,0 +1,20 @@
+id: beispielbank
+name: Beispielbank
+bank_account: gls-main
+csv:
+  - id: beispielbank
+    source: PayDay
+    verified: true
+    delimiter: ","
+    date_format: DD/MM/YYYY
+    amount_format: en
+    columns:
+      booking_date: Tag
+      value_date: Wert
+      name: Partner
+      iban: Partner-IBAN
+      purpose: Text 1
+      purpose_more: Text 2
+      debit: Abgang
+      credit: Zugang
+      balance: Stand

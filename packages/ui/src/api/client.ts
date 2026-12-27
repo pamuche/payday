@@ -518,6 +518,32 @@ export interface BankFileInput {
   /** base64 */
   data: string;
   bankId?: string;
+  /** Import configuration to read a CSV with; without it the layout is recognised. */
+  configId?: string;
+}
+export type CsvDelimiter = ";" | "," | "\t";
+export interface CsvInspectionDto {
+  delimiter: CsvDelimiter;
+  rows: string[][];
+  headerRow: number;
+  dateFormat: string;
+  amountFormat: string;
+  columns: Record<string, string>;
+}
+/** Content of an import configuration file (packages/data/banks/*.yaml format). */
+export type ImportConfigFile = Record<string, unknown>;
+export interface ImportConfigDto {
+  id: string;
+  name: string;
+  bankAccount?: string;
+  version: number;
+  config: ImportConfigFile;
+}
+export interface ConfigTrialDto {
+  transactions: BankTxDto[];
+  count: number;
+  opening?: string;
+  closing?: string;
 }
 
 export function bankApi(companyId: string) {
@@ -527,6 +553,15 @@ export function bankApi(companyId: string) {
     import: (f: BankFileInput) => api<ImportReportDto>(`${c}/bank-imports`, { method: "POST", body: f }),
     imports: () => api<BankImportDto[]>(`${c}/bank-imports`),
     undo: (id: string) => api<{ removed: number }>(`${c}/bank-imports/${id}/undo`, { method: "POST", body: {} }),
+    configs: () => api<ImportConfigDto[]>(`${c}/import-configs`),
+    inspect: (data: string, delimiter?: CsvDelimiter) => api<CsvInspectionDto>(`${c}/import-configs/inspect`, { method: "POST", body: { data, ...(delimiter ? { delimiter } : {}) } }),
+    tryConfig: (data: string, config: ImportConfigFile) => api<ConfigTrialDto>(`${c}/import-configs/try`, { method: "POST", body: { data, config } }),
+    readConfigFile: (yaml: string) => api<ImportConfigFile>(`${c}/import-configs/read-file`, { method: "POST", body: { yaml } }),
+    configFile: (id: string) => api<{ fileName: string; yaml: string }>(`${c}/import-configs/${id}/file`),
+    createConfig: (config: ImportConfigFile) => api<ImportConfigDto>(`${c}/import-configs`, { method: "POST", body: { config } }),
+    updateConfig: (id: string, config: ImportConfigFile, expectedVersion: number, preview: boolean) =>
+      api<{ changes: ConfigChangeDto[] }>(`${c}/import-configs/${id}`, { method: "PUT", body: { config, expectedVersion, preview } }),
+    deleteConfig: (id: string) => api<void>(`${c}/import-configs/${id}`, { method: "DELETE" }),
     transactions: () => api<StoredBankTxDto[]>(`${c}/bank-transactions`),
     decide: (ids: string[], decision: "new" | "duplicate") => api<void>(`${c}/bank-transactions/decide`, { method: "POST", body: { ids, decision } }),
   };

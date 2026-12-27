@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { createCompany } from "./helpers.js";
 
@@ -70,4 +71,54 @@ test("possible duplicate from another format is decided by the user; wrong files
   await page.getByTestId("bank-file").setInputFiles(file("csv/dkb/dkb-2026-01.csv"));
   await expect(page.getByTestId("bank-error")).toContainText("Für die IBAN DE02120300000000202051 ist kein Bankkonto eingerichtet");
   await expect(page.getByTestId("bank-save")).toHaveCount(0);
+});
+
+test("unknown CSV: set up the import, save it as a file, load it in another company", async ({ page }) => {
+  await companyWithBank(page, "Importkonfig GmbH");
+  await page.getByTestId("bank-file").setInputFiles(file("csv/custom/beispielbank-2026-01.csv"));
+  await expect(page.getByTestId("bank-error")).toContainText("Unbekanntes Format");
+  await page.getByTestId("bank-configure").click();
+  await expect(page.getByTestId("config-delimiter")).toHaveValue(",");
+  await expect(page.getByTestId("config-date")).toHaveValue("DD/MM/YYYY");
+  await expect(page.getByTestId("config-missing")).toContainText("Buchungsdatum, Verwendungszweck, Betrag");
+  await page.getByTestId("config-name").fill("Beispielbank");
+  await page.getByTestId("config-account").selectOption("gls-main");
+  await page.getByTestId("config-mode").selectOption("split");
+  for (const [field, name] of Object.entries({ booking_date: "Tag", value_date: "Wert", name: "Partner", iban: "Partner-IBAN", purpose: "Text 1", balance: "Stand", debit: "Abgang", credit: "Zugang" }))
+    await page.getByTestId(`config-col-${field}`).selectOption(name);
+  await page.getByText("Weitere Angaben").click();
+  await page.getByTestId("config-more-Text 2").check();
+  const result = page.getByTestId("config-result");
+  await expect(result).toContainText("3 Umsätze, Anfangssaldo 5.000,00, Endsaldo 4.285,50");
+  await expect(result).toContainText("Miete Januar Büro");
+  await page.getByTestId("config-save").click();
+
+  // the sample goes straight on to the import preview
+  await expect(page.getByTestId("bank-count-new")).toHaveText("3");
+  await page.getByTestId("bank-save").click();
+  await expect(page.getByTestId("bank-table").locator("tbody tr")).toHaveCount(3);
+
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByTestId("config-download").click()]);
+  expect(saved.suggestedFilename()).toBe("beispielbank.yaml");
+  const yaml = readFileSync(await saved.path(), "utf8");
+  expect(yaml).toBe(readFileSync(file("import-configs/beispielbank.yaml"), "utf8"));
+
+  // change it: checked first, then saved
+  await page.getByTestId("config-edit").click();
+  await page.getByTestId("config-name").fill("Beispielbank neu");
+  await page.getByTestId("config-check").click();
+  await expect(page.getByTestId("config-changes")).toContainText("Beispielbank neu");
+  await page.getByTestId("config-save").click();
+  await expect(page.getByTestId("config-beispielbank")).toContainText("Beispielbank neu");
+
+  await companyWithBank(page, "Zweite GmbH");
+  await expect(page.getByTestId("config-list")).toHaveCount(0);
+  await page.getByTestId("config-load").setInputFiles({ name: "beispielbank.yaml", mimeType: "text/yaml", buffer: Buffer.from(yaml) });
+  await expect(page.getByTestId("config-col-debit")).toHaveValue("Abgang");
+  await page.getByTestId("config-save").click();
+  await expect(page.getByTestId("bank-message")).toContainText("Beispielbank gespeichert");
+  await page.getByTestId("bank-file").setInputFiles(file("csv/custom/beispielbank-2026-01.csv"));
+  await expect(page.getByTestId("bank-count-new")).toHaveText("3");
+  await page.getByTestId("config-load").setInputFiles({ name: "kaputt.yaml", mimeType: "text/yaml", buffer: Buffer.from("name: x") });
+  await expect(page.getByTestId("bank-error")).toContainText("Die Import-Konfiguration ist ungültig");
 });

@@ -195,6 +195,8 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 | MT940 | signs D/C/RD/RC, booking date over the turn of the year, Windows-1252, BLZ/account → IBAN |
 | refused files | empty, unknown, damaged or cut off, foreign currency, fractions of a cent, impossible dates, DOCTYPE, mixed zip: each with its own reason |
 
+**[config.test.ts](../packages/bank/test/config.test.ts)** — import configurations (D6): the file reads and writes unchanged; a CSV no bundled layout knows is read with one (separator, date format, two amount columns, Soll/Haben mark, joined purpose); separator, header line and formats of an unknown file are found; a configuration that doesn't fit is refused
+
 **[dedupe.test.ts](../packages/bank/test/dedupe.test.ts)** — duplicates (D7) and balance check (D7a)
 
 | Test | What it protects |
@@ -303,12 +305,15 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | undo | removes exactly the import's transactions, once; refused when one is booked; a decided duplicate counts again when its original is removed |
 | at the same moment | three imports of one file at once store it once |
 | refused | wrong or unknown account, unreadable files, bad input: nothing is stored |
+| import configurations | set up from a sample, saved, changed with a preview, saved as a file and loaded in another company, deleted; a changed one doesn't import known transactions again unnoticed |
 | bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
 | tenant isolation | another tenant gets 404 on every route |
 
 ### Web interface — `packages/ui/test/`
 
 **[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64
+
+**[import-config.test.ts](../packages/ui/test/import-config.test.ts)** — form of the import configuration editor: file → form → file changes nothing; missing fields are named; a sample file fills the form without losing chosen columns; id from the name
 
 
 **[fixtures-load.test.ts](../packages/server/test/fixtures-load.test.ts)** — `make fixtures` / `pnpm fixtures:load`, once on SQLite and once on Postgres
@@ -563,7 +568,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 ### Browser tests — `tests/e2e/`
 
-**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained. Run: `make e2e-test F=bank`
+**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company. Run: `make e2e-test F=bank`
 
 **[smoke.spec.ts](../tests/e2e/smoke.spec.ts)** — runs against the app started with Docker
 

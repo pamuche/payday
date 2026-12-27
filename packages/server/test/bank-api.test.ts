@@ -26,7 +26,7 @@ for (const h of harnesses) {
     let tenant: string;
     let other: string;
     let company: string;
-    const call = (method: "GET" | "POST" | "PUT", path: string, payload?: object, as = tenant) =>
+    const call = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: object, as = tenant) =>
       app.inject({ method, url: `/api/companies/${company}${path}`, headers: { "x-payday-tenant": as }, ...(payload ? { payload } : {}) });
     const load = async (path: string, bankId?: string) => {
       const r = await call("POST", "/bank-imports", file(path, bankId));
@@ -171,11 +171,75 @@ for (const h of harnesses) {
       expect((await put([gls])).json().ok).toBe(true); // unused ones can go
     });
 
+    const YAML = raw("import-configs/beispielbank.yaml").toString("utf8");
+    const OWN = "csv/custom/beispielbank-2026-01.csv";
+    const loadConfig = async (yaml = YAML) => {
+      const content = await call("POST", "/import-configs/read-file", { yaml });
+      expect(content.statusCode, content.body).toBe(200);
+      return call("POST", "/import-configs", { config: content.json() });
+    };
+
+    it("import configuration: from a file, used for the import, saved as the same file", async () => {
+      expect(code(await call("POST", "/bank-imports", file(OWN)))).toBe("bank_file_unknown");
+      const created = await loadConfig();
+      expect(created.statusCode, created.body).toBe(201);
+      expect(created.json()).toMatchObject({ id: "beispielbank", name: "Beispielbank", bankAccount: "gls-main", version: 1 });
+      expect((await call("GET", "/import-configs/beispielbank/file")).json()).toEqual({ fileName: "beispielbank.yaml", yaml: YAML });
+      const r = await load(OWN); // recognised by its columns, account from the configuration
+      expect(r).toMatchObject({ bankId: "gls-main", counts: { new: 3 }, warnings: [] });
+      expect(total(await list())).toBe(-71450n);
+      expect((await load(OWN)).counts).toMatchObject({ new: 0, duplicate: 3 });
+      expect((await load(OWN, "dkb")).bankId).toBe("dkb"); // the user's choice wins
+      expect(code(await loadConfig())).toBe("bank_config_exists");
+    });
+
+    it("import configuration: look at a file, try a configuration without saving it", async () => {
+      const look = await call("POST", "/import-configs/inspect", { data: file(OWN).data });
+      expect(look.json()).toMatchObject({ delimiter: ",", headerRow: 1, dateFormat: "DD/MM/YYYY", amountFormat: "en" });
+      const config = (await call("POST", "/import-configs/read-file", { yaml: YAML })).json();
+      const t = (await call("POST", "/import-configs/try", { data: file(OWN).data, config })).json();
+      expect(t).toMatchObject({ count: 3, opening: "500000", closing: "428550" });
+      expect(t.transactions[0]).toMatchObject({ amount: "-119000", purpose: "Miete Januar Büro" });
+      expect((await call("GET", "/import-configs")).json()).toEqual([]);
+      expect(code(await call("POST", "/import-configs/try", { data: file(JAN_CSV).data, config }))).toBe("bank_config_mismatch");
+      expect(code(await call("POST", "/import-configs/try", { data: file(OWN).data, config: { ...config, csv: [] } }))).toBe("bank_config_invalid");
+      expect(code(await call("POST", "/import-configs/read-file", { yaml: "id: [" }))).toBe("bank_config_invalid");
+      expect(code(await call("POST", "/import-configs", { config: { ...config, bank_account: "nope" } }))).toBe("bank_not_configured");
+    });
+
+    it("changing a configuration: preview, version guard; the same file is then flagged, never imported twice", async () => {
+      const { config } = (await loadConfig()).json();
+      await load(OWN);
+      const columns = { ...config.csv[0].columns };
+      delete columns.purpose_more;
+      const next = { ...config, csv: [{ ...config.csv[0], columns }] };
+      const put = (expectedVersion: number, preview: boolean) => call("PUT", "/import-configs/beispielbank", { config: next, expectedVersion, preview });
+      expect((await put(1, true)).json().changes).toMatchObject([{ path: "csv[0].columns.purpose_more", before: "Text 2" }]);
+      expect((await call("GET", "/import-configs")).json()[0]).toMatchObject({ version: 1, config });
+      expect((await put(1, false)).statusCode).toBe(200);
+      expect(code(await put(1, false))).toBe("bank_config_stale");
+      expect((await load(OWN)).counts).toMatchObject({ new: 0, duplicate: 1, uncertain: 2 });
+    });
+
+    it("a configuration chosen for the import must fit; deleting it keeps the transactions", async () => {
+      await loadConfig();
+      expect(code(await call("POST", "/bank-imports", { ...file(JAN_CSV), configId: "beispielbank" }))).toBe("bank_config_mismatch");
+      expect(code(await call("POST", "/bank-imports", { ...file(OWN), configId: "nope" }))).toBe("bank_config_unknown");
+      await load(OWN);
+      expect((await load("csv/dkb/dkb-2026-01.csv")).counts.new).toBe(3); // other banks are still recognised
+      expect((await call("DELETE", "/import-configs/beispielbank")).statusCode).toBe(204);
+      expect((await call("DELETE", "/import-configs/beispielbank")).statusCode).toBe(404);
+      expect(await list()).toHaveLength(6);
+    });
+
     it("another tenant sees and changes nothing", async () => {
       const { importId } = await load(JAN);
+      await loadConfig();
       const [t] = await list();
       for (const [m, path, body] of [
         ["GET", "/bank-imports"], ["GET", "/bank-transactions"], ["POST", "/bank-imports", file(JAN)], ["POST", "/bank-imports/preview", file(JAN)],
+        ["GET", "/import-configs"], ["POST", "/import-configs/inspect", { data: file(OWN).data }], ["POST", "/import-configs/read-file", { yaml: YAML }],
+        ["GET", "/import-configs/beispielbank/file"], ["DELETE", "/import-configs/beispielbank"],
         ["POST", `/bank-imports/${importId}/undo`], ["POST", "/bank-transactions/decide", { ids: [t!.id], decision: "new" }],
       ] as const)
         expect((await call(m, path, body, other)).statusCode, path).toBe(404);

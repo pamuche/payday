@@ -1,12 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ApiError, bankApi, ledgerApi, type BankFileInput, type BankImportDto, type BankIssueDto, type ImportReportDto, type StoredBankTxDto } from "../api/client";
+import { bankApi, ledgerApi, type BankFileInput, type BankImportDto, type BankIssueDto, type ImportConfigDto, type ImportReportDto, type StoredBankTxDto } from "../api/client";
+import { ConfigEditor, ConfigList, type EditorStart } from "../bank/ImportConfigs";
 import { filterTransactions, toBase64, type StatusFilter } from "../bank/list";
+import { INPUT, ProblemNotice, TxTable, issueCodes, useLang } from "../bank/shared";
 import { formatCents } from "../booking/format";
 import { useCompany } from "../company";
-import { SignedAmount } from "../components/Amount";
 import { EmptyState, SaveActions } from "../components/SaveFlow";
 import { SearchField } from "../components/SearchField";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
@@ -15,9 +16,6 @@ import { issueText } from "../issues";
 
 // Bank (D6, D7): import a statement file with a preview, decide possible duplicates, see the
 // transactions and the import history. Nothing here creates bookings.
-
-const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-sm text-text";
-const PAGE = 200;
 
 export function BankPage() {
   const { t } = useTranslation();
@@ -30,30 +28,20 @@ export function BankPage() {
   );
 }
 
-const useLang = () => (useTranslation().i18n.language === "en" ? "en" : "de");
-
-/** The server's reason in the app language. */
-function ProblemNotice({ error }: { error: unknown }) {
-  const { t } = useTranslation();
-  if (!error) return null;
-  const issues = error instanceof ApiError ? (error.body as { issues?: BankIssueDto[] } | null)?.issues : undefined;
-  return (
-    <div data-testid="bank-error" className="mt-3">
-      <Notice tone="error">{issues?.length ? issues.map((i) => issueText(t, i)).join(" · ") : (error as Error).message}</Notice>
-    </div>
-  );
-}
-
 function Bank({ companyId }: { companyId: string }) {
   const { t } = useTranslation();
   const api = bankApi(companyId);
   const config = useQuery({ queryKey: ["config", companyId], queryFn: ledgerApi(companyId).config });
   const transactions = useQuery({ queryKey: ["bank-transactions", companyId], queryFn: api.transactions });
   const imports = useQuery({ queryKey: ["bank-imports", companyId], queryFn: api.imports });
+  const configs = useQuery({ queryKey: ["import-configs", companyId], queryFn: api.configs });
   const [message, setMessage] = useState<string>();
-  const error = config.error ?? transactions.error ?? imports.error;
+  const [editor, setEditor] = useState<EditorStart>();
+  // a sample file goes on to the import once its configuration is saved
+  const [queued, setQueued] = useState<BankFileInput>();
+  const error = config.error ?? transactions.error ?? imports.error ?? configs.error;
   if (error) return <ProblemNotice error={error} />;
-  if (!config.data || !transactions.data || !imports.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
+  if (!config.data || !transactions.data || !imports.data || !configs.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
   const banks = config.data.banks.map((b) => ({ id: b.id, label: b.iban ? `${b.id} · ${b.iban}` : b.id }));
   return (
     <div className="flex flex-col gap-4">
@@ -66,10 +54,33 @@ function Bank({ companyId }: { companyId: string }) {
           {t("bank.noBanks")}
         </EmptyState>
       ) : (
-        <ImportPanel companyId={companyId} banks={banks} onMessage={setMessage} />
+        <ImportPanel companyId={companyId} banks={banks} configs={configs.data} queued={queued} onMessage={setMessage} onConfigure={(sample) => setEditor({ sample })} />
+      )}
+      {editor && (
+        <ConfigEditor
+          key={editor.existing?.id ?? (editor.config ? "file" : "new")}
+          companyId={companyId}
+          banks={banks}
+          start={editor}
+          onCancel={() => setEditor(undefined)}
+          onSaved={(c, sample) => {
+            setEditor(undefined);
+            setMessage(t("bank.config.saved", { name: c.name }));
+            if (sample && banks.length > 0) setQueued({ ...sample, configId: c.id });
+          }}
+        />
       )}
       <Transactions companyId={companyId} rows={transactions.data} banks={banks} />
       <History companyId={companyId} rows={imports.data} onMessage={setMessage} />
+      <ConfigList
+        companyId={companyId}
+        configs={configs.data}
+        onMessage={setMessage}
+        onOpen={(e) => {
+          setMessage(undefined);
+          setEditor(e);
+        }}
+      />
     </div>
   );
 }
@@ -79,11 +90,19 @@ const useRefresh = (companyId: string) => {
   return () => Promise.all([qc.invalidateQueries({ queryKey: ["bank-transactions", companyId] }), qc.invalidateQueries({ queryKey: ["bank-imports", companyId] })]);
 };
 
-function ImportPanel({ companyId, banks, onMessage }: { companyId: string; banks: { id: string; label: string }[]; onMessage: (m: string | undefined) => void }) {
+function ImportPanel({ companyId, banks, configs, queued, onMessage, onConfigure }: {
+  companyId: string;
+  banks: { id: string; label: string }[];
+  configs: ImportConfigDto[];
+  queued: BankFileInput | undefined;
+  onMessage: (m: string | undefined) => void;
+  onConfigure: (sample: { fileName: string; data: string }) => void;
+}) {
   const { t } = useTranslation();
   const refresh = useRefresh(companyId);
   const api = bankApi(companyId);
   const [bankId, setBankId] = useState("");
+  const [configId, setConfigId] = useState("");
   const [file, setFile] = useState<BankFileInput>();
   const [round, setRound] = useState(0); // a new file input after each import, so the same file can be chosen again
   const preview = useMutation({ mutationFn: (f: BankFileInput) => api.preview(f) });
@@ -102,12 +121,20 @@ function ImportPanel({ companyId, banks, onMessage }: { companyId: string; banks
     },
   });
   const check = (f: BankFileInput) => {
-    onMessage(undefined);
     save.reset();
     setFile(f);
     preview.mutate(f);
   };
-  const withBank = (f: Omit<BankFileInput, "bankId">, id: string): BankFileInput => ({ fileName: f.fileName, data: f.data, ...(id ? { bankId: id } : {}) });
+  useEffect(() => {
+    if (!queued) return;
+    setConfigId(queued.configId ?? "");
+    check({ ...queued, ...(bankId ? { bankId } : {}) });
+    // only when a new file is handed over
+  }, [queued]);
+  const input = (f: { fileName: string; data: string }, bank: string, config: string): BankFileInput => ({
+    fileName: f.fileName, data: f.data, ...(bank ? { bankId: bank } : {}), ...(config ? { configId: config } : {}),
+  });
+  const codes = issueCodes(preview.error);
   return (
     <Panel title={t("bank.import")}>
       <div className="flex flex-wrap items-end gap-3">
@@ -119,13 +146,30 @@ function ImportPanel({ companyId, banks, onMessage }: { companyId: string; banks
             value={bankId}
             onChange={(e) => {
               setBankId(e.target.value);
-              if (file) check(withBank(file, e.target.value));
+              if (file) check(input(file, e.target.value, configId));
             }}
           >
             <option value="">{t("bank.auto")}</option>
             {banks.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
           </select>
         </label>
+        {configs.length > 0 && (
+          <label className="flex flex-col gap-1 text-sm text-muted">
+            {t("bank.config.use")}
+            <select
+              data-testid="bank-config"
+              className={INPUT}
+              value={configs.some((c) => c.id === configId) ? configId : ""}
+              onChange={(e) => {
+                setConfigId(e.target.value);
+                if (file) check(input(file, bankId, e.target.value));
+              }}
+            >
+              <option value="">{t("bank.config.auto")}</option>
+              {configs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
         <label className="flex min-w-0 flex-col gap-1 text-sm text-muted">
           {t("bank.file")}
           <input
@@ -136,13 +180,19 @@ function ImportPanel({ companyId, banks, onMessage }: { companyId: string; banks
             className={`${INPUT} max-w-full py-1.5`}
             onChange={async (e) => {
               const f = e.target.files?.[0];
-              if (f) check(withBank({ fileName: f.name, data: toBase64(new Uint8Array(await f.arrayBuffer())) }, bankId));
+              onMessage(undefined);
+              if (f) check(input({ fileName: f.name, data: toBase64(new Uint8Array(await f.arrayBuffer())) }, bankId, configs.some((c) => c.id === configId) ? configId : ""));
             }}
           />
         </label>
       </div>
       <p className="mt-2 text-xs text-muted">{t("bank.hint")}</p>
       <ProblemNotice error={preview.error ?? save.error} />
+      {file && (codes.includes("bank_file_unknown") || codes.includes("bank_config_mismatch")) && (
+        <Button className="mt-2" variant="primary" data-testid="bank-configure" onClick={() => onConfigure({ fileName: file.fileName, data: file.data })}>
+          {t("bank.config.configure")}
+        </Button>
+      )}
       {file && preview.data && <Preview r={preview.data} />}
       {file && preview.data && <SaveActions prefix="bank" ready busy={save.isPending} onSave={() => save.mutate(file)} onCancel={close} saveLabel={t("bank.run")} />}
     </Panel>
@@ -192,54 +242,6 @@ function Warnings({ list }: { list: BankIssueDto[] }) {
     <ul data-testid="bank-warnings" className="flex flex-col gap-1 rounded-sm border border-border-strong bg-subtle px-3 py-2 text-sm">
       {list.map((w, i) => <li key={i}>{issueText(t, w)}</li>)}
     </ul>
-  );
-}
-
-interface TxRow {
-  key: string;
-  tx: Pick<StoredBankTxDto, "bookingDate" | "amount" | "name" | "iban" | "purpose">;
-  status: string;
-  muted?: boolean;
-  note?: string | undefined;
-  actions?: ReactNode;
-}
-
-/** Transactions, the first 200 at once. */
-function TxTable({ rows, testId }: { rows: TxRow[]; testId: string }) {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const [shown, setShown] = useState(PAGE);
-  return (
-    <div className="overflow-x-auto">
-      <table data-testid={testId} className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-muted">
-            {(["date", "name", "purpose", "amount", "status"] as const).map((c) => (
-              <th key={c} className={`py-1 pr-3 font-normal ${c === "amount" ? "text-right" : ""}`}>{t(`bank.col.${c}`)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, shown).map((r) => (
-            <tr key={r.key} className={`border-b border-border align-top ${r.muted ? "text-muted" : ""}`}>
-              <td className="num whitespace-nowrap py-1 pr-3 text-left!">{formatDateText(r.tx.bookingDate, lang)}</td>
-              <td className="py-1 pr-3">
-                {r.tx.name ?? ""}
-                {r.tx.iban && <span className="num block text-left! text-xs text-muted">{r.tx.iban}</span>}
-              </td>
-              <td className="min-w-48 break-words py-1 pr-3">{r.tx.purpose}</td>
-              <td className="num whitespace-nowrap py-1 pr-3 text-right"><SignedAmount cents={BigInt(r.tx.amount)} lang={lang} /></td>
-              <td className="py-1">
-                {r.status}
-                {r.note && <span className="block text-xs text-muted">{r.note}</span>}
-                {r.actions}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {rows.length > shown && <Button className="mt-2" onClick={() => setShown((n) => n + PAGE)}>{t("bank.more", { n: Math.min(PAGE, rows.length - shown) })}</Button>}
-    </div>
   );
 }
 

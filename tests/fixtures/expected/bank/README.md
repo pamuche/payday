@@ -15,3 +15,5 @@ GLS file with a gap, 15 to 28 February: opening 10.000,00 instead of 10.389,10; 
 
 DKB: closing 5.765,21 = 5.000,00 + 3,21 + 1.000,00 − 238,00; one pending booking is skipped.
 ING: closing 1.820,00 = 1.000,00 + 1.050,00 − 50,00 − 180,00.
+
+Beispielbank (invented CSV, read with import-configs/beispielbank.yaml): 5.000,00 − 1.190,00 + 500,50 − 25,00 = 4.285,50.

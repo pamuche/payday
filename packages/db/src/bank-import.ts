@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { BankFileError, checkBalances, fingerprint, matchTransactions, readBankFile, type BankIssue, type BankTransaction, type Match, type StoredTransaction } from "@payday/bank";
-import { Money, type BankSetting, type ConfigCatalog, type IsoDate } from "@payday/core";
-import type { BankProfile } from "@payday/data";
+import { BankFileError, checkBalances, fingerprint, inspectCsv, matchTransactions, readBankFile, type BankFile, type BankIssue, type BankTransaction, type CsvInspection, type Match, type StoredTransaction } from "@payday/bank";
+import { Money, diffConfig, type BankSetting, type ConfigCatalog, type ConfigChange, type IsoDate } from "@payday/core";
+import { bankProfileToRaw, bankProfileToYaml, formatIssue, parseBankProfile, readBankProfile, type BankProfile, type CsvPreset } from "@payday/data";
 import type { Db, TenantContext } from "./db.js";
 import { LedgerError, LedgerService } from "./ledger.js";
 import { TenantRepo, newId, systemEnv, type Env } from "./repo.js";
@@ -104,6 +104,40 @@ export interface ImportInput {
   data: Uint8Array;
   /** Bank account (id in the company configuration); without it the file's IBAN decides. */
   bankId?: string;
+  /** Read with this import configuration; without it the layout is recognised by its column names. */
+  configId?: string;
+}
+
+/** An import configuration of the company: the file content plus how often it was changed. */
+export interface ImportConfigRow {
+  id: string;
+  name: string;
+  bankAccount?: string;
+  version: number;
+  /** The file content as an object (packages/data/banks/*.yaml format). */
+  config: Record<string, unknown>;
+}
+
+/** What a configuration makes of a sample file. */
+export interface ConfigTrial {
+  transactions: BankTransaction[];
+  count: number;
+  pending: number;
+  from?: IsoDate;
+  to?: IsoDate;
+  opening?: Money;
+  closing?: Money;
+}
+
+/**
+ * The format name stored with transactions read by an own configuration. It holds a hash of the
+ * configuration: after a change the texts may differ, so the duplicate check treats the old and new
+ * versions like two formats and asks instead of importing twice.
+ */
+function ownPreset(p: BankProfile): CsvPreset {
+  const [c] = bankProfileToRaw(p).csv as Record<string, unknown>[];
+  const reading = Object.fromEntries(Object.entries(c!).filter(([k]) => !["id", "source", "verified"].includes(k)));
+  return { ...p.csv[0]!, id: `own:${p.id}@${createHash("sha256").update(JSON.stringify(reading)).digest("hex").slice(0, 12)}` };
 }
 
 export class BankImportService {
@@ -142,8 +176,14 @@ export class BankImportService {
 
   private async run(companyId: string, input: ImportInput, save: boolean): Promise<ImportReport> {
     const { banks } = await this.ledger.config(companyId);
-    const file = readBankFile(input.data, this.profiles.values());
-    const { bank, statements, warnings } = chooseBank(banks, file.statements, input.bankId);
+    const own = (await this.configProfiles(companyId)).map((profile) => ({ profile, preset: ownPreset(profile) }));
+    const chosen = input.configId === undefined ? undefined : own.find((o) => o.profile.id === input.configId);
+    if (input.configId !== undefined && !chosen) refuse("bank_config_unknown", `import configuration ${input.configId} not found`, { value: input.configId });
+    const file = readBankFile(input.data, this.profiles.values(), { own: own.map((o) => o.preset), ...(chosen ? { only: chosen.preset } : {}) });
+    const used = own.find((o) => o.preset.id === file.format)?.profile;
+    // the configuration's bank account counts when neither the user nor the file names one
+    const named = input.bankId ?? (file.statements.some((s) => s.iban) ? undefined : used?.bankAccount);
+    const { bank, statements, warnings } = chooseBank(banks, file.statements, named);
     const incoming = statements.flatMap((s) => s.transactions);
     return this.tx(companyId, async (db) => {
       const rows = await db.all<Row>("SELECT * FROM bank_transaction WHERE company_id = ? AND tenant_id = ? AND bank_id = ? ORDER BY id", [companyId, this.ctx.tenantId, bank.id]);
@@ -230,6 +270,99 @@ export class BankImportService {
     return id;
   }
 
+  // ---------------------------------------------------------------- import configurations (D6)
+
+  /** A first look at a CSV file, to set up its configuration. Nothing is stored. */
+  async inspect(companyId: string, data: Uint8Array, delimiter?: CsvInspection["delimiter"]): Promise<CsvInspection> {
+    await this.tx(companyId, async () => undefined); // access check
+    return inspectCsv(data, this.profiles.values(), delimiter);
+  }
+
+  /** Reads a sample file with a configuration that need not be saved yet. */
+  async tryConfig(companyId: string, data: Uint8Array, config: unknown): Promise<ConfigTrial> {
+    await this.tx(companyId, async () => undefined);
+    const file: BankFile = readBankFile(data, [], { only: ownPreset(toProfile(config)) });
+    const s = file.statements[0]!;
+    return clean<ConfigTrial>({ transactions: s.transactions.slice(0, 20), count: s.transactions.length, pending: s.pending, from: s.from, to: s.to, opening: s.opening, closing: s.closing });
+  }
+
+  /** Checks a configuration file and returns its content; storing it is a separate step. */
+  async readConfigFile(companyId: string, yaml: string): Promise<Record<string, unknown>> {
+    await this.tx(companyId, async () => undefined);
+    const r = parseBankProfile(yaml, "import configuration");
+    if (!r.ok) return invalidConfig(r.issues.map(formatIssue));
+    return bankProfileToRaw(toProfile(bankProfileToRaw(r.value)));
+  }
+
+  private async configProfiles(companyId: string): Promise<BankProfile[]> {
+    return (await this.configs(companyId)).map((c) => toProfile(c.config));
+  }
+
+  configs(companyId: string): Promise<ImportConfigRow[]> {
+    return this.tx(companyId, async (db) => (await db.all<Row>("SELECT * FROM import_config WHERE company_id = ? AND tenant_id = ? ORDER BY name, id", [companyId, this.ctx.tenantId])).map(configRow));
+  }
+
+  /** The configuration as a file. */
+  async configFile(companyId: string, configId: string): Promise<string> {
+    const c = (await this.configs(companyId)).find((x) => x.id === configId);
+    if (!c) throw new LedgerError("import configuration not found");
+    return bankProfileToYaml(toProfile(c.config));
+  }
+
+  async createConfig(companyId: string, config: unknown): Promise<ImportConfigRow> {
+    const p = toProfile(config);
+    await this.checkAccount(companyId, p);
+    return this.tx(companyId, async (db) => {
+      const [taken] = await db.all<Row>("SELECT id FROM import_config WHERE company_id = ? AND tenant_id = ? AND config_id = ?", [companyId, this.ctx.tenantId, p.id]);
+      if (taken) refuse("bank_config_exists", `there is already an import configuration ${p.id}`, { value: p.id });
+      const id = newId(this.env);
+      const now = this.env.now().toISOString();
+      const [row] = await db.all<Row>(
+        "INSERT INTO import_config (id, tenant_id, company_id, config_id, name, definition, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+        [id, this.ctx.tenantId, companyId, p.id, p.name, JSON.stringify(bankProfileToRaw(p)), now, now, this.ctx.deviceId],
+      );
+      await this.repo.logChange(db, companyId, "import_config", id, 1, "insert");
+      await this.repo.appendAuditIn(db, { companyId, action: "create_import_config", entity: "import_config", entityId: id, data: { config: p.id } });
+      return configRow(row!);
+    }, true);
+  }
+
+  /** `preview` only returns the changes. `expectedVersion` guards against overwriting someone else's change. */
+  async updateConfig(companyId: string, configId: string, config: unknown, opts: { expectedVersion: number; preview?: boolean }): Promise<{ changes: ConfigChange[] }> {
+    const p = { ...toProfile(config), id: configId };
+    p.csv = [{ ...p.csv[0]!, id: configId }];
+    await this.checkAccount(companyId, p);
+    return this.tx(companyId, async (db) => {
+      const [row] = await db.all<Row>("SELECT * FROM import_config WHERE company_id = ? AND tenant_id = ? AND config_id = ?", [companyId, this.ctx.tenantId, configId]);
+      if (!row) throw new LedgerError("import configuration not found");
+      if (Number(row.version) !== opts.expectedVersion) refuse("bank_config_stale", "the configuration was changed in the meantime; reload and try again");
+      const after = bankProfileToRaw(p);
+      const changes = diffConfig(JSON.parse(String(row.definition)), after);
+      if (opts.preview || changes.length === 0) return { changes };
+      await db.run("UPDATE import_config SET name = ?, definition = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ?", [
+        p.name, JSON.stringify(after), this.env.now().toISOString(), this.ctx.deviceId, String(row.id),
+      ]);
+      await this.repo.logChange(db, companyId, "import_config", String(row.id), Number(row.version) + 1, "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "update_import_config", entity: "import_config", entityId: String(row.id), data: { config: configId, changes } });
+      return { changes };
+    }, true);
+  }
+
+  /** Imported transactions stay; only the way to read further files is gone. */
+  deleteConfig(companyId: string, configId: string): Promise<void> {
+    return this.tx(companyId, async (db) => {
+      const [row] = await db.all<Row>("DELETE FROM import_config WHERE company_id = ? AND tenant_id = ? AND config_id = ? RETURNING id, version, definition", [companyId, this.ctx.tenantId, configId]);
+      if (!row) throw new LedgerError("import configuration not found");
+      await this.repo.logChange(db, companyId, "import_config", String(row.id), Number(row.version) + 1, "delete");
+      await this.repo.appendAuditIn(db, { companyId, action: "delete_import_config", entity: "import_config", entityId: String(row.id), data: { definition: JSON.parse(String(row.definition)) as unknown } });
+    }, true);
+  }
+
+  private async checkAccount(companyId: string, p: BankProfile): Promise<void> {
+    const { banks } = await this.ledger.config(companyId);
+    if (p.bankAccount && !banks.some((b) => b.id === p.bankAccount)) refuse("bank_not_configured", `bank account ${p.bankAccount} is not configured`, { bank: p.bankAccount });
+  }
+
   /** Import history, newest first (D7b). */
   imports(companyId: string): Promise<BankImportRow[]> {
     return this.tx(companyId, async (db) => {
@@ -306,6 +439,21 @@ export class BankImportService {
       return { removed: rows.length };
     }, true);
   }
+}
+
+const invalidConfig = (details: string[]): never => refuse("bank_config_invalid", `invalid import configuration: ${details.join("; ")}`, { details: details.join("; ") });
+
+/** A checked configuration with exactly one CSV layout; the layout has the configuration's id. */
+function toProfile(config: unknown): BankProfile {
+  const r = readBankProfile(config, "import configuration");
+  if (!r.ok) return invalidConfig(r.issues.map((i) => i.message));
+  if (r.value.csv.length !== 1) return invalidConfig(["csv: exactly one layout expected"]);
+  return { ...r.value, csv: [{ ...r.value.csv[0]!, id: r.value.id }] };
+}
+
+function configRow(r: Row): ImportConfigRow {
+  const config = JSON.parse(String(r.definition)) as Record<string, unknown>;
+  return clean<ImportConfigRow>({ id: String(r.config_id), name: String(r.name), bankAccount: str(config.bank_account), version: Number(r.version), config });
 }
 
 /** The bank account a file belongs to: chosen by the user or found by IBAN; a different IBAN is refused. */
