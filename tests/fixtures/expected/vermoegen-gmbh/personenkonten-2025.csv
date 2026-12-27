@@ -1,0 +1,11 @@
+kind;number;partner;debit;credit;closing
+debitor;10000;Sabine Keller;804000;804000;0
+debitor;10001;Emre Demir;684000;684000;0
+debitor;10003;Mila Petrov;732000;732000;0
+debitor;10004;Hausverwaltung Krause;31450;31450;0
+debitor;total;;2251450;2251450;0
+kreditor;70001;Hausverwaltung Krause;180000;180000;0
+kreditor;70002;Gebäudeversicherung AG;61200;61200;0
+kreditor;70003;Heizung Huber;138000;138000;0
+kreditor;70004;Steuerkanzlei Berg;150000;150000;0
+kreditor;total;;529200;529200;0

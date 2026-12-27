@@ -1,10 +1,13 @@
 key;name;roles;iban
-mieter;Mieter Wohnungen (Sammel);tenant;
-hv;Hausverwaltung Krause;supplier;
+keller;Sabine Keller;tenant;
+demir;Emre Demir;tenant;
+wagner;Jonas Wagner;tenant;
+petrov;Mila Petrov;tenant;
+hv;Hausverwaltung Krause;supplier,customer;
 bank;Sparkasse;other;
 versicherung;Gebäudeversicherung AG;supplier;
 stb;Steuerkanzlei Berg;supplier;
 heizung;Heizung Huber;supplier;
 maler;Malerbetrieb Lang;supplier;
-notar;Notar Dr. Weiß;authority;
+notar;Notar Dr. Weiß;supplier;
 baumarkt;Baumarkt;supplier;

@@ -4,6 +4,8 @@
   `tests/fixtures/tenants/demo/companies/monat-gmbh/bookings-2026-01.csv`.
 - `susa-2026-01-check.xlsx`: the same calculation as spreadsheet formulas (tax per booking with
   `ROUND(gross × rate / (100 + rate); 2)`, SuSa with `SUMIFS`), to check by hand.
+- `personenkonten-2026-01.csv`: Saldenliste of the Debitoren and Kreditoren for the same bookings; each
+  `total` equals the Sammelkonto (110, 200) in the SuSa.
 
 The values were calculated outside PayDay (integer cents, VAT from gross rounded half up), not
 produced by PayDay.

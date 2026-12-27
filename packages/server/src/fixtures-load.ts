@@ -5,7 +5,8 @@ import { readAllData } from "@payday/data/fs";
 import { buildApp } from "./app.js";
 import { fixtureCompanies, loadFixtureCompany } from "./fixtures.js";
 
-// pnpm fixtures:load [name …]   load fixture companies into the local dev database (all if none named)
+// pnpm fixtures:load [--new] [name …]   load fixture companies into the local dev database (all if none named)
+//   --new: load a company that is already there again, as "<name> (2)"
 // Only for the dev database: Postgres of compose.dev.yml or a local SQLite file.
 
 const url = process.env.DATABASE_URL;
@@ -21,7 +22,9 @@ const app = await buildApp({ version: "fixtures", db, data: loadBundleOrThrow(re
 
 const root = fileURLToPath(new URL("../../../tests/fixtures/", import.meta.url));
 const all = fixtureCompanies(root);
-const names = process.argv.slice(2).filter((a) => a !== "--");
+const args = process.argv.slice(2).filter((a) => a !== "--");
+const asNew = args.includes("--new");
+const names = args.filter((a) => a !== "--new");
 const wanted = names.length ? names : [...all.keys()];
 let failed = false;
 console.log(`Target: ${url ? "dev Postgres" : `SQLite ${process.env.PAYDAY_SQLITE ?? "payday.sqlite"}`}, local tenant`);
@@ -33,9 +36,9 @@ for (const n of wanted) {
     continue;
   }
   try {
-    const r = await loadFixtureCompany(app, tenantId, dir);
+    const r = await loadFixtureCompany(app, tenantId, dir, { asNew });
     if (r.status === "loaded") console.log(`✓ ${r.name}: created, ${r.bookings} bookings posted`);
-    else if (r.status === "exists") console.log(`• ${r.name}: already there, left unchanged`);
+    else if (r.status === "exists") console.log(`• ${r.name}: already there, left unchanged (load it again as a copy: make fixtures NAME=${n} NEW=1)`);
     else console.log(`– ${r.name}: skipped, ${r.reason}`);
   } catch (e) {
     console.error(`✗ ${n}: ${(e as Error).message}`);
