@@ -73,7 +73,7 @@ test("booking with a Geschäftspartner: shown in the journal, rename follows", a
   await expect(page.getByTestId("book-partner")).toHaveValue("");
 
   await page.getByRole("link", { name: "Journal" }).click();
-  await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().click();
+  await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().getByTestId("row-open").click();
   await expect(page.getByTestId("detail-partner").first()).toHaveText("Bank Gebühren AG");
 
   await page.getByRole("link", { name: "Geschäftspartner" }).click();
@@ -84,7 +84,7 @@ test("booking with a Geschäftspartner: shown in the journal, rename follows", a
   await expect(page.getByTestId("partner-row-Hausbank AG")).toBeVisible();
 
   await page.getByRole("link", { name: "Journal" }).click();
-  await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().click();
+  await page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first().getByTestId("row-open").click();
   await expect(page.getByTestId("detail-partner").first()).toHaveText("Hausbank AG");
 });
 

@@ -60,7 +60,7 @@ test("Storno: the entry is reversed by a new numbered entry and both are marked"
   await createCompany(page, "Storno GmbH");
   await book(page, { date: "2026-01-15", amount: "50,00", text: "Falsch gebucht" });
   await journal(page);
-  await rows(page).first().click();
+  await rows(page).first().getByTestId("row-open").click(); // a click on the row unfolds its accounts
   await expect(page.getByTestId("entry-detail")).toContainText("590 Zinsen");
   await page.getByTestId("entry-storno").click();
   await expect(page.getByTestId("storno-text")).toHaveValue("Storno zu Nr. 2026/1: Falsch gebucht");

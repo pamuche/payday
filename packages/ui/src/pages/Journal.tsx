@@ -122,6 +122,14 @@ function Journal({ companyId }: { companyId: string }) {
   const [display] = useDisplay();
   const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
   const multi = display.rows === "two";
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const toggleLines = (id: string) =>
+    setUnfolded((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   /** Multi-line view: one line per account, under Soll or Haben, amount under Betrag; the filtered account is marked. */
   const accountLines = (r: JournalRow) =>
     accountSubRows(r.entry.lines, {
@@ -324,11 +332,12 @@ function Journal({ companyId }: { companyId: string }) {
           store={store}
           onStore={setStore}
           empty={entries.isLoading ? t("status.loading") : t("journal.empty")}
-          onRowClick={(r) => setOpen(r.entry.id)}
+          // one line per booking: a click unfolds its accounts (the drawer opens from the row icon)
+          onRowClick={(r) => (multi ? setOpen(r.entry.id) : toggleLines(r.entry.id))}
           activeKey={open}
           editKey={inline.editingId}
           rowActions={(r) => inline.actions({ id: r.entry.id, editable: r.entry.editable }, () => setOpen(r.entry.id))}
-          {...(multi ? { subRows: accountLines } : {})}
+          {...(multi || unfolded.size ? { subRows: (r: JournalRow) => (multi || unfolded.has(r.entry.id) ? accountLines(r) : []) } : {})}
           rowClass={(r) => (r.status === "posted" ? "" : "text-muted")}
           rowStyle={(r) => markStyle([...r.debit, ...r.credit].map((n) => colorOf.get(n)).find(Boolean))}
         />

@@ -56,7 +56,7 @@ test("categories: define, book with them, change after posting, filter journal a
   await expect(rows).toHaveCount(2);
 
   // change the categories of the posted second booking
-  await rows.nth(1).click();
+  await rows.nth(1).getByTestId("row-open").click();
   await page.getByTestId("entry-cat-projekt").selectOption("Sanierung");
   await page.getByTestId("entry-categories-save").click();
   await expect(page.getByTestId("journal-message")).toContainText("Kategorien von Nr. 2026/2 gespeichert.");

@@ -68,6 +68,13 @@ test("relaxed: edit date, text, amount and account in the row; detailed editing 
   await expect(rows(page).first().locator('td[data-col="amount"]')).toHaveText("12,50");
   await expect(rows(page).first().locator('td[data-col="credit"]')).toHaveText("105 Barkasse");
 
+  // one line per booking: a click unfolds the accounts, a second click folds them
+  await rows(page).first().click();
+  await expect(page.getByTestId("account-line")).toHaveCount(2);
+  await expect(page.getByTestId("entry-drawer")).toHaveCount(0);
+  await rows(page).first().click();
+  await expect(page.getByTestId("account-line")).toHaveCount(0);
+
   // Escape cancels the row edit
   await rows(page).first().hover();
   await rows(page).first().getByTestId("row-edit").click();
@@ -76,7 +83,7 @@ test("relaxed: edit date, text, amount and account in the row; detailed editing 
   await expect(rows(page).first()).toContainText("Eins geändert");
 
   // the drawer opens the booking in the expert grid
-  await rows(page).first().click();
+  await rows(page).first().getByTestId("row-open").click();
   const drawer = page.getByTestId("entry-drawer");
   await expect(drawer.getByTestId("expert-text")).toHaveValue("Eins geändert");
   await drawer.getByTestId("expert-text").fill("Im Drawer geändert");
@@ -107,7 +114,7 @@ test("display settings: multi-line (one account per line) and one amount column 
 
   await page.getByRole("link", { name: "Journal" }).click();
   // one line per account, sorted into the columns: Soll account / Haben account, signed amount
-  const lines = page.getByTestId("journal-table").getByTestId("row-account-line");
+  const lines = page.getByTestId("journal-table").getByTestId("account-line");
   await expect(lines).toHaveCount(2); // Zinsen, Girokonto
   await expect(lines.first().locator('td[data-col="debit"]')).toHaveText("590 Zinsen");
   await expect(lines.first().locator('td[data-col="credit"]')).toHaveText("");
@@ -121,7 +128,7 @@ test("display settings: multi-line (one account per line) and one amount column 
   // the account filtered by is marked on its lines
   await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-account").fill("590");
-  await expect(page.getByTestId("journal-table").getByTestId("account-current")).toHaveText("▸590 Zinsen");
+  await expect(page.getByTestId("journal-table").getByTestId("account-current")).toHaveText("590 Zinsen");
   await page.getByTestId("filter-account").fill("");
 
   await page.getByRole("link", { name: "Kontenblätter" }).click();
@@ -133,12 +140,13 @@ test("display settings: multi-line (one account per line) and one amount column 
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"amount\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"] span").first()).toHaveClass(/text-danger/);
-  // every account of the booking, in the columns; this Kontoblatt's account is marked
-  const kbLines = kb.getByTestId("row-account-line");
+  // the first line keeps the Gegenkonto; below it every account of the booking, this Kontoblatt's account marked
+  await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"counter\"]").first()).toHaveText("590 Zinsen");
+  const kbLines = kb.getByTestId("account-line");
   await expect(kbLines).toHaveCount(2);
   await expect(kbLines.first().locator('td[data-col="counter"]')).toHaveText("590 Zinsen");
   await expect(kbLines.first().locator('td[data-col="amount"]')).toHaveText("+10,00");
-  await expect(kbLines.last().getByTestId("account-current")).toHaveText("▸100 Girokonto");
+  await expect(kbLines.last().getByTestId("account-current")).toHaveText("100 Girokonto");
   await expect(kbLines.last().locator('td[data-col="amount"]')).toHaveText("−10,00");
 
   // back to columns: Soll/Haben and S/H
@@ -150,5 +158,5 @@ test("display settings: multi-line (one account per line) and one amount column 
   await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
   await expect(kb.locator('td[data-col="credit"]').first()).toHaveText("10,00");
   await expect(kb.locator('td[data-col="balance"]').first()).toContainText("H");
-  await expect(page.getByTestId("row-account-line")).toHaveCount(0);
+  await expect(page.getByTestId("account-line")).toHaveCount(0);
 });

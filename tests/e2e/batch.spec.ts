@@ -64,7 +64,7 @@ test("a batch with a reversed booking is refused as a whole", async ({ page }) =
   await book(page, "10,00", "Eins");
   await book(page, "20,00", "Zwei");
   await page.getByRole("link", { name: "Journal" }).click();
-  await rows(page).nth(0).click();
+  await rows(page).nth(0).getByTestId("row-open").click();
   await page.getByTestId("entry-storno").click();
   await page.getByTestId("storno-confirm").click();
   await expect(rows(page)).toHaveCount(3);

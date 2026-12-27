@@ -260,7 +260,7 @@ export function DataTable<R>(p: Props<R>) {
                   {subs.map((sub, i) => (
                     <tr
                       key={i}
-                      data-testid="row-account-line"
+                      data-testid="account-line"
                       onClick={() => !editing && p.onRowClick?.(r)}
                       style={p.rowStyle?.(r)}
                       className={`${i === subs.length - 1 ? "border-b border-border" : ""} ${active || editing ? "bg-subtle" : ""} ${p.onRowClick ? "cursor-pointer" : ""}`}

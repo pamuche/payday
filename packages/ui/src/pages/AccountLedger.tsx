@@ -77,6 +77,14 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const [display] = useDisplay();
   const signedAmounts = display.amounts === "signed";
   const multi = display.rows === "two";
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const toggleLines = (id: string) =>
+    setUnfolded((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   const allCols = signedAmounts ? LEDGER_COLUMNS_SIGNED : LEDGER_COLUMNS;
   const cols = hasVat(config.data) ? allCols : allCols.filter((c) => c.id !== "taxCode");
   const [store, setStore] = useLayoutStore("ledger", allCols);
@@ -149,10 +157,9 @@ function AccountLedger({ companyId }: { companyId: string }) {
         case "text":
           return l.text;
         case "counter":
-          // multi-line: the counter-accounts are on their own lines below
-          return multi ? "" : l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+          return l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
         case "partner":
-          return multi ? "" : <PartnerCell ids={l.partyIds} byId={partyById} />;
+          return <PartnerCell ids={l.partyIds} byId={partyById} />;
         case "taxCode":
           return l.taxCode ?? "";
         case "debit":
@@ -306,15 +313,16 @@ function AccountLedger({ companyId }: { companyId: string }) {
             store={store}
             onStore={setStore}
             empty={t("ledger.empty")}
-            onRowClick={(l) => setOpen(l.entryId)}
+            // one line per booking: a click unfolds its accounts (the drawer opens from the row icon)
+            onRowClick={(l) => (multi ? setOpen(l.entryId) : toggleLines(l.entryId))}
             activeKey={open}
             editKey={inline.editingId}
             rowActions={(l) => inline.actions({ id: l.entryId, editable: l.editable }, () => setOpen(l.entryId))}
-            {...(multi
+            {...(multi || unfolded.size
               ? {
                   // every account of the booking, this Kontoblatt's account marked; amounts under Soll/Haben (or Betrag)
                   subRows: (l: LedgerLineDto) =>
-                    accountSubRows(l.entryLines ?? [], {
+                    !multi && !unfolded.has(l.entryId) ? [] : accountSubRows(l.entryLines ?? [], {
                       byNo,
                       partyById,
                       lang,

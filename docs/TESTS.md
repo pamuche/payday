@@ -522,8 +522,8 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | strict | checkboxes and row icons appear only on mouse-over (and stay once something is selected); no edit icon; the drawer shows the booking with details and Storno and closes with Escape |
-| relaxed | date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
-| display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt shows every account of the booking the same way with its own account marked (▸), the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
+| relaxed | in one-line mode a click unfolds and folds the booking's accounts (the drawer opens from the row icon); date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
+| display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt keeps the Gegenkonto in the first line and shows every account of the booking below with a coloured mark on its own account, the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
 
 Run: `make e2e-test F=booking-rows`
 
