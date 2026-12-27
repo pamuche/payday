@@ -1,0 +1,26 @@
+# Hausprojekt GmbH, 2023–2026: expected SuSa and loan balances
+
+For the bookings in `tests/fixtures/tenants/demo/companies/hausprojekt-gmbh/bookings-<year>.csv`, in cents:
+
+- `susa-<year>.csv`: trial balance of each year on its own (debit positive), `susa-2023-2026.csv` over all years.
+  The opening column is 0 and a single year shows only that year's movements, because there is no year-end closing yet.
+- `loans.csv`: what is owed at the end of each year, for the bank loan (3171) and the 20 Direktdarlehen (3571–3590).
+
+Everything is invented. The files come from `tests/fixtures/scripts/hausprojekt_gmbh.py`, which writes the bookings and
+then adds up the written CSV rows, without PayDay. Account names of the chart are left out (DATEV names stay out of the
+repository). How the amounts are made:
+
+| What | How |
+|---|---|
+| Rent | 11 tenants; one payment per month, split into rent (4001–4011) and Nebenkosten (4021–4031); rent increase in January 2025, higher Nebenkosten in 2024 and 2026; one tenant pays late every May |
+| Bank loan | 850.000,00 at 3.2 %; monthly instalment 3.683,33 (3.2 % + 2 % first repayment); interest per month = rest × 3.2 % ÷ 12, rounded to the cent |
+| Direktdarlehen | 0 to 2 %, interest per year by 30/360, added to the loan on 31 December; 5 lenders get it paid out on 15 January; one adds money (2024), one takes part of it back (2025), one is paid back in full (2026) |
+| House | 1.182.000,00 including purchase costs, 25 % land; building 886.500,00, 2 % depreciation per year = 17.730,00 |
+| Suppliers | monthly Strom, Fernwärme, cleaning, telephone; water every two months; waste, bank and Grundsteuer per quarter; yearly bills for Strom and Fernwärme (back payment or refund), insurance, annual accounts; repairs |
+
+Simplified: the Nebenkosten payments are booked as revenue and there is no yearly Nebenkostenabrechnung with the tenants;
+no income taxes; the withholding tax on the lenders' interest is left out.
+
+**Status: awaiting review.** Until the owner has checked them they are a cross-check, not a confirmed result.
+
+Never change these values to make a test pass; report the difference instead.

@@ -1,0 +1,54 @@
+number;name;type
+0236;Grundstück Hausprojekt;asset
+0301;Wohnhaus Hausprojekt;asset
+3171;Bankkredit Hauskauf;liability
+3571;Direktdarlehen 01 Anke Brandt;liability
+3572;Direktdarlehen 02 Bernd Cordes;liability
+3573;Direktdarlehen 03 Carla Domin;liability
+3574;Direktdarlehen 04 David Ehlers;liability
+3575;Direktdarlehen 05 Elif Findik;liability
+3576;Direktdarlehen 06 Frauke Gerdes;liability
+3577;Direktdarlehen 07 Gregor Heine;liability
+3578;Direktdarlehen 08 Hatice Inan;liability
+3579;Direktdarlehen 09 Ingo Jahnke;liability
+3580;Direktdarlehen 10 Jule Kramer;liability
+3581;Direktdarlehen 11 Karim Lahlou;liability
+3582;Direktdarlehen 12 Lena Mohr;liability
+3583;Direktdarlehen 13 Matthis Nolte;liability
+3584;Direktdarlehen 14 Nele Otten;liability
+3585;Direktdarlehen 15 Osman Polat;liability
+3586;Direktdarlehen 16 Pia Quast;liability
+3587;Direktdarlehen 17 Ralf Sander;liability
+3588;Direktdarlehen 18 Selma Thies;liability
+3589;Direktdarlehen 19 Uwe Voss;liability
+3590;Direktdarlehen 20 Wiebke Zander;liability
+4001;Miete Wohnung 01 Nora Albrecht;revenue
+4002;Miete Wohnung 02 Deniz Bayram;revenue
+4003;Miete Wohnung 03 Lucia Castro;revenue
+4004;Miete Wohnung 04 Paul Dietz;revenue
+4005;Miete Wohnung 05 Rosa Engel;revenue
+4006;Miete Wohnung 06 Amadou Fofana;revenue
+4007;Miete Wohnung 07 Hanne Greve;revenue
+4008;Miete Wohnung 08 Samir Haddad;revenue
+4009;Miete Wohnung 09 Mila Ivanova;revenue
+4010;Miete Wohnung 10 Okka Jansen;revenue
+4011;Miete Wohnung 11 Till Koller;revenue
+4021;Nebenkosten Wohnung 01 Nora Albrecht;revenue
+4022;Nebenkosten Wohnung 02 Deniz Bayram;revenue
+4023;Nebenkosten Wohnung 03 Lucia Castro;revenue
+4024;Nebenkosten Wohnung 04 Paul Dietz;revenue
+4025;Nebenkosten Wohnung 05 Rosa Engel;revenue
+4026;Nebenkosten Wohnung 06 Amadou Fofana;revenue
+4027;Nebenkosten Wohnung 07 Hanne Greve;revenue
+4028;Nebenkosten Wohnung 08 Samir Haddad;revenue
+4029;Nebenkosten Wohnung 09 Mila Ivanova;revenue
+4030;Nebenkosten Wohnung 10 Okka Jansen;revenue
+4031;Nebenkosten Wohnung 11 Till Koller;revenue
+6321;Fernwärme;expense
+6326;Allgemeinstrom;expense
+6327;Wasser und Abwasser;expense
+6328;Müllabfuhr;expense
+6336;Instandhaltung Wohnhaus;expense
+6341;Grundsteuer;expense
+6342;Straßenreinigung;expense
+7321;Zinsen Direktdarlehen;expense

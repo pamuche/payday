@@ -964,7 +964,8 @@ tests/fixtures/
       companies/
         muster-gmbh/            # main showcase, Kleinst-GmbH, SKR04, GoBD strict
         hausprojekt-gmbh/       # Kleinst-GmbH, VAT DISABLED (residential renting is VAT-exempt),
-                                # modules ON: Direktkredite, Mietverwaltung, Nebenkosten; loss year then profit year
+                                # modules ON: Direktkredite, Mietverwaltung, Nebenkosten; loss year then profit years
+                                # 2023–2026: 11 tenants (own accounts for rent and Nebenkosten), bank loan, 20 Direktdarlehen
                                 # (muster-gmbh: VAT enabled, Soll, monthly, all modules OFF)
         sandbox-gmbh/           # GoBD relaxed, for trying edits/deletes
     other/                      # second tenant: isolation tests + "Beispiel GmbH" with VAT Ist, quarterly,

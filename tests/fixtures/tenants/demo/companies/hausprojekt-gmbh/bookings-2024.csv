@@ -1,0 +1,391 @@
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2024-01-01;Miete 01/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+1;2024-01-01;Miete 01/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+2;2024-01-01;Miete 01/2024 Paul Dietz;1800;4004;395,00;;dietz
+2;2024-01-01;Miete 01/2024 Paul Dietz;1800;4024;150,00;;dietz
+3;2024-01-01;Miete 01/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+3;2024-01-01;Miete 01/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+4;2024-01-02;Miete 01/2024 Deniz Bayram;1800;4002;520,00;;bayram
+4;2024-01-02;Miete 01/2024 Deniz Bayram;1800;4022;190,00;;bayram
+5;2024-01-02;Miete 01/2024 Hanne Greve;1800;4007;450,00;;greve
+5;2024-01-02;Miete 01/2024 Hanne Greve;1800;4027;170,00;;greve
+6;2024-01-02;Miete 01/2024 Till Koller;1800;4011;690,00;;koller
+6;2024-01-02;Miete 01/2024 Till Koller;1800;4031;240,00;;koller
+7;2024-01-03;Miete 01/2024 Lucia Castro;1800;4003;610,00;;castro
+7;2024-01-03;Miete 01/2024 Lucia Castro;1800;4023;215,00;;castro
+8;2024-01-03;Miete 01/2024 Amadou Fofana;1800;4006;540,00;;fofana
+8;2024-01-03;Miete 01/2024 Amadou Fofana;1800;4026;195,00;;fofana
+9;2024-01-04;Miete 01/2024 Rosa Engel;1800;4005;720,00;;engel
+9;2024-01-04;Miete 01/2024 Rosa Engel;1800;4025;250,00;;engel
+10;2024-01-04;Miete 01/2024 Okka Jansen;1800;4010;420,00;;jansen
+10;2024-01-04;Miete 01/2024 Okka Jansen;1800;4030;160,00;;jansen
+11;2024-01-05;Miete 01/2024 Samir Haddad;1800;4008;655,00;;haddad
+11;2024-01-05;Miete 01/2024 Samir Haddad;1800;4028;230,00;;haddad
+12;2024-01-10;Gebäudeversicherung 2024;6400;1800;3.425,00;;versicherung
+13;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Carla Domin;3573;1800;372,92;;dk03
+14;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Frauke Gerdes;3576;1800;994,44;;dk06
+15;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Karim Lahlou;3581;1800;522,08;;dk11
+16;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Pia Quast;3586;1800;67,71;;dk16
+17;2024-01-15;Abschlag Strom 01/2024;6326;1800;126,00;;strom
+18;2024-01-15;Abschlag Fernwärme 01/2024;6321;1800;1.120,00;;waerme
+19;2024-01-20;Telefon und Internet 01/2024;6805;1800;39,95;;telekom
+20;2024-01-25;Treppenhausreinigung 01/2024;6330;1800;174,00;;reinigung
+21;2024-01-31;Kreditrate 01/2024: Tilgung und Zins;3171;1800;1.462,67;;bank
+21;2024-01-31;Kreditrate 01/2024: Tilgung und Zins;7325;1800;2.220,66;;bank
+22;2024-02-01;Einzahlung Direktdarlehen Selma Thies;1800;3588;15.000,00;;dk18
+23;2024-02-01;Miete 02/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+23;2024-02-01;Miete 02/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+24;2024-02-01;Miete 02/2024 Paul Dietz;1800;4004;395,00;;dietz
+24;2024-02-01;Miete 02/2024 Paul Dietz;1800;4024;150,00;;dietz
+25;2024-02-01;Miete 02/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+25;2024-02-01;Miete 02/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+26;2024-02-02;Miete 02/2024 Deniz Bayram;1800;4002;520,00;;bayram
+26;2024-02-02;Miete 02/2024 Deniz Bayram;1800;4022;190,00;;bayram
+27;2024-02-02;Miete 02/2024 Hanne Greve;1800;4007;450,00;;greve
+27;2024-02-02;Miete 02/2024 Hanne Greve;1800;4027;170,00;;greve
+28;2024-02-02;Miete 02/2024 Till Koller;1800;4011;690,00;;koller
+28;2024-02-02;Miete 02/2024 Till Koller;1800;4031;240,00;;koller
+29;2024-02-03;Miete 02/2024 Lucia Castro;1800;4003;610,00;;castro
+29;2024-02-03;Miete 02/2024 Lucia Castro;1800;4023;215,00;;castro
+30;2024-02-03;Miete 02/2024 Amadou Fofana;1800;4006;540,00;;fofana
+30;2024-02-03;Miete 02/2024 Amadou Fofana;1800;4026;195,00;;fofana
+31;2024-02-04;Miete 02/2024 Rosa Engel;1800;4005;720,00;;engel
+31;2024-02-04;Miete 02/2024 Rosa Engel;1800;4025;250,00;;engel
+32;2024-02-04;Miete 02/2024 Okka Jansen;1800;4010;420,00;;jansen
+32;2024-02-04;Miete 02/2024 Okka Jansen;1800;4030;160,00;;jansen
+33;2024-02-05;Miete 02/2024 Samir Haddad;1800;4008;655,00;;haddad
+33;2024-02-05;Miete 02/2024 Samir Haddad;1800;4028;230,00;;haddad
+34;2024-02-10;Abschlag Wasser und Abwasser 01-02/2024;6327;1800;498,00;;wasser
+35;2024-02-15;Abschlag Strom 02/2024;6326;1800;126,00;;strom
+36;2024-02-15;Abschlag Fernwärme 02/2024;6321;1800;1.120,00;;waerme
+37;2024-02-15;Grundsteuer 1. Quartal 2024;6341;1800;684,20;;stadt
+38;2024-02-15;Straßenreinigung 1. Quartal 2024;6342;1800;96,40;;stadt
+39;2024-02-20;Telefon und Internet 02/2024;6805;1800;39,95;;telekom
+40;2024-02-20;Jahresabrechnung Strom 2023;6326;1800;64,12;;strom
+41;2024-02-22;Jahresabrechnung Fernwärme 2023;6321;1800;1.863,20;;waerme
+42;2024-02-25;Treppenhausreinigung 02/2024;6330;1800;174,00;;reinigung
+43;2024-02-29;Kreditrate 02/2024: Tilgung und Zins;3171;1800;1.466,57;;bank
+43;2024-02-29;Kreditrate 02/2024: Tilgung und Zins;7325;1800;2.216,76;;bank
+44;2024-03-01;Miete 03/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+44;2024-03-01;Miete 03/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+45;2024-03-01;Miete 03/2024 Paul Dietz;1800;4004;395,00;;dietz
+45;2024-03-01;Miete 03/2024 Paul Dietz;1800;4024;150,00;;dietz
+46;2024-03-01;Miete 03/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+46;2024-03-01;Miete 03/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+47;2024-03-02;Miete 03/2024 Deniz Bayram;1800;4002;520,00;;bayram
+47;2024-03-02;Miete 03/2024 Deniz Bayram;1800;4022;190,00;;bayram
+48;2024-03-02;Miete 03/2024 Hanne Greve;1800;4007;450,00;;greve
+48;2024-03-02;Miete 03/2024 Hanne Greve;1800;4027;170,00;;greve
+49;2024-03-02;Miete 03/2024 Till Koller;1800;4011;690,00;;koller
+49;2024-03-02;Miete 03/2024 Till Koller;1800;4031;240,00;;koller
+50;2024-03-03;Miete 03/2024 Lucia Castro;1800;4003;610,00;;castro
+50;2024-03-03;Miete 03/2024 Lucia Castro;1800;4023;215,00;;castro
+51;2024-03-03;Miete 03/2024 Amadou Fofana;1800;4006;540,00;;fofana
+51;2024-03-03;Miete 03/2024 Amadou Fofana;1800;4026;195,00;;fofana
+52;2024-03-04;Miete 03/2024 Rosa Engel;1800;4005;720,00;;engel
+52;2024-03-04;Miete 03/2024 Rosa Engel;1800;4025;250,00;;engel
+53;2024-03-04;Miete 03/2024 Okka Jansen;1800;4010;420,00;;jansen
+53;2024-03-04;Miete 03/2024 Okka Jansen;1800;4030;160,00;;jansen
+54;2024-03-05;Miete 03/2024 Samir Haddad;1800;4008;655,00;;haddad
+54;2024-03-05;Miete 03/2024 Samir Haddad;1800;4028;230,00;;haddad
+55;2024-03-15;Abschlag Strom 03/2024;6326;1800;126,00;;strom
+56;2024-03-15;Abschlag Fernwärme 03/2024;6321;1800;1.120,00;;waerme
+57;2024-03-20;Telefon und Internet 03/2024;6805;1800;39,95;;telekom
+58;2024-03-25;Treppenhausreinigung 03/2024;6330;1800;174,00;;reinigung
+59;2024-03-28;Müllabfuhr 1. Quartal 2024;6328;1800;421,80;;abfall
+60;2024-03-30;Kontoführung 1. Quartal 2024;6855;1800;28,50;;bank
+61;2024-03-31;Kreditrate 03/2024: Tilgung und Zins;3171;1800;1.470,48;;bank
+61;2024-03-31;Kreditrate 03/2024: Tilgung und Zins;7325;1800;2.212,85;;bank
+62;2024-04-01;Miete 04/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+62;2024-04-01;Miete 04/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+63;2024-04-01;Miete 04/2024 Paul Dietz;1800;4004;395,00;;dietz
+63;2024-04-01;Miete 04/2024 Paul Dietz;1800;4024;150,00;;dietz
+64;2024-04-01;Miete 04/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+64;2024-04-01;Miete 04/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+65;2024-04-02;Miete 04/2024 Deniz Bayram;1800;4002;520,00;;bayram
+65;2024-04-02;Miete 04/2024 Deniz Bayram;1800;4022;190,00;;bayram
+66;2024-04-02;Miete 04/2024 Hanne Greve;1800;4007;450,00;;greve
+66;2024-04-02;Miete 04/2024 Hanne Greve;1800;4027;170,00;;greve
+67;2024-04-02;Miete 04/2024 Till Koller;1800;4011;690,00;;koller
+67;2024-04-02;Miete 04/2024 Till Koller;1800;4031;240,00;;koller
+68;2024-04-03;Miete 04/2024 Lucia Castro;1800;4003;610,00;;castro
+68;2024-04-03;Miete 04/2024 Lucia Castro;1800;4023;215,00;;castro
+69;2024-04-03;Miete 04/2024 Amadou Fofana;1800;4006;540,00;;fofana
+69;2024-04-03;Miete 04/2024 Amadou Fofana;1800;4026;195,00;;fofana
+70;2024-04-04;Miete 04/2024 Rosa Engel;1800;4005;720,00;;engel
+70;2024-04-04;Miete 04/2024 Rosa Engel;1800;4025;250,00;;engel
+71;2024-04-04;Miete 04/2024 Okka Jansen;1800;4010;420,00;;jansen
+71;2024-04-04;Miete 04/2024 Okka Jansen;1800;4030;160,00;;jansen
+72;2024-04-05;Miete 04/2024 Samir Haddad;1800;4008;655,00;;haddad
+72;2024-04-05;Miete 04/2024 Samir Haddad;1800;4028;230,00;;haddad
+73;2024-04-10;Abschlag Wasser und Abwasser 03-04/2024;6327;1800;498,00;;wasser
+74;2024-04-15;Abschlag Strom 04/2024;6326;1800;126,00;;strom
+75;2024-04-15;Abschlag Fernwärme 04/2024;6321;1800;1.120,00;;waerme
+76;2024-04-18;Treppenhaus streichen;6336;1800;5.430,00;;maler
+77;2024-04-20;Telefon und Internet 04/2024;6805;1800;39,95;;telekom
+78;2024-04-25;Treppenhausreinigung 04/2024;6330;1800;174,00;;reinigung
+79;2024-04-30;Kreditrate 04/2024: Tilgung und Zins;3171;1800;1.474,40;;bank
+79;2024-04-30;Kreditrate 04/2024: Tilgung und Zins;7325;1800;2.208,93;;bank
+80;2024-05-01;Miete 05/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+80;2024-05-01;Miete 05/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+81;2024-05-01;Miete 05/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+81;2024-05-01;Miete 05/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+82;2024-05-02;Miete 05/2024 Deniz Bayram;1800;4002;520,00;;bayram
+82;2024-05-02;Miete 05/2024 Deniz Bayram;1800;4022;190,00;;bayram
+83;2024-05-02;Miete 05/2024 Hanne Greve;1800;4007;450,00;;greve
+83;2024-05-02;Miete 05/2024 Hanne Greve;1800;4027;170,00;;greve
+84;2024-05-02;Miete 05/2024 Till Koller;1800;4011;690,00;;koller
+84;2024-05-02;Miete 05/2024 Till Koller;1800;4031;240,00;;koller
+85;2024-05-03;Miete 05/2024 Lucia Castro;1800;4003;610,00;;castro
+85;2024-05-03;Miete 05/2024 Lucia Castro;1800;4023;215,00;;castro
+86;2024-05-03;Miete 05/2024 Amadou Fofana;1800;4006;540,00;;fofana
+86;2024-05-03;Miete 05/2024 Amadou Fofana;1800;4026;195,00;;fofana
+87;2024-05-04;Miete 05/2024 Rosa Engel;1800;4005;720,00;;engel
+87;2024-05-04;Miete 05/2024 Rosa Engel;1800;4025;250,00;;engel
+88;2024-05-04;Miete 05/2024 Okka Jansen;1800;4010;420,00;;jansen
+88;2024-05-04;Miete 05/2024 Okka Jansen;1800;4030;160,00;;jansen
+89;2024-05-05;Miete 05/2024 Samir Haddad;1800;4008;655,00;;haddad
+89;2024-05-05;Miete 05/2024 Samir Haddad;1800;4028;230,00;;haddad
+90;2024-05-15;Abschlag Strom 05/2024;6326;1800;126,00;;strom
+91;2024-05-15;Abschlag Fernwärme 05/2024;6321;1800;1.120,00;;waerme
+92;2024-05-15;Grundsteuer 2. Quartal 2024;6341;1800;684,20;;stadt
+93;2024-05-15;Straßenreinigung 2. Quartal 2024;6342;1800;96,40;;stadt
+94;2024-05-20;Telefon und Internet 05/2024;6805;1800;39,95;;telekom
+95;2024-05-25;Treppenhausreinigung 05/2024;6330;1800;174,00;;reinigung
+96;2024-05-28;Miete 05/2024 Paul Dietz;1800;4004;395,00;;dietz
+96;2024-05-28;Miete 05/2024 Paul Dietz;1800;4024;150,00;;dietz
+97;2024-05-31;Kreditrate 05/2024: Tilgung und Zins;3171;1800;1.478,33;;bank
+97;2024-05-31;Kreditrate 05/2024: Tilgung und Zins;7325;1800;2.205,00;;bank
+98;2024-06-01;Miete 06/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+98;2024-06-01;Miete 06/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+99;2024-06-01;Miete 06/2024 Paul Dietz;1800;4004;395,00;;dietz
+99;2024-06-01;Miete 06/2024 Paul Dietz;1800;4024;150,00;;dietz
+100;2024-06-01;Miete 06/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+100;2024-06-01;Miete 06/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+101;2024-06-02;Miete 06/2024 Deniz Bayram;1800;4002;520,00;;bayram
+101;2024-06-02;Miete 06/2024 Deniz Bayram;1800;4022;190,00;;bayram
+102;2024-06-02;Miete 06/2024 Hanne Greve;1800;4007;450,00;;greve
+102;2024-06-02;Miete 06/2024 Hanne Greve;1800;4027;170,00;;greve
+103;2024-06-02;Miete 06/2024 Till Koller;1800;4011;690,00;;koller
+103;2024-06-02;Miete 06/2024 Till Koller;1800;4031;240,00;;koller
+104;2024-06-03;Miete 06/2024 Lucia Castro;1800;4003;610,00;;castro
+104;2024-06-03;Miete 06/2024 Lucia Castro;1800;4023;215,00;;castro
+105;2024-06-03;Miete 06/2024 Amadou Fofana;1800;4006;540,00;;fofana
+105;2024-06-03;Miete 06/2024 Amadou Fofana;1800;4026;195,00;;fofana
+106;2024-06-04;Miete 06/2024 Rosa Engel;1800;4005;720,00;;engel
+106;2024-06-04;Miete 06/2024 Rosa Engel;1800;4025;250,00;;engel
+107;2024-06-04;Miete 06/2024 Okka Jansen;1800;4010;420,00;;jansen
+107;2024-06-04;Miete 06/2024 Okka Jansen;1800;4030;160,00;;jansen
+108;2024-06-05;Miete 06/2024 Samir Haddad;1800;4008;655,00;;haddad
+108;2024-06-05;Miete 06/2024 Samir Haddad;1800;4028;230,00;;haddad
+109;2024-06-10;Abschlag Wasser und Abwasser 05-06/2024;6327;1800;498,00;;wasser
+110;2024-06-12;Jahresabschluss 2023;6827;1800;1.850,00;;steuerberatung
+111;2024-06-15;Abschlag Strom 06/2024;6326;1800;126,00;;strom
+112;2024-06-15;Abschlag Fernwärme 06/2024;6321;1800;1.120,00;;waerme
+113;2024-06-20;Telefon und Internet 06/2024;6805;1800;39,95;;telekom
+114;2024-06-25;Treppenhausreinigung 06/2024;6330;1800;174,00;;reinigung
+115;2024-06-28;Müllabfuhr 2. Quartal 2024;6328;1800;421,80;;abfall
+116;2024-06-30;Kontoführung 2. Quartal 2024;6855;1800;28,50;;bank
+117;2024-06-30;Kreditrate 06/2024: Tilgung und Zins;3171;1800;1.482,27;;bank
+117;2024-06-30;Kreditrate 06/2024: Tilgung und Zins;7325;1800;2.201,06;;bank
+118;2024-07-01;Einzahlung Direktdarlehen Elif Findik;1800;3575;5.000,00;;dk05
+119;2024-07-01;Miete 07/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+119;2024-07-01;Miete 07/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+120;2024-07-01;Miete 07/2024 Paul Dietz;1800;4004;395,00;;dietz
+120;2024-07-01;Miete 07/2024 Paul Dietz;1800;4024;150,00;;dietz
+121;2024-07-01;Miete 07/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+121;2024-07-01;Miete 07/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+122;2024-07-02;Miete 07/2024 Deniz Bayram;1800;4002;520,00;;bayram
+122;2024-07-02;Miete 07/2024 Deniz Bayram;1800;4022;190,00;;bayram
+123;2024-07-02;Miete 07/2024 Hanne Greve;1800;4007;450,00;;greve
+123;2024-07-02;Miete 07/2024 Hanne Greve;1800;4027;170,00;;greve
+124;2024-07-02;Miete 07/2024 Till Koller;1800;4011;690,00;;koller
+124;2024-07-02;Miete 07/2024 Till Koller;1800;4031;240,00;;koller
+125;2024-07-03;Miete 07/2024 Lucia Castro;1800;4003;610,00;;castro
+125;2024-07-03;Miete 07/2024 Lucia Castro;1800;4023;215,00;;castro
+126;2024-07-03;Miete 07/2024 Amadou Fofana;1800;4006;540,00;;fofana
+126;2024-07-03;Miete 07/2024 Amadou Fofana;1800;4026;195,00;;fofana
+127;2024-07-04;Miete 07/2024 Rosa Engel;1800;4005;720,00;;engel
+127;2024-07-04;Miete 07/2024 Rosa Engel;1800;4025;250,00;;engel
+128;2024-07-04;Miete 07/2024 Okka Jansen;1800;4010;420,00;;jansen
+128;2024-07-04;Miete 07/2024 Okka Jansen;1800;4030;160,00;;jansen
+129;2024-07-05;Miete 07/2024 Samir Haddad;1800;4008;655,00;;haddad
+129;2024-07-05;Miete 07/2024 Samir Haddad;1800;4028;230,00;;haddad
+130;2024-07-15;Abschlag Strom 07/2024;6326;1800;126,00;;strom
+131;2024-07-15;Abschlag Fernwärme 07/2024;6321;1800;1.120,00;;waerme
+132;2024-07-20;Telefon und Internet 07/2024;6805;1800;39,95;;telekom
+133;2024-07-25;Treppenhausreinigung 07/2024;6330;1800;174,00;;reinigung
+134;2024-07-31;Kreditrate 07/2024: Tilgung und Zins;3171;1800;1.486,23;;bank
+134;2024-07-31;Kreditrate 07/2024: Tilgung und Zins;7325;1800;2.197,10;;bank
+135;2024-08-01;Miete 08/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+135;2024-08-01;Miete 08/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+136;2024-08-01;Miete 08/2024 Paul Dietz;1800;4004;395,00;;dietz
+136;2024-08-01;Miete 08/2024 Paul Dietz;1800;4024;150,00;;dietz
+137;2024-08-01;Miete 08/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+137;2024-08-01;Miete 08/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+138;2024-08-02;Miete 08/2024 Deniz Bayram;1800;4002;520,00;;bayram
+138;2024-08-02;Miete 08/2024 Deniz Bayram;1800;4022;190,00;;bayram
+139;2024-08-02;Miete 08/2024 Hanne Greve;1800;4007;450,00;;greve
+139;2024-08-02;Miete 08/2024 Hanne Greve;1800;4027;170,00;;greve
+140;2024-08-02;Miete 08/2024 Till Koller;1800;4011;690,00;;koller
+140;2024-08-02;Miete 08/2024 Till Koller;1800;4031;240,00;;koller
+141;2024-08-03;Miete 08/2024 Lucia Castro;1800;4003;610,00;;castro
+141;2024-08-03;Miete 08/2024 Lucia Castro;1800;4023;215,00;;castro
+142;2024-08-03;Miete 08/2024 Amadou Fofana;1800;4006;540,00;;fofana
+142;2024-08-03;Miete 08/2024 Amadou Fofana;1800;4026;195,00;;fofana
+143;2024-08-04;Miete 08/2024 Rosa Engel;1800;4005;720,00;;engel
+143;2024-08-04;Miete 08/2024 Rosa Engel;1800;4025;250,00;;engel
+144;2024-08-04;Miete 08/2024 Okka Jansen;1800;4010;420,00;;jansen
+144;2024-08-04;Miete 08/2024 Okka Jansen;1800;4030;160,00;;jansen
+145;2024-08-05;Miete 08/2024 Samir Haddad;1800;4008;655,00;;haddad
+145;2024-08-05;Miete 08/2024 Samir Haddad;1800;4028;230,00;;haddad
+146;2024-08-10;Abschlag Wasser und Abwasser 07-08/2024;6327;1800;498,00;;wasser
+147;2024-08-15;Abschlag Strom 08/2024;6326;1800;126,00;;strom
+148;2024-08-15;Abschlag Fernwärme 08/2024;6321;1800;1.120,00;;waerme
+149;2024-08-15;Grundsteuer 3. Quartal 2024;6341;1800;684,20;;stadt
+150;2024-08-15;Straßenreinigung 3. Quartal 2024;6342;1800;96,40;;stadt
+151;2024-08-20;Telefon und Internet 08/2024;6805;1800;39,95;;telekom
+152;2024-08-25;Treppenhausreinigung 08/2024;6330;1800;174,00;;reinigung
+153;2024-08-31;Kreditrate 08/2024: Tilgung und Zins;3171;1800;1.490,19;;bank
+153;2024-08-31;Kreditrate 08/2024: Tilgung und Zins;7325;1800;2.193,14;;bank
+154;2024-09-01;Miete 09/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+154;2024-09-01;Miete 09/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+155;2024-09-01;Miete 09/2024 Paul Dietz;1800;4004;395,00;;dietz
+155;2024-09-01;Miete 09/2024 Paul Dietz;1800;4024;150,00;;dietz
+156;2024-09-01;Miete 09/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+156;2024-09-01;Miete 09/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+157;2024-09-02;Miete 09/2024 Deniz Bayram;1800;4002;520,00;;bayram
+157;2024-09-02;Miete 09/2024 Deniz Bayram;1800;4022;190,00;;bayram
+158;2024-09-02;Miete 09/2024 Hanne Greve;1800;4007;450,00;;greve
+158;2024-09-02;Miete 09/2024 Hanne Greve;1800;4027;170,00;;greve
+159;2024-09-02;Miete 09/2024 Till Koller;1800;4011;690,00;;koller
+159;2024-09-02;Miete 09/2024 Till Koller;1800;4031;240,00;;koller
+160;2024-09-03;Miete 09/2024 Lucia Castro;1800;4003;610,00;;castro
+160;2024-09-03;Miete 09/2024 Lucia Castro;1800;4023;215,00;;castro
+161;2024-09-03;Miete 09/2024 Amadou Fofana;1800;4006;540,00;;fofana
+161;2024-09-03;Miete 09/2024 Amadou Fofana;1800;4026;195,00;;fofana
+162;2024-09-04;Miete 09/2024 Rosa Engel;1800;4005;720,00;;engel
+162;2024-09-04;Miete 09/2024 Rosa Engel;1800;4025;250,00;;engel
+163;2024-09-04;Miete 09/2024 Okka Jansen;1800;4010;420,00;;jansen
+163;2024-09-04;Miete 09/2024 Okka Jansen;1800;4030;160,00;;jansen
+164;2024-09-05;Miete 09/2024 Samir Haddad;1800;4008;655,00;;haddad
+164;2024-09-05;Miete 09/2024 Samir Haddad;1800;4028;230,00;;haddad
+165;2024-09-15;Abschlag Strom 09/2024;6326;1800;126,00;;strom
+166;2024-09-15;Abschlag Fernwärme 09/2024;6321;1800;1.120,00;;waerme
+167;2024-09-20;Telefon und Internet 09/2024;6805;1800;39,95;;telekom
+168;2024-09-25;Treppenhausreinigung 09/2024;6330;1800;174,00;;reinigung
+169;2024-09-28;Müllabfuhr 3. Quartal 2024;6328;1800;421,80;;abfall
+170;2024-09-30;Kontoführung 3. Quartal 2024;6855;1800;28,50;;bank
+171;2024-09-30;Kreditrate 09/2024: Tilgung und Zins;3171;1800;1.494,16;;bank
+171;2024-09-30;Kreditrate 09/2024: Tilgung und Zins;7325;1800;2.189,17;;bank
+172;2024-10-01;Miete 10/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+172;2024-10-01;Miete 10/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+173;2024-10-01;Miete 10/2024 Paul Dietz;1800;4004;395,00;;dietz
+173;2024-10-01;Miete 10/2024 Paul Dietz;1800;4024;150,00;;dietz
+174;2024-10-01;Miete 10/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+174;2024-10-01;Miete 10/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+175;2024-10-02;Miete 10/2024 Deniz Bayram;1800;4002;520,00;;bayram
+175;2024-10-02;Miete 10/2024 Deniz Bayram;1800;4022;190,00;;bayram
+176;2024-10-02;Miete 10/2024 Hanne Greve;1800;4007;450,00;;greve
+176;2024-10-02;Miete 10/2024 Hanne Greve;1800;4027;170,00;;greve
+177;2024-10-02;Miete 10/2024 Till Koller;1800;4011;690,00;;koller
+177;2024-10-02;Miete 10/2024 Till Koller;1800;4031;240,00;;koller
+178;2024-10-03;Miete 10/2024 Lucia Castro;1800;4003;610,00;;castro
+178;2024-10-03;Miete 10/2024 Lucia Castro;1800;4023;215,00;;castro
+179;2024-10-03;Miete 10/2024 Amadou Fofana;1800;4006;540,00;;fofana
+179;2024-10-03;Miete 10/2024 Amadou Fofana;1800;4026;195,00;;fofana
+180;2024-10-04;Miete 10/2024 Rosa Engel;1800;4005;720,00;;engel
+180;2024-10-04;Miete 10/2024 Rosa Engel;1800;4025;250,00;;engel
+181;2024-10-04;Miete 10/2024 Okka Jansen;1800;4010;420,00;;jansen
+181;2024-10-04;Miete 10/2024 Okka Jansen;1800;4030;160,00;;jansen
+182;2024-10-05;Miete 10/2024 Samir Haddad;1800;4008;655,00;;haddad
+182;2024-10-05;Miete 10/2024 Samir Haddad;1800;4028;230,00;;haddad
+183;2024-10-10;Abschlag Wasser und Abwasser 09-10/2024;6327;1800;498,00;;wasser
+184;2024-10-15;Einzahlung Direktdarlehen Uwe Voss;1800;3589;9.000,00;;dk19
+185;2024-10-15;Abschlag Strom 10/2024;6326;1800;126,00;;strom
+186;2024-10-15;Abschlag Fernwärme 10/2024;6321;1800;1.120,00;;waerme
+187;2024-10-20;Telefon und Internet 10/2024;6805;1800;39,95;;telekom
+188;2024-10-25;Treppenhausreinigung 10/2024;6330;1800;174,00;;reinigung
+189;2024-10-31;Kreditrate 10/2024: Tilgung und Zins;3171;1800;1.498,15;;bank
+189;2024-10-31;Kreditrate 10/2024: Tilgung und Zins;7325;1800;2.185,18;;bank
+190;2024-11-01;Miete 11/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+190;2024-11-01;Miete 11/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+191;2024-11-01;Miete 11/2024 Paul Dietz;1800;4004;395,00;;dietz
+191;2024-11-01;Miete 11/2024 Paul Dietz;1800;4024;150,00;;dietz
+192;2024-11-01;Miete 11/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+192;2024-11-01;Miete 11/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+193;2024-11-02;Miete 11/2024 Deniz Bayram;1800;4002;520,00;;bayram
+193;2024-11-02;Miete 11/2024 Deniz Bayram;1800;4022;190,00;;bayram
+194;2024-11-02;Miete 11/2024 Hanne Greve;1800;4007;450,00;;greve
+194;2024-11-02;Miete 11/2024 Hanne Greve;1800;4027;170,00;;greve
+195;2024-11-02;Miete 11/2024 Till Koller;1800;4011;690,00;;koller
+195;2024-11-02;Miete 11/2024 Till Koller;1800;4031;240,00;;koller
+196;2024-11-03;Miete 11/2024 Lucia Castro;1800;4003;610,00;;castro
+196;2024-11-03;Miete 11/2024 Lucia Castro;1800;4023;215,00;;castro
+197;2024-11-03;Miete 11/2024 Amadou Fofana;1800;4006;540,00;;fofana
+197;2024-11-03;Miete 11/2024 Amadou Fofana;1800;4026;195,00;;fofana
+198;2024-11-04;Miete 11/2024 Rosa Engel;1800;4005;720,00;;engel
+198;2024-11-04;Miete 11/2024 Rosa Engel;1800;4025;250,00;;engel
+199;2024-11-04;Miete 11/2024 Okka Jansen;1800;4010;420,00;;jansen
+199;2024-11-04;Miete 11/2024 Okka Jansen;1800;4030;160,00;;jansen
+200;2024-11-05;Miete 11/2024 Samir Haddad;1800;4008;655,00;;haddad
+200;2024-11-05;Miete 11/2024 Samir Haddad;1800;4028;230,00;;haddad
+201;2024-11-05;Reparatur Heizkreispumpe;6336;1800;1.274,35;;sanitaer
+202;2024-11-15;Abschlag Strom 11/2024;6326;1800;126,00;;strom
+203;2024-11-15;Abschlag Fernwärme 11/2024;6321;1800;1.120,00;;waerme
+204;2024-11-15;Grundsteuer 4. Quartal 2024;6341;1800;684,20;;stadt
+205;2024-11-15;Straßenreinigung 4. Quartal 2024;6342;1800;96,40;;stadt
+206;2024-11-20;Telefon und Internet 11/2024;6805;1800;39,95;;telekom
+207;2024-11-25;Treppenhausreinigung 11/2024;6330;1800;174,00;;reinigung
+208;2024-11-30;Kreditrate 11/2024: Tilgung und Zins;3171;1800;1.502,14;;bank
+208;2024-11-30;Kreditrate 11/2024: Tilgung und Zins;7325;1800;2.181,19;;bank
+209;2024-12-01;Miete 12/2024 Nora Albrecht;1800;4001;480,00;;albrecht
+209;2024-12-01;Miete 12/2024 Nora Albrecht;1800;4021;180,00;;albrecht
+210;2024-12-01;Miete 12/2024 Paul Dietz;1800;4004;395,00;;dietz
+210;2024-12-01;Miete 12/2024 Paul Dietz;1800;4024;150,00;;dietz
+211;2024-12-01;Miete 12/2024 Mila Ivanova;1800;4009;580,00;;ivanova
+211;2024-12-01;Miete 12/2024 Mila Ivanova;1800;4029;205,00;;ivanova
+212;2024-12-02;Miete 12/2024 Deniz Bayram;1800;4002;520,00;;bayram
+212;2024-12-02;Miete 12/2024 Deniz Bayram;1800;4022;190,00;;bayram
+213;2024-12-02;Miete 12/2024 Hanne Greve;1800;4007;450,00;;greve
+213;2024-12-02;Miete 12/2024 Hanne Greve;1800;4027;170,00;;greve
+214;2024-12-02;Miete 12/2024 Till Koller;1800;4011;690,00;;koller
+214;2024-12-02;Miete 12/2024 Till Koller;1800;4031;240,00;;koller
+215;2024-12-03;Miete 12/2024 Lucia Castro;1800;4003;610,00;;castro
+215;2024-12-03;Miete 12/2024 Lucia Castro;1800;4023;215,00;;castro
+216;2024-12-03;Miete 12/2024 Amadou Fofana;1800;4006;540,00;;fofana
+216;2024-12-03;Miete 12/2024 Amadou Fofana;1800;4026;195,00;;fofana
+217;2024-12-04;Miete 12/2024 Rosa Engel;1800;4005;720,00;;engel
+217;2024-12-04;Miete 12/2024 Rosa Engel;1800;4025;250,00;;engel
+218;2024-12-04;Miete 12/2024 Okka Jansen;1800;4010;420,00;;jansen
+218;2024-12-04;Miete 12/2024 Okka Jansen;1800;4030;160,00;;jansen
+219;2024-12-05;Miete 12/2024 Samir Haddad;1800;4008;655,00;;haddad
+219;2024-12-05;Miete 12/2024 Samir Haddad;1800;4028;230,00;;haddad
+220;2024-12-10;Abschlag Wasser und Abwasser 11-12/2024;6327;1800;498,00;;wasser
+221;2024-12-15;Abschlag Strom 12/2024;6326;1800;126,00;;strom
+222;2024-12-15;Abschlag Fernwärme 12/2024;6321;1800;1.120,00;;waerme
+223;2024-12-20;Telefon und Internet 12/2024;6805;1800;39,95;;telekom
+224;2024-12-25;Treppenhausreinigung 12/2024;6330;1800;174,00;;reinigung
+225;2024-12-28;Müllabfuhr 4. Quartal 2024;6328;1800;421,80;;abfall
+226;2024-12-30;Kontoführung 4. Quartal 2024;6855;1800;28,50;;bank
+227;2024-12-31;Kreditrate 12/2024: Tilgung und Zins;3171;1800;1.506,15;;bank
+227;2024-12-31;Kreditrate 12/2024: Tilgung und Zins;7325;1800;2.177,18;;bank
+228;2024-12-31;Zinsen 2024 Direktdarlehen Anke Brandt;7321;3571;302,98;;dk01
+229;2024-12-31;Zinsen 2024 Direktdarlehen Bernd Cordes;7321;3572;50,25;;dk02
+230;2024-12-31;Zinsen 2024 Direktdarlehen Carla Domin;7321;3573;375,00;;dk03
+231;2024-12-31;Zinsen 2024 Direktdarlehen Elif Findik;7321;3575;176,35;;dk05
+232;2024-12-31;Zinsen 2024 Direktdarlehen Frauke Gerdes;7321;3576;1.000,00;;dk06
+233;2024-12-31;Zinsen 2024 Direktdarlehen Gregor Heine;7321;3577;201,99;;dk07
+234;2024-12-31;Zinsen 2024 Direktdarlehen Hatice Inan;7321;3578;158,19;;dk08
+235;2024-12-31;Zinsen 2024 Direktdarlehen Ingo Jahnke;7321;3579;403,98;;dk09
+236;2024-12-31;Zinsen 2024 Direktdarlehen Jule Kramer;7321;3580;60,45;;dk10
+237;2024-12-31;Zinsen 2024 Direktdarlehen Karim Lahlou;7321;3581;525,00;;dk11
+238;2024-12-31;Zinsen 2024 Direktdarlehen Lena Mohr;7321;3582;222,19;;dk12
+239;2024-12-31;Zinsen 2024 Direktdarlehen Matthis Nolte;7321;3583;605,97;;dk13
+240;2024-12-31;Zinsen 2024 Direktdarlehen Nele Otten;7321;3584;30,12;;dk14
+241;2024-12-31;Zinsen 2024 Direktdarlehen Osman Polat;7321;3585;181,35;;dk15
+242;2024-12-31;Zinsen 2024 Direktdarlehen Pia Quast;7321;3586;125,00;;dk16
+243;2024-12-31;Zinsen 2024 Direktdarlehen Ralf Sander;7321;3587;275,91;;dk17
+244;2024-12-31;Zinsen 2024 Direktdarlehen Selma Thies;7321;3588;205,63;;dk18
+245;2024-12-31;Zinsen 2024 Direktdarlehen Uwe Voss;7321;3589;18,75;;dk19
+246;2024-12-31;Abschreibung Wohnhaus 2024 (2 %);6221;0301;17.730,00;;

@@ -1,0 +1,391 @@
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2025-01-01;Miete 01/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+1;2025-01-01;Miete 01/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+2;2025-01-01;Miete 01/2025 Paul Dietz;1800;4004;405,00;;dietz
+2;2025-01-01;Miete 01/2025 Paul Dietz;1800;4024;150,00;;dietz
+3;2025-01-01;Miete 01/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+3;2025-01-01;Miete 01/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+4;2025-01-02;Miete 01/2025 Deniz Bayram;1800;4002;535,00;;bayram
+4;2025-01-02;Miete 01/2025 Deniz Bayram;1800;4022;190,00;;bayram
+5;2025-01-02;Miete 01/2025 Hanne Greve;1800;4007;460,00;;greve
+5;2025-01-02;Miete 01/2025 Hanne Greve;1800;4027;170,00;;greve
+6;2025-01-02;Miete 01/2025 Till Koller;1800;4011;710,00;;koller
+6;2025-01-02;Miete 01/2025 Till Koller;1800;4031;240,00;;koller
+7;2025-01-03;Miete 01/2025 Lucia Castro;1800;4003;630,00;;castro
+7;2025-01-03;Miete 01/2025 Lucia Castro;1800;4023;215,00;;castro
+8;2025-01-03;Miete 01/2025 Amadou Fofana;1800;4006;555,00;;fofana
+8;2025-01-03;Miete 01/2025 Amadou Fofana;1800;4026;195,00;;fofana
+9;2025-01-04;Miete 01/2025 Rosa Engel;1800;4005;740,00;;engel
+9;2025-01-04;Miete 01/2025 Rosa Engel;1800;4025;250,00;;engel
+10;2025-01-04;Miete 01/2025 Okka Jansen;1800;4010;430,00;;jansen
+10;2025-01-04;Miete 01/2025 Okka Jansen;1800;4030;160,00;;jansen
+11;2025-01-05;Miete 01/2025 Samir Haddad;1800;4008;675,00;;haddad
+11;2025-01-05;Miete 01/2025 Samir Haddad;1800;4028;230,00;;haddad
+12;2025-01-10;Gebäudeversicherung 2025;6400;1800;3.610,00;;versicherung
+13;2025-01-15;Auszahlung Zinsen 2024 Direktdarlehen Carla Domin;3573;1800;375,00;;dk03
+14;2025-01-15;Auszahlung Zinsen 2024 Direktdarlehen Frauke Gerdes;3576;1800;1.000,00;;dk06
+15;2025-01-15;Auszahlung Zinsen 2024 Direktdarlehen Karim Lahlou;3581;1800;525,00;;dk11
+16;2025-01-15;Auszahlung Zinsen 2024 Direktdarlehen Pia Quast;3586;1800;125,00;;dk16
+17;2025-01-15;Abschlag Strom 01/2025;6326;1800;122,00;;strom
+18;2025-01-15;Abschlag Fernwärme 01/2025;6321;1800;1.060,00;;waerme
+19;2025-01-20;Telefon und Internet 01/2025;6805;1800;39,95;;telekom
+20;2025-01-25;Treppenhausreinigung 01/2025;6330;1800;180,00;;reinigung
+21;2025-01-31;Kreditrate 01/2025: Tilgung und Zins;3171;1800;1.510,17;;bank
+21;2025-01-31;Kreditrate 01/2025: Tilgung und Zins;7325;1800;2.173,16;;bank
+22;2025-02-01;Miete 02/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+22;2025-02-01;Miete 02/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+23;2025-02-01;Miete 02/2025 Paul Dietz;1800;4004;405,00;;dietz
+23;2025-02-01;Miete 02/2025 Paul Dietz;1800;4024;150,00;;dietz
+24;2025-02-01;Miete 02/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+24;2025-02-01;Miete 02/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+25;2025-02-02;Miete 02/2025 Deniz Bayram;1800;4002;535,00;;bayram
+25;2025-02-02;Miete 02/2025 Deniz Bayram;1800;4022;190,00;;bayram
+26;2025-02-02;Miete 02/2025 Hanne Greve;1800;4007;460,00;;greve
+26;2025-02-02;Miete 02/2025 Hanne Greve;1800;4027;170,00;;greve
+27;2025-02-02;Miete 02/2025 Till Koller;1800;4011;710,00;;koller
+27;2025-02-02;Miete 02/2025 Till Koller;1800;4031;240,00;;koller
+28;2025-02-03;Miete 02/2025 Lucia Castro;1800;4003;630,00;;castro
+28;2025-02-03;Miete 02/2025 Lucia Castro;1800;4023;215,00;;castro
+29;2025-02-03;Miete 02/2025 Amadou Fofana;1800;4006;555,00;;fofana
+29;2025-02-03;Miete 02/2025 Amadou Fofana;1800;4026;195,00;;fofana
+30;2025-02-04;Miete 02/2025 Rosa Engel;1800;4005;740,00;;engel
+30;2025-02-04;Miete 02/2025 Rosa Engel;1800;4025;250,00;;engel
+31;2025-02-04;Miete 02/2025 Okka Jansen;1800;4010;430,00;;jansen
+31;2025-02-04;Miete 02/2025 Okka Jansen;1800;4030;160,00;;jansen
+32;2025-02-05;Miete 02/2025 Samir Haddad;1800;4008;675,00;;haddad
+32;2025-02-05;Miete 02/2025 Samir Haddad;1800;4028;230,00;;haddad
+33;2025-02-10;Abschlag Wasser und Abwasser 01-02/2025;6327;1800;510,00;;wasser
+34;2025-02-15;Abschlag Strom 02/2025;6326;1800;122,00;;strom
+35;2025-02-15;Abschlag Fernwärme 02/2025;6321;1800;1.060,00;;waerme
+36;2025-02-15;Grundsteuer 1. Quartal 2025;6341;1800;731,60;;stadt
+37;2025-02-15;Straßenreinigung 1. Quartal 2025;6342;1800;96,40;;stadt
+38;2025-02-20;Telefon und Internet 02/2025;6805;1800;39,95;;telekom
+39;2025-02-20;Jahresabrechnung Strom 2024;1800;6326;38,75;;strom
+40;2025-02-22;Jahresabrechnung Fernwärme 2024;1800;6321;412,60;;waerme
+41;2025-02-25;Treppenhausreinigung 02/2025;6330;1800;180,00;;reinigung
+42;2025-02-28;Kreditrate 02/2025: Tilgung und Zins;3171;1800;1.514,19;;bank
+42;2025-02-28;Kreditrate 02/2025: Tilgung und Zins;7325;1800;2.169,14;;bank
+43;2025-03-01;Miete 03/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+43;2025-03-01;Miete 03/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+44;2025-03-01;Miete 03/2025 Paul Dietz;1800;4004;405,00;;dietz
+44;2025-03-01;Miete 03/2025 Paul Dietz;1800;4024;150,00;;dietz
+45;2025-03-01;Miete 03/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+45;2025-03-01;Miete 03/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+46;2025-03-02;Miete 03/2025 Deniz Bayram;1800;4002;535,00;;bayram
+46;2025-03-02;Miete 03/2025 Deniz Bayram;1800;4022;190,00;;bayram
+47;2025-03-02;Miete 03/2025 Hanne Greve;1800;4007;460,00;;greve
+47;2025-03-02;Miete 03/2025 Hanne Greve;1800;4027;170,00;;greve
+48;2025-03-02;Miete 03/2025 Till Koller;1800;4011;710,00;;koller
+48;2025-03-02;Miete 03/2025 Till Koller;1800;4031;240,00;;koller
+49;2025-03-03;Miete 03/2025 Lucia Castro;1800;4003;630,00;;castro
+49;2025-03-03;Miete 03/2025 Lucia Castro;1800;4023;215,00;;castro
+50;2025-03-03;Miete 03/2025 Amadou Fofana;1800;4006;555,00;;fofana
+50;2025-03-03;Miete 03/2025 Amadou Fofana;1800;4026;195,00;;fofana
+51;2025-03-04;Miete 03/2025 Rosa Engel;1800;4005;740,00;;engel
+51;2025-03-04;Miete 03/2025 Rosa Engel;1800;4025;250,00;;engel
+52;2025-03-04;Miete 03/2025 Okka Jansen;1800;4010;430,00;;jansen
+52;2025-03-04;Miete 03/2025 Okka Jansen;1800;4030;160,00;;jansen
+53;2025-03-05;Miete 03/2025 Samir Haddad;1800;4008;675,00;;haddad
+53;2025-03-05;Miete 03/2025 Samir Haddad;1800;4028;230,00;;haddad
+54;2025-03-12;Prüfung Elektroanlage;6336;1800;1.890,00;;elektro
+55;2025-03-15;Abschlag Strom 03/2025;6326;1800;122,00;;strom
+56;2025-03-15;Abschlag Fernwärme 03/2025;6321;1800;1.060,00;;waerme
+57;2025-03-20;Telefon und Internet 03/2025;6805;1800;39,95;;telekom
+58;2025-03-25;Treppenhausreinigung 03/2025;6330;1800;180,00;;reinigung
+59;2025-03-28;Müllabfuhr 1. Quartal 2025;6328;1800;431,10;;abfall
+60;2025-03-30;Kontoführung 1. Quartal 2025;6855;1800;28,50;;bank
+61;2025-03-31;Kreditrate 03/2025: Tilgung und Zins;3171;1800;1.518,23;;bank
+61;2025-03-31;Kreditrate 03/2025: Tilgung und Zins;7325;1800;2.165,10;;bank
+62;2025-04-01;Miete 04/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+62;2025-04-01;Miete 04/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+63;2025-04-01;Miete 04/2025 Paul Dietz;1800;4004;405,00;;dietz
+63;2025-04-01;Miete 04/2025 Paul Dietz;1800;4024;150,00;;dietz
+64;2025-04-01;Miete 04/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+64;2025-04-01;Miete 04/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+65;2025-04-02;Miete 04/2025 Deniz Bayram;1800;4002;535,00;;bayram
+65;2025-04-02;Miete 04/2025 Deniz Bayram;1800;4022;190,00;;bayram
+66;2025-04-02;Miete 04/2025 Hanne Greve;1800;4007;460,00;;greve
+66;2025-04-02;Miete 04/2025 Hanne Greve;1800;4027;170,00;;greve
+67;2025-04-02;Miete 04/2025 Till Koller;1800;4011;710,00;;koller
+67;2025-04-02;Miete 04/2025 Till Koller;1800;4031;240,00;;koller
+68;2025-04-03;Miete 04/2025 Lucia Castro;1800;4003;630,00;;castro
+68;2025-04-03;Miete 04/2025 Lucia Castro;1800;4023;215,00;;castro
+69;2025-04-03;Miete 04/2025 Amadou Fofana;1800;4006;555,00;;fofana
+69;2025-04-03;Miete 04/2025 Amadou Fofana;1800;4026;195,00;;fofana
+70;2025-04-04;Miete 04/2025 Rosa Engel;1800;4005;740,00;;engel
+70;2025-04-04;Miete 04/2025 Rosa Engel;1800;4025;250,00;;engel
+71;2025-04-04;Miete 04/2025 Okka Jansen;1800;4010;430,00;;jansen
+71;2025-04-04;Miete 04/2025 Okka Jansen;1800;4030;160,00;;jansen
+72;2025-04-05;Miete 04/2025 Samir Haddad;1800;4008;675,00;;haddad
+72;2025-04-05;Miete 04/2025 Samir Haddad;1800;4028;230,00;;haddad
+73;2025-04-10;Abschlag Wasser und Abwasser 03-04/2025;6327;1800;510,00;;wasser
+74;2025-04-15;Abschlag Strom 04/2025;6326;1800;122,00;;strom
+75;2025-04-15;Abschlag Fernwärme 04/2025;6321;1800;1.060,00;;waerme
+76;2025-04-20;Telefon und Internet 04/2025;6805;1800;39,95;;telekom
+77;2025-04-25;Treppenhausreinigung 04/2025;6330;1800;180,00;;reinigung
+78;2025-04-30;Kreditrate 04/2025: Tilgung und Zins;3171;1800;1.522,28;;bank
+78;2025-04-30;Kreditrate 04/2025: Tilgung und Zins;7325;1800;2.161,05;;bank
+79;2025-05-01;Einzahlung Direktdarlehen Wiebke Zander;1800;3590;20.000,00;;dk20
+80;2025-05-01;Miete 05/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+80;2025-05-01;Miete 05/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+81;2025-05-01;Miete 05/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+81;2025-05-01;Miete 05/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+82;2025-05-02;Miete 05/2025 Deniz Bayram;1800;4002;535,00;;bayram
+82;2025-05-02;Miete 05/2025 Deniz Bayram;1800;4022;190,00;;bayram
+83;2025-05-02;Miete 05/2025 Hanne Greve;1800;4007;460,00;;greve
+83;2025-05-02;Miete 05/2025 Hanne Greve;1800;4027;170,00;;greve
+84;2025-05-02;Miete 05/2025 Till Koller;1800;4011;710,00;;koller
+84;2025-05-02;Miete 05/2025 Till Koller;1800;4031;240,00;;koller
+85;2025-05-03;Miete 05/2025 Lucia Castro;1800;4003;630,00;;castro
+85;2025-05-03;Miete 05/2025 Lucia Castro;1800;4023;215,00;;castro
+86;2025-05-03;Miete 05/2025 Amadou Fofana;1800;4006;555,00;;fofana
+86;2025-05-03;Miete 05/2025 Amadou Fofana;1800;4026;195,00;;fofana
+87;2025-05-04;Miete 05/2025 Rosa Engel;1800;4005;740,00;;engel
+87;2025-05-04;Miete 05/2025 Rosa Engel;1800;4025;250,00;;engel
+88;2025-05-04;Miete 05/2025 Okka Jansen;1800;4010;430,00;;jansen
+88;2025-05-04;Miete 05/2025 Okka Jansen;1800;4030;160,00;;jansen
+89;2025-05-05;Miete 05/2025 Samir Haddad;1800;4008;675,00;;haddad
+89;2025-05-05;Miete 05/2025 Samir Haddad;1800;4028;230,00;;haddad
+90;2025-05-15;Abschlag Strom 05/2025;6326;1800;122,00;;strom
+91;2025-05-15;Abschlag Fernwärme 05/2025;6321;1800;1.060,00;;waerme
+92;2025-05-15;Grundsteuer 2. Quartal 2025;6341;1800;731,60;;stadt
+93;2025-05-15;Straßenreinigung 2. Quartal 2025;6342;1800;96,40;;stadt
+94;2025-05-20;Telefon und Internet 05/2025;6805;1800;39,95;;telekom
+95;2025-05-25;Treppenhausreinigung 05/2025;6330;1800;180,00;;reinigung
+96;2025-05-28;Miete 05/2025 Paul Dietz;1800;4004;405,00;;dietz
+96;2025-05-28;Miete 05/2025 Paul Dietz;1800;4024;150,00;;dietz
+97;2025-05-31;Kreditrate 05/2025: Tilgung und Zins;3171;1800;1.526,34;;bank
+97;2025-05-31;Kreditrate 05/2025: Tilgung und Zins;7325;1800;2.156,99;;bank
+98;2025-06-01;Miete 06/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+98;2025-06-01;Miete 06/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+99;2025-06-01;Miete 06/2025 Paul Dietz;1800;4004;405,00;;dietz
+99;2025-06-01;Miete 06/2025 Paul Dietz;1800;4024;150,00;;dietz
+100;2025-06-01;Miete 06/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+100;2025-06-01;Miete 06/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+101;2025-06-02;Miete 06/2025 Deniz Bayram;1800;4002;535,00;;bayram
+101;2025-06-02;Miete 06/2025 Deniz Bayram;1800;4022;190,00;;bayram
+102;2025-06-02;Miete 06/2025 Hanne Greve;1800;4007;460,00;;greve
+102;2025-06-02;Miete 06/2025 Hanne Greve;1800;4027;170,00;;greve
+103;2025-06-02;Miete 06/2025 Till Koller;1800;4011;710,00;;koller
+103;2025-06-02;Miete 06/2025 Till Koller;1800;4031;240,00;;koller
+104;2025-06-03;Miete 06/2025 Lucia Castro;1800;4003;630,00;;castro
+104;2025-06-03;Miete 06/2025 Lucia Castro;1800;4023;215,00;;castro
+105;2025-06-03;Miete 06/2025 Amadou Fofana;1800;4006;555,00;;fofana
+105;2025-06-03;Miete 06/2025 Amadou Fofana;1800;4026;195,00;;fofana
+106;2025-06-04;Miete 06/2025 Rosa Engel;1800;4005;740,00;;engel
+106;2025-06-04;Miete 06/2025 Rosa Engel;1800;4025;250,00;;engel
+107;2025-06-04;Miete 06/2025 Okka Jansen;1800;4010;430,00;;jansen
+107;2025-06-04;Miete 06/2025 Okka Jansen;1800;4030;160,00;;jansen
+108;2025-06-05;Miete 06/2025 Samir Haddad;1800;4008;675,00;;haddad
+108;2025-06-05;Miete 06/2025 Samir Haddad;1800;4028;230,00;;haddad
+109;2025-06-10;Abschlag Wasser und Abwasser 05-06/2025;6327;1800;510,00;;wasser
+110;2025-06-12;Jahresabschluss 2024;6827;1800;1.925,00;;steuerberatung
+111;2025-06-15;Abschlag Strom 06/2025;6326;1800;122,00;;strom
+112;2025-06-15;Abschlag Fernwärme 06/2025;6321;1800;1.060,00;;waerme
+113;2025-06-20;Telefon und Internet 06/2025;6805;1800;39,95;;telekom
+114;2025-06-25;Treppenhausreinigung 06/2025;6330;1800;180,00;;reinigung
+115;2025-06-28;Müllabfuhr 2. Quartal 2025;6328;1800;431,10;;abfall
+116;2025-06-30;Teilrückzahlung Direktdarlehen Gregor Heine;3577;1800;8.000,00;;dk07
+117;2025-06-30;Kontoführung 2. Quartal 2025;6855;1800;28,50;;bank
+118;2025-06-30;Kreditrate 06/2025: Tilgung und Zins;3171;1800;1.530,41;;bank
+118;2025-06-30;Kreditrate 06/2025: Tilgung und Zins;7325;1800;2.152,92;;bank
+119;2025-07-01;Miete 07/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+119;2025-07-01;Miete 07/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+120;2025-07-01;Miete 07/2025 Paul Dietz;1800;4004;405,00;;dietz
+120;2025-07-01;Miete 07/2025 Paul Dietz;1800;4024;150,00;;dietz
+121;2025-07-01;Miete 07/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+121;2025-07-01;Miete 07/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+122;2025-07-02;Miete 07/2025 Deniz Bayram;1800;4002;535,00;;bayram
+122;2025-07-02;Miete 07/2025 Deniz Bayram;1800;4022;190,00;;bayram
+123;2025-07-02;Miete 07/2025 Hanne Greve;1800;4007;460,00;;greve
+123;2025-07-02;Miete 07/2025 Hanne Greve;1800;4027;170,00;;greve
+124;2025-07-02;Miete 07/2025 Till Koller;1800;4011;710,00;;koller
+124;2025-07-02;Miete 07/2025 Till Koller;1800;4031;240,00;;koller
+125;2025-07-03;Miete 07/2025 Lucia Castro;1800;4003;630,00;;castro
+125;2025-07-03;Miete 07/2025 Lucia Castro;1800;4023;215,00;;castro
+126;2025-07-03;Miete 07/2025 Amadou Fofana;1800;4006;555,00;;fofana
+126;2025-07-03;Miete 07/2025 Amadou Fofana;1800;4026;195,00;;fofana
+127;2025-07-04;Miete 07/2025 Rosa Engel;1800;4005;740,00;;engel
+127;2025-07-04;Miete 07/2025 Rosa Engel;1800;4025;250,00;;engel
+128;2025-07-04;Miete 07/2025 Okka Jansen;1800;4010;430,00;;jansen
+128;2025-07-04;Miete 07/2025 Okka Jansen;1800;4030;160,00;;jansen
+129;2025-07-05;Miete 07/2025 Samir Haddad;1800;4008;675,00;;haddad
+129;2025-07-05;Miete 07/2025 Samir Haddad;1800;4028;230,00;;haddad
+130;2025-07-15;Abschlag Strom 07/2025;6326;1800;122,00;;strom
+131;2025-07-15;Abschlag Fernwärme 07/2025;6321;1800;1.060,00;;waerme
+132;2025-07-20;Telefon und Internet 07/2025;6805;1800;39,95;;telekom
+133;2025-07-25;Treppenhausreinigung 07/2025;6330;1800;180,00;;reinigung
+134;2025-07-31;Kreditrate 07/2025: Tilgung und Zins;3171;1800;1.534,49;;bank
+134;2025-07-31;Kreditrate 07/2025: Tilgung und Zins;7325;1800;2.148,84;;bank
+135;2025-08-01;Miete 08/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+135;2025-08-01;Miete 08/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+136;2025-08-01;Miete 08/2025 Paul Dietz;1800;4004;405,00;;dietz
+136;2025-08-01;Miete 08/2025 Paul Dietz;1800;4024;150,00;;dietz
+137;2025-08-01;Miete 08/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+137;2025-08-01;Miete 08/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+138;2025-08-02;Miete 08/2025 Deniz Bayram;1800;4002;535,00;;bayram
+138;2025-08-02;Miete 08/2025 Deniz Bayram;1800;4022;190,00;;bayram
+139;2025-08-02;Miete 08/2025 Hanne Greve;1800;4007;460,00;;greve
+139;2025-08-02;Miete 08/2025 Hanne Greve;1800;4027;170,00;;greve
+140;2025-08-02;Miete 08/2025 Till Koller;1800;4011;710,00;;koller
+140;2025-08-02;Miete 08/2025 Till Koller;1800;4031;240,00;;koller
+141;2025-08-03;Miete 08/2025 Lucia Castro;1800;4003;630,00;;castro
+141;2025-08-03;Miete 08/2025 Lucia Castro;1800;4023;215,00;;castro
+142;2025-08-03;Miete 08/2025 Amadou Fofana;1800;4006;555,00;;fofana
+142;2025-08-03;Miete 08/2025 Amadou Fofana;1800;4026;195,00;;fofana
+143;2025-08-04;Miete 08/2025 Rosa Engel;1800;4005;740,00;;engel
+143;2025-08-04;Miete 08/2025 Rosa Engel;1800;4025;250,00;;engel
+144;2025-08-04;Miete 08/2025 Okka Jansen;1800;4010;430,00;;jansen
+144;2025-08-04;Miete 08/2025 Okka Jansen;1800;4030;160,00;;jansen
+145;2025-08-05;Miete 08/2025 Samir Haddad;1800;4008;675,00;;haddad
+145;2025-08-05;Miete 08/2025 Samir Haddad;1800;4028;230,00;;haddad
+146;2025-08-10;Abschlag Wasser und Abwasser 07-08/2025;6327;1800;510,00;;wasser
+147;2025-08-15;Abschlag Strom 08/2025;6326;1800;122,00;;strom
+148;2025-08-15;Abschlag Fernwärme 08/2025;6321;1800;1.060,00;;waerme
+149;2025-08-15;Grundsteuer 3. Quartal 2025;6341;1800;731,60;;stadt
+150;2025-08-15;Straßenreinigung 3. Quartal 2025;6342;1800;96,40;;stadt
+151;2025-08-20;Telefon und Internet 08/2025;6805;1800;39,95;;telekom
+152;2025-08-25;Treppenhausreinigung 08/2025;6330;1800;180,00;;reinigung
+153;2025-08-31;Kreditrate 08/2025: Tilgung und Zins;3171;1800;1.538,58;;bank
+153;2025-08-31;Kreditrate 08/2025: Tilgung und Zins;7325;1800;2.144,75;;bank
+154;2025-09-01;Miete 09/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+154;2025-09-01;Miete 09/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+155;2025-09-01;Miete 09/2025 Paul Dietz;1800;4004;405,00;;dietz
+155;2025-09-01;Miete 09/2025 Paul Dietz;1800;4024;150,00;;dietz
+156;2025-09-01;Miete 09/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+156;2025-09-01;Miete 09/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+157;2025-09-02;Miete 09/2025 Deniz Bayram;1800;4002;535,00;;bayram
+157;2025-09-02;Miete 09/2025 Deniz Bayram;1800;4022;190,00;;bayram
+158;2025-09-02;Miete 09/2025 Hanne Greve;1800;4007;460,00;;greve
+158;2025-09-02;Miete 09/2025 Hanne Greve;1800;4027;170,00;;greve
+159;2025-09-02;Miete 09/2025 Till Koller;1800;4011;710,00;;koller
+159;2025-09-02;Miete 09/2025 Till Koller;1800;4031;240,00;;koller
+160;2025-09-03;Miete 09/2025 Lucia Castro;1800;4003;630,00;;castro
+160;2025-09-03;Miete 09/2025 Lucia Castro;1800;4023;215,00;;castro
+161;2025-09-03;Miete 09/2025 Amadou Fofana;1800;4006;555,00;;fofana
+161;2025-09-03;Miete 09/2025 Amadou Fofana;1800;4026;195,00;;fofana
+162;2025-09-03;Fenster Wohnung 05 ausgebessert;6336;1800;2.615,80;;maler
+163;2025-09-04;Miete 09/2025 Rosa Engel;1800;4005;740,00;;engel
+163;2025-09-04;Miete 09/2025 Rosa Engel;1800;4025;250,00;;engel
+164;2025-09-04;Miete 09/2025 Okka Jansen;1800;4010;430,00;;jansen
+164;2025-09-04;Miete 09/2025 Okka Jansen;1800;4030;160,00;;jansen
+165;2025-09-05;Miete 09/2025 Samir Haddad;1800;4008;675,00;;haddad
+165;2025-09-05;Miete 09/2025 Samir Haddad;1800;4028;230,00;;haddad
+166;2025-09-15;Abschlag Strom 09/2025;6326;1800;122,00;;strom
+167;2025-09-15;Abschlag Fernwärme 09/2025;6321;1800;1.060,00;;waerme
+168;2025-09-20;Telefon und Internet 09/2025;6805;1800;39,95;;telekom
+169;2025-09-25;Treppenhausreinigung 09/2025;6330;1800;180,00;;reinigung
+170;2025-09-28;Müllabfuhr 3. Quartal 2025;6328;1800;431,10;;abfall
+171;2025-09-30;Kontoführung 3. Quartal 2025;6855;1800;28,50;;bank
+172;2025-09-30;Kreditrate 09/2025: Tilgung und Zins;3171;1800;1.542,68;;bank
+172;2025-09-30;Kreditrate 09/2025: Tilgung und Zins;7325;1800;2.140,65;;bank
+173;2025-10-01;Miete 10/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+173;2025-10-01;Miete 10/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+174;2025-10-01;Miete 10/2025 Paul Dietz;1800;4004;405,00;;dietz
+174;2025-10-01;Miete 10/2025 Paul Dietz;1800;4024;150,00;;dietz
+175;2025-10-01;Miete 10/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+175;2025-10-01;Miete 10/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+176;2025-10-02;Miete 10/2025 Deniz Bayram;1800;4002;535,00;;bayram
+176;2025-10-02;Miete 10/2025 Deniz Bayram;1800;4022;190,00;;bayram
+177;2025-10-02;Miete 10/2025 Hanne Greve;1800;4007;460,00;;greve
+177;2025-10-02;Miete 10/2025 Hanne Greve;1800;4027;170,00;;greve
+178;2025-10-02;Miete 10/2025 Till Koller;1800;4011;710,00;;koller
+178;2025-10-02;Miete 10/2025 Till Koller;1800;4031;240,00;;koller
+179;2025-10-03;Miete 10/2025 Lucia Castro;1800;4003;630,00;;castro
+179;2025-10-03;Miete 10/2025 Lucia Castro;1800;4023;215,00;;castro
+180;2025-10-03;Miete 10/2025 Amadou Fofana;1800;4006;555,00;;fofana
+180;2025-10-03;Miete 10/2025 Amadou Fofana;1800;4026;195,00;;fofana
+181;2025-10-04;Miete 10/2025 Rosa Engel;1800;4005;740,00;;engel
+181;2025-10-04;Miete 10/2025 Rosa Engel;1800;4025;250,00;;engel
+182;2025-10-04;Miete 10/2025 Okka Jansen;1800;4010;430,00;;jansen
+182;2025-10-04;Miete 10/2025 Okka Jansen;1800;4030;160,00;;jansen
+183;2025-10-05;Miete 10/2025 Samir Haddad;1800;4008;675,00;;haddad
+183;2025-10-05;Miete 10/2025 Samir Haddad;1800;4028;230,00;;haddad
+184;2025-10-10;Abschlag Wasser und Abwasser 09-10/2025;6327;1800;510,00;;wasser
+185;2025-10-15;Abschlag Strom 10/2025;6326;1800;122,00;;strom
+186;2025-10-15;Abschlag Fernwärme 10/2025;6321;1800;1.060,00;;waerme
+187;2025-10-20;Telefon und Internet 10/2025;6805;1800;39,95;;telekom
+188;2025-10-25;Treppenhausreinigung 10/2025;6330;1800;180,00;;reinigung
+189;2025-10-31;Kreditrate 10/2025: Tilgung und Zins;3171;1800;1.546,80;;bank
+189;2025-10-31;Kreditrate 10/2025: Tilgung und Zins;7325;1800;2.136,53;;bank
+190;2025-11-01;Miete 11/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+190;2025-11-01;Miete 11/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+191;2025-11-01;Miete 11/2025 Paul Dietz;1800;4004;405,00;;dietz
+191;2025-11-01;Miete 11/2025 Paul Dietz;1800;4024;150,00;;dietz
+192;2025-11-01;Miete 11/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+192;2025-11-01;Miete 11/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+193;2025-11-02;Miete 11/2025 Deniz Bayram;1800;4002;535,00;;bayram
+193;2025-11-02;Miete 11/2025 Deniz Bayram;1800;4022;190,00;;bayram
+194;2025-11-02;Miete 11/2025 Hanne Greve;1800;4007;460,00;;greve
+194;2025-11-02;Miete 11/2025 Hanne Greve;1800;4027;170,00;;greve
+195;2025-11-02;Miete 11/2025 Till Koller;1800;4011;710,00;;koller
+195;2025-11-02;Miete 11/2025 Till Koller;1800;4031;240,00;;koller
+196;2025-11-03;Miete 11/2025 Lucia Castro;1800;4003;630,00;;castro
+196;2025-11-03;Miete 11/2025 Lucia Castro;1800;4023;215,00;;castro
+197;2025-11-03;Miete 11/2025 Amadou Fofana;1800;4006;555,00;;fofana
+197;2025-11-03;Miete 11/2025 Amadou Fofana;1800;4026;195,00;;fofana
+198;2025-11-04;Miete 11/2025 Rosa Engel;1800;4005;740,00;;engel
+198;2025-11-04;Miete 11/2025 Rosa Engel;1800;4025;250,00;;engel
+199;2025-11-04;Miete 11/2025 Okka Jansen;1800;4010;430,00;;jansen
+199;2025-11-04;Miete 11/2025 Okka Jansen;1800;4030;160,00;;jansen
+200;2025-11-05;Miete 11/2025 Samir Haddad;1800;4008;675,00;;haddad
+200;2025-11-05;Miete 11/2025 Samir Haddad;1800;4028;230,00;;haddad
+201;2025-11-15;Abschlag Strom 11/2025;6326;1800;122,00;;strom
+202;2025-11-15;Abschlag Fernwärme 11/2025;6321;1800;1.060,00;;waerme
+203;2025-11-15;Grundsteuer 4. Quartal 2025;6341;1800;731,60;;stadt
+204;2025-11-15;Straßenreinigung 4. Quartal 2025;6342;1800;96,40;;stadt
+205;2025-11-20;Telefon und Internet 11/2025;6805;1800;39,95;;telekom
+206;2025-11-25;Treppenhausreinigung 11/2025;6330;1800;180,00;;reinigung
+207;2025-11-30;Kreditrate 11/2025: Tilgung und Zins;3171;1800;1.550,92;;bank
+207;2025-11-30;Kreditrate 11/2025: Tilgung und Zins;7325;1800;2.132,41;;bank
+208;2025-12-01;Miete 12/2025 Nora Albrecht;1800;4001;495,00;;albrecht
+208;2025-12-01;Miete 12/2025 Nora Albrecht;1800;4021;180,00;;albrecht
+209;2025-12-01;Miete 12/2025 Paul Dietz;1800;4004;405,00;;dietz
+209;2025-12-01;Miete 12/2025 Paul Dietz;1800;4024;150,00;;dietz
+210;2025-12-01;Miete 12/2025 Mila Ivanova;1800;4009;595,00;;ivanova
+210;2025-12-01;Miete 12/2025 Mila Ivanova;1800;4029;205,00;;ivanova
+211;2025-12-02;Miete 12/2025 Deniz Bayram;1800;4002;535,00;;bayram
+211;2025-12-02;Miete 12/2025 Deniz Bayram;1800;4022;190,00;;bayram
+212;2025-12-02;Miete 12/2025 Hanne Greve;1800;4007;460,00;;greve
+212;2025-12-02;Miete 12/2025 Hanne Greve;1800;4027;170,00;;greve
+213;2025-12-02;Miete 12/2025 Till Koller;1800;4011;710,00;;koller
+213;2025-12-02;Miete 12/2025 Till Koller;1800;4031;240,00;;koller
+214;2025-12-03;Miete 12/2025 Lucia Castro;1800;4003;630,00;;castro
+214;2025-12-03;Miete 12/2025 Lucia Castro;1800;4023;215,00;;castro
+215;2025-12-03;Miete 12/2025 Amadou Fofana;1800;4006;555,00;;fofana
+215;2025-12-03;Miete 12/2025 Amadou Fofana;1800;4026;195,00;;fofana
+216;2025-12-04;Miete 12/2025 Rosa Engel;1800;4005;740,00;;engel
+216;2025-12-04;Miete 12/2025 Rosa Engel;1800;4025;250,00;;engel
+217;2025-12-04;Miete 12/2025 Okka Jansen;1800;4010;430,00;;jansen
+217;2025-12-04;Miete 12/2025 Okka Jansen;1800;4030;160,00;;jansen
+218;2025-12-05;Miete 12/2025 Samir Haddad;1800;4008;675,00;;haddad
+218;2025-12-05;Miete 12/2025 Samir Haddad;1800;4028;230,00;;haddad
+219;2025-12-10;Abschlag Wasser und Abwasser 11-12/2025;6327;1800;510,00;;wasser
+220;2025-12-15;Abschlag Strom 12/2025;6326;1800;122,00;;strom
+221;2025-12-15;Abschlag Fernwärme 12/2025;6321;1800;1.060,00;;waerme
+222;2025-12-20;Telefon und Internet 12/2025;6805;1800;39,95;;telekom
+223;2025-12-25;Treppenhausreinigung 12/2025;6330;1800;180,00;;reinigung
+224;2025-12-28;Müllabfuhr 4. Quartal 2025;6328;1800;431,10;;abfall
+225;2025-12-30;Kontoführung 4. Quartal 2025;6855;1800;28,50;;bank
+226;2025-12-31;Kreditrate 12/2025: Tilgung und Zins;3171;1800;1.555,06;;bank
+226;2025-12-31;Kreditrate 12/2025: Tilgung und Zins;7325;1800;2.128,27;;bank
+227;2025-12-31;Zinsen 2025 Direktdarlehen Anke Brandt;7321;3571;306,01;;dk01
+228;2025-12-31;Zinsen 2025 Direktdarlehen Bernd Cordes;7321;3572;50,50;;dk02
+229;2025-12-31;Zinsen 2025 Direktdarlehen Carla Domin;7321;3573;375,00;;dk03
+230;2025-12-31;Zinsen 2025 Direktdarlehen Elif Findik;7321;3575;203,26;;dk05
+231;2025-12-31;Zinsen 2025 Direktdarlehen Frauke Gerdes;7321;3576;1.000,00;;dk06
+232;2025-12-31;Zinsen 2025 Direktdarlehen Gregor Heine;7321;3577;164,01;;dk07
+233;2025-12-31;Zinsen 2025 Direktdarlehen Hatice Inan;7321;3578;160,17;;dk08
+234;2025-12-31;Zinsen 2025 Direktdarlehen Ingo Jahnke;7321;3579;408,02;;dk09
+235;2025-12-31;Zinsen 2025 Direktdarlehen Jule Kramer;7321;3580;60,90;;dk10
+236;2025-12-31;Zinsen 2025 Direktdarlehen Karim Lahlou;7321;3581;525,00;;dk11
+237;2025-12-31;Zinsen 2025 Direktdarlehen Lena Mohr;7321;3582;224,41;;dk12
+238;2025-12-31;Zinsen 2025 Direktdarlehen Matthis Nolte;7321;3583;612,03;;dk13
+239;2025-12-31;Zinsen 2025 Direktdarlehen Nele Otten;7321;3584;30,27;;dk14
+240;2025-12-31;Zinsen 2025 Direktdarlehen Osman Polat;7321;3585;183,16;;dk15
+241;2025-12-31;Zinsen 2025 Direktdarlehen Pia Quast;7321;3586;125,00;;dk16
+242;2025-12-31;Zinsen 2025 Direktdarlehen Ralf Sander;7321;3587;278,67;;dk17
+243;2025-12-31;Zinsen 2025 Direktdarlehen Selma Thies;7321;3588;228,08;;dk18
+244;2025-12-31;Zinsen 2025 Direktdarlehen Uwe Voss;7321;3589;90,19;;dk19
+245;2025-12-31;Zinsen 2025 Direktdarlehen Wiebke Zander;7321;3590;265,56;;dk20
+246;2025-12-31;Abschreibung Wohnhaus 2025 (2 %);6221;0301;17.730,00;;

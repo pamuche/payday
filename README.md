@@ -70,7 +70,7 @@ make fixtures NAME=monat-gmbh   # one company (several: NAME="monat-gmbh sandbox
 make fixtures NAME=vermoegen-gmbh NEW=1   # load it again as "Vermögen GmbH (2)", e.g. after the fixture changed
 ```
 
-Fixture companies: `monat-gmbh` (one January with VAT, test chart), `vermoegen-gmbh` (2023–2026 without VAT, relaxed GoBD mode, short first year; tenants as Debitoren, suppliers as Kreditoren, with open items at the end of 2026), `sandbox-gmbh`, and on SKR04 `muster-gmbh`, `hausprojekt-gmbh`, `monat-gmbh-skr04` and `vermoegen-gmbh-skr04` (the same bookings as Monat and Vermögen GmbH on SKR04 2027).
+Fixture companies: `monat-gmbh` (one January with VAT, test chart), `vermoegen-gmbh` (2023–2026 without VAT, relaxed GoBD mode, short first year; tenants as Debitoren, suppliers as Kreditoren, with open items at the end of 2026), `sandbox-gmbh`, and on SKR04 `muster-gmbh`, `hausprojekt-gmbh` (a house 2023–2026: 11 tenants with an account each for rent and Nebenkosten, bank loan with Zins and Tilgung, 20 Direktdarlehen with yearly interest, utilities), `monat-gmbh-skr04` and `vermoegen-gmbh-skr04` (the same bookings as Monat and Vermögen GmbH on SKR04 2027).
 
 Each company is created from its `company.yaml`, and its `bookings-*.csv` are posted through the normal API (gapless numbers, hash chain, all checks). A company that already exists is left unchanged (unless `NEW=1`); one whose chart isn't installed (SKR04) is skipped with a note. The command only writes to the dev database of `compose.dev.yml`.
 

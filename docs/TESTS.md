@@ -344,6 +344,15 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | SKR04 copies | where SKR04 2027 is installed: "Monat GmbH SKR04" and "Vermögen GmbH SKR04" (the same bookings, accounts renumbered by `account-map.csv`) load and give the renumbered expected SuSa and Personenkonten of `tests/fixtures/expected/*-skr04/`; skipped in CI |
 | load again as a copy | with `--new` (`make fixtures … NEW=1`) a company that is already there is loaded as "… (2)", then "… (3)"; without it, it is left unchanged |
 
+**[fixture-hausprojekt.test.ts](../packages/server/test/fixture-hausprojekt.test.ts)** — Hausprojekt GmbH (2023–2026, SKR04, GoBD strict), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| loader | `accounts.csv` adds own accounts; rows with the same nr become one split booking |
+| four years | the SuSa of every year and of all years, and what is owed on the bank loan and the 20 Direktdarlehen at the end of each year, equal `tests/fixtures/expected/hausprojekt-gmbh/`; 11 rents a month are split into rent and Nebenkosten on 22 accounts. Runs only where SKR04 is installed; skipped in CI |
+
+The bookings and expected files are written by `tests/fixtures/scripts/hausprojekt_gmbh.py`.
+
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
 
 | Test | What it protects |
