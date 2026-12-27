@@ -7,9 +7,9 @@ import type { ColumnDef } from "../table/columns";
 export const LEDGER_COLUMNS: ColumnDef[] = [
   { id: "no", defaultVisible: true, width: 90 },
   { id: "date", defaultVisible: true, width: 100 },
-  { id: "text", defaultVisible: true, width: 240 },
-  { id: "counter", defaultVisible: true, width: 320 },
-  { id: "partner", defaultVisible: true, width: 200 },
+  { id: "text", defaultVisible: true, width: 220 },
+  { id: "counter", defaultVisible: true, width: 250 },
+  { id: "partner", defaultVisible: true, width: 140 },
   { id: "taxCode", defaultVisible: true, width: 80 },
   { id: "debit", defaultVisible: true, width: 110 },
   { id: "credit", defaultVisible: true, width: 110 },

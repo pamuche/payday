@@ -71,8 +71,8 @@ export function ledgerSubRows(
   return debitFirst(lines).map((l) => ({
     counter: (
       <span className="flex items-baseline gap-2 border-l-2 border-border-strong pl-2">
-        <span data-testid="line-side" className="w-12 shrink-0 text-xs text-muted">{o.sideLabel(l.side)}</span>
-        <span className="min-w-0 flex-1 truncate" title={accountLabel(l.account, o.byNo)}>
+        <span data-testid="line-side" className="w-10 shrink-0 text-xs text-muted">{o.sideLabel(l.side)}</span>
+        <span className="min-w-0 flex-1 whitespace-normal break-words">
           <AccountName account={l.account} taxCode={l.taxCode} byNo={o.byNo} vat={o.vat} current={l.account === o.current} />
         </span>
         <span data-testid="line-amount" className="num shrink-0">{formatCents(l.amount, o.lang)}</span>

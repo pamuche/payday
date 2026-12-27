@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { choose, createCompany } from "./helpers.js";
 
 // Booking lists (journal and Kontoblatt alike): checkboxes on mouse-over, icons at the end of a
 // row, the drawer from the right, editing in the row (relaxed mode only), and the app-wide
@@ -221,4 +221,19 @@ test("Kontoblatt: a split booking names its largest Gegenkonto and unfolds to th
   await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
   await expect(lines).toHaveCount(4);
   await expect(kb.getByTestId("ledger-unfold")).toHaveCount(0);
+
+  // a coloured Gegenkonto colours the whole row, also behind the row icons
+  await page.getByRole("link", { name: "SuSa" }).click();
+  await choose(page, "susa-accounts", "all");
+  await page.getByTestId("susa-edit-590").click();
+  await page.getByTestId("acc-color-blue").click();
+  await page.getByTestId("acc-check").click();
+  await page.getByTestId("acc-save").click();
+  await expect(page.getByTestId("susa-590")).toHaveAttribute("style", /mark-blue/);
+  await page.getByRole("link", { name: "Kontenblätter" }).click();
+  await page.getByTestId("ledger-account").fill("giro");
+  await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
+  await expect(row("Eins")).toHaveAttribute("style", /mark-blue/);
+  const background = await row("Eins").evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect(row("Eins").locator("td").last()).toHaveCSS("background-color", background);
 });
