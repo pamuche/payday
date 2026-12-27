@@ -1,0 +1,21 @@
+# ING (PLAN D0). FinTS settings are added with M10.
+id: ing
+name: ING
+blz: ["50010517"]
+csv:
+  - id: ing-csv
+    source: "Online banking, Umsatzanzeige CSV; column names from memory, not from a published specification"
+    # Not yet compared with a real export; shown as a warning after an import.
+    verified: false
+    date_format: DD.MM.YYYY
+    amount_format: de-DE
+    period_label: Zeitraum
+    columns:
+      booking_date: Buchung
+      value_date: [Wertstellungsdatum, Valuta]
+      name: Auftraggeber/Empfänger
+      booking_text: Buchungstext
+      purpose: Verwendungszweck
+      balance: Saldo
+      amount: Betrag
+      currency: Währung

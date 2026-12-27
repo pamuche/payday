@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@payday/bank": "workspace:*",
     "@payday/core": "workspace:*",
     "pg": "^8.23.1",
     "@payday/data": "workspace:*"

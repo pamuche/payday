@@ -1,0 +1,4 @@
+booking_date;value_date;amount;name;iban;purpose
+2026-01-05;2026-01-05;1.050,00;Kunde Nord AG;;RE-2026-003
+2026-01-27;2026-01-27;-50,00;Bürobedarf Müller;;Rechnung 88
+2026-01-27;2026-01-27;-180,00;Stadtwerke Beispiel;;Abschlag Januar Strom

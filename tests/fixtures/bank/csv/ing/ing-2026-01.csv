@@ -1,0 +1,17 @@
+Umsatzanzeige;Datei erstellt am: 01.02.2026 10:00
+
+IBAN;DE12 5001 0517 0648 4898 90
+Kontoname;Geschäftskonto
+Bank;ING
+Kunde;Muster GmbH
+Zeitraum;01.01.2026 - 31.01.2026
+Saldo;1.820,00;EUR
+
+Sortierung;Datum absteigend
+
+In der CSV-Datei finden Sie alle bereits gebuchten Umsätze. Die vorgemerkten Umsätze werden nicht aufgenommen.
+
+Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung
+27.01.2026;27.01.2026;Stadtwerke Beispiel;Lastschrift;Abschlag Januar Strom;1.820,00;EUR;-180,00;EUR
+27.01.2026;27.01.2026;Bürobedarf Müller;Lastschrift;Rechnung 88;2.000,00;EUR;-50,00;EUR
+05.01.2026;05.01.2026;Kunde Nord AG;Gutschrift;RE-2026-003;2.050,00;EUR;1.050,00;EUR

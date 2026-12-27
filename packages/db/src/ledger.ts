@@ -1303,7 +1303,9 @@ export class LedgerService {
     const [m] = await db.all<Row>("SELECT max(entry_date) AS d FROM journal_entry WHERE company_id = ? AND status = 'posted'", [companyId]);
     const today = this.now().slice(0, 10) as IsoDate;
     const fy = fiscalYearOf(ctx.config.fiscalYear, today);
+    const banks = await db.all<Row>("SELECT DISTINCT bank_id FROM bank_transaction WHERE company_id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
     return {
+      usedBanks: banks.map((b) => String(b.bank_id)),
       ...(m?.d ? { postedUntil: String(m.d) as IsoDate } : {}),
       currentYearClosed: ctx.closedYears?.has(fy.start) ?? false,
     };

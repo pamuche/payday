@@ -9,7 +9,7 @@ RUN pnpm install --frozen-lockfile \
  && mkdir -p /out/migrations \
  && cp -r packages/db/src/migrations/* /out/migrations/ \
  && mkdir -p /out/data \
- && cp -r packages/data/charts packages/data/layouts packages/data/legal-forms packages/data/size-classes packages/data/tax /out/data/ \
+ && cp -r packages/data/banks packages/data/charts packages/data/layouts packages/data/legal-forms packages/data/size-classes packages/data/tax /out/data/ \
  && pnpm --filter @payday/server deploy --prod --legacy /out/app
 
 FROM node:24-bookworm-slim

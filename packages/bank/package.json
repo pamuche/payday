@@ -1,0 +1,15 @@
+{
+  "name": "@payday/bank",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@payday/core": "workspace:*",
+    "@payday/data": "workspace:*",
+    "fast-xml-parser": "^5.12.2"
+  }
+}

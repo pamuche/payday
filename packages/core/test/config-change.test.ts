@@ -65,3 +65,21 @@ describe("locked settings", () => {
     expect(two.map((c) => c.path)).toEqual(["vat[1].enabled", "vat[1].valid_from"]);
   });
 });
+
+describe("bank accounts with imported transactions", () => {
+  const bank = { id: "gls", bank: "gls", iban: "DE89370400440532013000", account: "1", connector: "file" };
+  const facts = { currentYearClosed: false, usedBanks: ["gls"] };
+  const change = (banks: object[]) => paths({ ...raw, banks: [bank] }, { ...raw, banks }, facts);
+  it("can't be removed, renamed or get another IBAN; the rest can change", () => {
+    expect(change([])).toEqual(["banks"]);
+    expect(change([{ ...bank, id: "gls2" }])).toEqual(["banks"]);
+    expect(change([{ ...bank, iban: "DE02120300000000202051" }])).toEqual(["banks"]);
+    expect(change([{ ...bank, account: "2" }])).toEqual([]);
+  });
+  it("a missing IBAN can still be added; unused accounts can go", () => {
+    const without: Record<string, unknown> = { ...bank };
+    delete without.iban;
+    expect(paths({ ...raw, banks: [without] }, { ...raw, banks: [bank] }, facts)).toEqual([]);
+    expect(paths({ ...raw, banks: [bank] }, { ...raw, banks: [] })).toEqual([]);
+  });
+});

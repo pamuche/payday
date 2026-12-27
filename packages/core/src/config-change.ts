@@ -50,6 +50,8 @@ export interface ConfigLockFacts {
   postedUntil?: IsoDate;
   /** Whether the fiscal year of today is closed. */
   currentYearClosed: boolean;
+  /** Ids of bank accounts with imported transactions. */
+  usedBanks?: readonly string[];
 }
 
 export interface ConfigLock {
@@ -101,6 +103,12 @@ export function checkConfigChange(before: CompanyConfig, after: CompanyConfig, f
         code: "cfg_vat_locked",
         params: { date: until },
       });
+  }
+  for (const id of facts.usedBanks ?? []) {
+    const [was, now] = [before, after].map((c) => c.banks.find((b) => b.id === id));
+    // the imported transactions refer to the id; another IBAN would be another account
+    if (was && (!now || (was.iban && now.iban !== was.iban)))
+      issues.push({ path: "banks", message: `bank account ${id} has imported transactions; its id and IBAN can't change and it can't be removed`, code: "cfg_bank_used", params: { value: id } });
   }
   return issues;
 }

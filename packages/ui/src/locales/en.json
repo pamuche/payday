@@ -14,7 +14,8 @@
     "partners": "Business partners",
     "chart": "Chart of accounts",
     "taxCodes": "Tax codes",
-    "companySettings": "Company settings"
+    "companySettings": "Company settings",
+    "bank": "Bank"
   },
   "company": {
     "noneYet": "No company yet.",
@@ -633,6 +634,68 @@
     "before": "before",
     "after": "after"
   },
+  "bank": {
+    "title": "Bank",
+    "subtitle": "Import statements and view transactions",
+    "import": "Import a statement",
+    "account": "Bank account",
+    "auto": "automatic (by IBAN)",
+    "file": "File",
+    "hint": "CAMT.053/.052 (also as ZIP), MT940 or CSV from GLS, DKB and ING. Nothing is booked yet.",
+    "noBanks": "No bank account set up yet. Add it in the company settings.",
+    "toSettings": "Set up a bank account",
+    "preview": "Preview: {{file}}",
+    "period": "Period",
+    "opening": "Opening balance",
+    "closing": "Closing balance",
+    "run": "Import",
+    "done": "{{file}}: {{new}} new, {{duplicate}} already there, possible duplicates: {{uncertain}}.",
+    "transactions": "Transactions",
+    "allAccounts": "All accounts",
+    "search": "Search transactions",
+    "emptyTransactions": "No transactions yet. Import a statement above.",
+    "nothingFound": "No transactions match this selection.",
+    "history": "Imports",
+    "emptyHistory": "No imports yet.",
+    "undo": "Undo",
+    "undoConfirm": "Remove transactions ({{n}})?",
+    "undoneMessage": "{{file}}: import undone, transactions removed: {{n}}.",
+    "undone": "undone",
+    "isDuplicate": "Is a duplicate",
+    "isNew": "Is a new transaction",
+    "allDuplicates": "All are duplicates ({{n}})",
+    "uncertainHint": "Possible duplicates: {{n}}. These transactions resemble ones already imported and only count once you confirm them as new.",
+    "similarTo": "similar: {{date}} {{name}}",
+    "duplicates": "Already there ({{n}})",
+    "more": "Show {{n}} more",
+    "count": {
+      "new": "New",
+      "duplicate": "Already there",
+      "uncertain": "Possible duplicates",
+      "pending": "Pending (left out)"
+    },
+    "status": {
+      "new": "new",
+      "duplicate": "already there",
+      "uncertain": "possible duplicate",
+      "imported": "imported"
+    },
+    "filter": {
+      "all": "All",
+      "uncertain": "To check",
+      "duplicate": "Duplicates"
+    },
+    "col": {
+      "date": "Date",
+      "name": "Name",
+      "purpose": "Purpose",
+      "amount": "Amount",
+      "status": "Status",
+      "file": "File",
+      "imported": "Imported on",
+      "counts": "New / there / unclear"
+    }
+  },
   "issue": {
     "amount": "Invalid amount.",
     "empty": "The booking has no lines.",
@@ -702,6 +765,31 @@
     "rate_required": "At least one rate is required.",
     "rate_invalid": "Invalid rate {{value}} (percent, e.g. 19 or 5.5).",
     "rate_order": "Periods must be in date order, each with its own start.",
-    "rate_locked": "Bookings are posted up to {{date}}; rates until then stay. Add a new rate from a later date."
+    "rate_locked": "Bookings are posted up to {{date}}; rates until then stay. Add a new rate from a later date.",
+    "cfg_bank_used": "Bank account {{value}} has imported transactions: its ID and IBAN stay, and it can't be removed.",
+    "bank_date": "Invalid date \"{{value}}\" ({{where}}).",
+    "bank_amount": "Invalid amount \"{{value}}\" ({{where}}).",
+    "bank_currency": "Only accounts and transactions in EUR are supported, not {{currency}}.",
+    "bank_file_broken": "The file is damaged or incomplete. Please download it from the bank again.",
+    "bank_no_statement": "The file holds no account statement.",
+    "bank_file_empty": "The file is empty.",
+    "bank_file_unknown": "Unknown format. Possible are CAMT.053/.052, MT940 and CSV from GLS, DKB and ING.",
+    "bank_file_too_large": "The file is too large.",
+    "bank_zip": "The ZIP file is encrypted or packed in an unusual way ({{name}}).",
+    "bank_zip_mixed": "The ZIP file holds different formats. Please import them one by one.",
+    "bank_several_accounts": "The CSV file holds several accounts. Please export one file per account.",
+    "bank_layout_unverified": "The CSV format {{layout}} has not been compared with a real export yet. Please check the transactions.",
+    "bank_balance_mismatch": "The statement doesn't add up: opening balance and transactions give {{expected}}, the closing balance is {{actual}}.",
+    "bank_opening_mismatch": "After the earlier imports the balance on {{date}} should be {{expected}}, the statement says {{actual}}.",
+    "bank_gap": "Gap: transactions from {{from}} to {{to}} are missing.",
+    "bank_overlap": "{{from}} to {{to}} was imported before.",
+    "bank_not_configured": "Bank account {{bank}} is not set up.",
+    "bank_choose": "The file names no account. Please choose the bank account.",
+    "bank_iban_unknown": "No bank account is set up for IBAN {{iban}}. Add it or choose the bank account.",
+    "bank_iban_mismatch": "The file belongs to {{iban}}, not to {{own}}.",
+    "bank_iban_missing": "The file holds several accounts. Please enter the IBAN of the bank account in the company settings first.",
+    "bank_other_accounts": "Not imported: statements of {{iban}}.",
+    "bank_undone": "The import is already undone.",
+    "bank_undo_booked": "A transaction of this import is already booked. The import can't be undone any more."
   }
 }

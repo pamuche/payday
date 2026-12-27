@@ -660,7 +660,7 @@ Tests: every schema's form and file import accept and refuse the same inputs (pr
 | D3 | Bank setup wizard: search by BLZ/BIC from the bank directory, auto-detect the FinTS URL, choose the TAN method in plain language | V1 (M10) |
 | D4 | Clear error messages in German that say what the user has to do ("Bitte in der App bestätigen", "PIN gesperrt"), not raw FinTS return codes | V1 (M10) |
 | D5 | Fallback adapter: AqBanking via `aqbanking-cli` (separate process) for banks where python-fints fails | V1 (M10, if needed) |
-| D6 | **File import** (the MVP's only bank path): CAMT.053/.052 (zip), MT940, CSV with column mapping presets (GLS, DKB, ING first; others as data files). Also a watched import folder | MVP |
+| D6 | **File import** (the MVP's only bank path): CAMT.053/.052 (zip), MT940, CSV with column mapping presets (GLS, DKB, ING first; others as data files). Also a watched import folder **First version in M3:** screen "Bank" with preview → import, one transaction per account movement (collective bookings are not split), EUR only. The GLS and ING layouts still have to be compared with a real export (`verified: false`, shown as a hint). Not yet: watched folder. | MVP |
 | D7 | **Duplicate detection across all imports and sources** (file now, FinTS later): see D7 details below | MVP |
 | D7a | **Balance check:** where the file contains opening/closing balances (CAMT, MT940, most CSV), PayDay checks start balance + transactions = end balance and that it continues the last imported balance; a gap or overlap in the date range is shown ("Lücke 03.–07.04.") | MVP |
 | D7b | Import history per bank account: which file, period, number of new / duplicate / uncertain transactions; an import can be undone as long as none of its transactions is posted | MVP |
@@ -670,7 +670,7 @@ Tests: every schema's form and file import accept and refuse the same inputs (pr
 | D11 | PSD2 aggregator adapter (e.g. finAPI / GoCardless) as an optional paid connector | Later |
 
 **D7 details: how duplicates are recognised**
-1. **Bank IDs first:** if the source has a unique bank reference (CAMT `AcctSvcrRef`/`NtryRef`, End-to-End-ID, some CSVs have a transaction ID), that decides.
+1. **Bank IDs first:** if the source has a unique bank reference (CAMT `AcctSvcrRef`/`NtryRef`, End-to-End-ID, some CSVs have a transaction ID), that decides. References are compared together with date and amount, because some banks and senders use one twice; `NtryRef` is not used (only unique inside one file); the End-to-End-ID only between different formats. If everything is equal except the bank reference, and the stored transaction is not in the new file, the user is asked.
 2. **Otherwise a fingerprint:** account IBAN + booking date + value date + amount + counter-IBAN + normalised purpose text (spaces, case, line breaks and bank-specific prefixes removed).
 3. **Identical twins** (e.g. two equal card payments on one day) are kept apart by an occurrence counter: the 2nd identical transaction in a file is a new transaction only if the existing data has fewer than 2 of them.
 4. **Fuzzy check for different formats of the same transaction** (CSV vs. CAMT now, CSV vs. FinTS later, where the texts differ): same account, amount and date ± 2 days with a similar counterparty → not imported automatically but shown as **"mögliches Duplikat"** for a one-click decision.

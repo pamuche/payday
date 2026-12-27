@@ -1,0 +1,25 @@
+# GLS Bank (PLAN D0). FinTS settings are added with M10.
+id: gls
+name: GLS Bank
+blz: ["43060967"]
+csv:
+  - id: gls-csv
+    source: "Online banking, Umsatzexport CSV (Atruvia layout); column names from memory, not from a published specification"
+    # Not yet compared with a real export; shown as a warning after an import.
+    verified: false
+    date_format: DD.MM.YYYY
+    amount_format: de-DE
+    columns:
+      account_iban: IBAN Auftragskonto
+      booking_date: Buchungstag
+      value_date: Valutadatum
+      name: Name Zahlungsbeteiligter
+      iban: IBAN Zahlungsbeteiligter
+      bic: BIC (SWIFT-Code) Zahlungsbeteiligter
+      booking_text: Buchungstext
+      purpose: Verwendungszweck
+      amount: Betrag
+      currency: [Waehrung, Währung]
+      balance: Saldo nach Buchung
+      creditor_id: [Glaeubiger ID, Gläubiger ID]
+      mandate_id: Mandatsreferenz

@@ -1,0 +1,152 @@
+import { Money, isValidIban, type IsoDate } from "@payday/core";
+import { DataFileError, parseCsv, type BankProfile, type CsvField, type CsvPreset } from "@payday/data";
+import { compact, fail, reference, requireDate, type BankFile, type BankStatement, type BankTransaction } from "./types.js";
+
+// CSV exports, read with the layouts in packages/data/banks/*.yaml. The layout is recognised by its column names.
+
+interface Row {
+  line: number;
+  cells: string[];
+}
+
+function table(text: string): Row[] {
+  try {
+    const t = parseCsv(text, "CSV");
+    return [{ line: 1, cells: t.header }, ...t.rows];
+  } catch (e) {
+    if (e instanceof DataFileError) return fail("bank_file_broken", e.message);
+    throw e;
+  }
+}
+
+/** Column index per field, or undefined when a needed column is missing. */
+function columnsOf(p: CsvPreset, header: readonly string[]): Partial<Record<CsvField, number>> | undefined {
+  const cells = header.map((h) => h.trim());
+  const out: Partial<Record<CsvField, number>> = {};
+  for (const [field, names] of Object.entries(p.columns) as [CsvField, string[]][]) {
+    // the last one: ING has "Währung" after the balance and again after the amount
+    const i = names.map((n) => cells.lastIndexOf(n)).find((x) => x >= 0);
+    if (i !== undefined) out[field] = i;
+    else if (["booking_date", "amount", "purpose"].includes(field)) return undefined;
+  }
+  return out;
+}
+
+export function parseBankCsv(text: string, profiles: Iterable<BankProfile>): BankFile | undefined {
+  const presets = [...profiles].flatMap((b) => b.csv);
+  const rows = table(text);
+  let best: { preset: CsvPreset; at: number; cols: Partial<Record<CsvField, number>> } | undefined;
+  for (const [at, r] of rows.slice(0, 40).entries())
+    for (const preset of presets) {
+      const cols = columnsOf(preset, r.cells);
+      if (cols && (!best || Object.keys(cols).length > Object.keys(best.cols).length)) best = { preset, at, cols };
+    }
+  if (!best) return undefined;
+  const { preset } = best;
+  const warnings = preset.verified
+    ? []
+    : [{ code: "bank_layout_unverified", message: `the CSV layout ${preset.id} has not been compared with a real export yet; check the transactions`, params: { layout: preset.id } }];
+  return { format: preset.id, statements: [read(preset, best.cols, rows.slice(0, best.at), rows.slice(best.at + 1))], warnings };
+}
+
+const DATE = /(\d{2}\.\d{2}\.(?:\d{4}|\d{2}))(?!\d)/g;
+
+function day(text: string, format: CsvPreset["dateFormat"], where: string): IsoDate {
+  const s = text.trim();
+  if (format === "YYYY-MM-DD") return requireDate(s, where);
+  const m = /^(\d{2})\.(\d{2})\.(\d{4}|\d{2})$/.exec(s);
+  return requireDate(m ? `${m[3]!.length === 2 ? "20" : ""}${m[3]}-${m[2]}-${m[1]}` : s, where);
+}
+
+function money(text: string, p: CsvPreset, where: string): Money {
+  const s = text.replace(/[\s€]|EUR/g, "").replace("−", "-");
+  try {
+    return Money.parse(s, p.amountFormat);
+  } catch {
+    return fail("bank_amount", `${where}: invalid amount "${text}"`, { where, value: text });
+  }
+}
+
+function read(p: CsvPreset, cols: Partial<Record<CsvField, number>>, head: Row[], body: Row[]): BankStatement {
+  const width = Math.max(cols.booking_date!, cols.amount!, cols.purpose!);
+  let pending = 0;
+  let own: string | undefined;
+  const rows: { tx: BankTransaction; balance?: Money }[] = [];
+  for (const r of body) {
+    const where = `line ${r.line}`;
+    if (r.cells.every((c) => !c.trim())) continue;
+    if (r.cells.length <= width) fail("bank_file_broken", `${where}: too few columns`);
+    const cell = (f: CsvField) => (cols[f] === undefined ? undefined : r.cells[cols[f]!]?.trim() || undefined);
+    if (p.pending.includes(cell("status") ?? "")) {
+      pending++;
+      continue;
+    }
+    const currency = cell("currency");
+    if (currency && currency !== "EUR") fail("bank_currency", `${where}: only EUR is supported, not ${currency}`, { currency });
+    const account = cell("account_iban")?.replace(/\s/g, "").toUpperCase();
+    if (account && own && account !== own) fail("bank_several_accounts", `${where}: the file holds more than one account`);
+    own ??= account;
+    const amount = money(cell("amount") ?? "", p, where);
+    const bookingDate = day(cell("booking_date") ?? "", p.dateFormat, where);
+    const value = cell("value_date");
+    const balance = cell("balance");
+    rows.push({
+      tx: compact<BankTransaction>({
+        bookingDate,
+        valueDate: value ? day(value, p.dateFormat, where) : bookingDate,
+        amount,
+        name: cell("name") ?? cell(amount.isNegative() ? "name_out" : "name_in"),
+        iban: cell("iban")?.replace(/\s/g, "").toUpperCase(),
+        bic: cell("bic"),
+        purpose: cell("purpose")?.replace(/\s+/g, " ") ?? "",
+        bookingText: cell("booking_text"),
+        endToEndId: reference(cell("end_to_end_id")),
+        mandateId: reference(cell("mandate_id")),
+        creditorId: cell("creditor_id"),
+      }),
+      ...(balance ? { balance: money(balance, p, where) } : {}),
+    });
+  }
+  if (newestFirst(rows)) rows.reverse();
+  const first = rows[0];
+  const last = rows.at(-1);
+
+  // Lines above the table: own IBAN, period, balance.
+  for (const c of head.flatMap((r) => r.cells)) {
+    const s = c.replace(/\s/g, "").toUpperCase();
+    if (!own && isValidIban(s)) own = s;
+  }
+  const line = (label: string | undefined) => (label ? head.find((r) => r.cells[0]?.trim().startsWith(label)) : undefined);
+  const period = line(p.periodLabel)?.cells.join(" ").match(DATE);
+  const toIso = (s: string) => day(s, "DD.MM.YYYY", p.periodLabel ?? "");
+  const from = period?.length === 2 ? toIso(period[0]!) : undefined;
+  const to = period?.length === 2 ? toIso(period[1]!) : undefined;
+  const sum = Money.sum(rows.map((r) => r.tx.amount));
+  let opening = first?.balance?.subtract(first.tx.amount);
+  let closing = last?.balance;
+  const stated = line(p.balanceLabel);
+  const statedDay = stated?.cells[0]?.match(DATE)?.[0];
+  // The stated balance is the one on the day of the export: only usable when the period reaches that day.
+  if (!closing && stated && statedDay && to && toIso(statedDay) <= to) {
+    closing = money(stated.cells[1] ?? "", p, p.balanceLabel!);
+    opening = closing.subtract(sum);
+  }
+  return compact<BankStatement>({
+    iban: own,
+    from: from ?? first?.tx.bookingDate,
+    to: to ?? last?.tx.bookingDate,
+    opening,
+    closing,
+    transactions: rows.map((r) => r.tx),
+    pending,
+  });
+}
+
+/** Banks export newest first or oldest first; within one day only the running balance tells. */
+function newestFirst(rows: { tx: BankTransaction; balance?: Money }[]): boolean {
+  const [a, z] = [rows[0], rows.at(-1)];
+  if (!a || !z || a === z) return false;
+  if (a.tx.bookingDate !== z.tx.bookingDate) return a.tx.bookingDate > z.tx.bookingDate;
+  const next = rows[1]!;
+  return !!a.balance && !!next.balance && a.balance.subtract(a.tx.amount).equals(next.balance);
+}

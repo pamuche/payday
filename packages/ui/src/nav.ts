@@ -2,6 +2,7 @@
 export const NAV = [
   { to: "/", key: "dashboard" },
   { to: "/book", key: "book" },
+  { to: "/bank", key: "bank" },
   { to: "/journal", key: "journal" },
   { to: "/accounts", key: "accounts" },
   { to: "/trial-balance", key: "trialBalance" },

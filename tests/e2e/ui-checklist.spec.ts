@@ -12,6 +12,7 @@ const keyPattern = new RegExp(`\\b(${Object.keys(de).join("|")})\\.[a-zA-Z_]+\\b
 const SCREENS = [
   "/",
   "/book",
+  "/bank",
   "/journal",
   "/accounts?account=590",
   "/trial-balance",

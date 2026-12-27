@@ -466,3 +466,68 @@ export function ledgerApi(companyId: string) {
 export function catParams(cats: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(cats).filter(([, v]) => v.trim()).map(([k, v]) => [`cat.${k}`, v.trim()]));
 }
+
+// ---------------------------------------------------------------- bank import (D6, D7)
+
+export interface BankTxDto {
+  bookingDate: string;
+  valueDate: string;
+  /** Cents; + in, − out. */
+  amount: string;
+  name?: string;
+  iban?: string;
+  purpose: string;
+  bookingText?: string;
+}
+export interface StoredBankTxDto extends BankTxDto {
+  id: string;
+  importId: string;
+  bankId: string;
+  status: "imported" | "uncertain" | "duplicate";
+  duplicateOf?: string;
+}
+export interface BankIssueDto {
+  code: string;
+  message: string;
+  params?: Record<string, string>;
+}
+interface ImportSummaryDto {
+  bankId: string;
+  fileName: string;
+  format: string;
+  from?: string;
+  to?: string;
+  opening?: string;
+  closing?: string;
+  counts: { new: number; duplicate: number; uncertain: number; pending: number };
+  warnings: BankIssueDto[];
+}
+export interface ImportReportDto extends ImportSummaryDto {
+  importId?: string;
+  items: { transaction: BankTxDto; status: "new" | "duplicate" | "uncertain"; matched?: { bookingDate: string; name?: string; purpose: string } }[];
+}
+export interface BankImportDto extends ImportSummaryDto {
+  id: string;
+  duplicates: { bookingDate: string; amount: string; name?: string; purpose: string }[];
+  status: "active" | "undone";
+  createdAt: string;
+  canUndo: boolean;
+}
+export interface BankFileInput {
+  fileName: string;
+  /** base64 */
+  data: string;
+  bankId?: string;
+}
+
+export function bankApi(companyId: string) {
+  const c = `/companies/${companyId}`;
+  return {
+    preview: (f: BankFileInput) => api<ImportReportDto>(`${c}/bank-imports/preview`, { method: "POST", body: f }),
+    import: (f: BankFileInput) => api<ImportReportDto>(`${c}/bank-imports`, { method: "POST", body: f }),
+    imports: () => api<BankImportDto[]>(`${c}/bank-imports`),
+    undo: (id: string) => api<{ removed: number }>(`${c}/bank-imports/${id}/undo`, { method: "POST", body: {} }),
+    transactions: () => api<StoredBankTxDto[]>(`${c}/bank-transactions`),
+    decide: (ids: string[], decision: "new" | "duplicate") => api<void>(`${c}/bank-transactions/decide`, { method: "POST", body: { ids, decision } }),
+  };
+}

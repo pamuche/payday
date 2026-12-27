@@ -4,6 +4,7 @@ import { TenantRepo, type Db } from "@payday/db";
 import { UUID_V7_PATTERN } from "@payday/core";
 import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
+import { registerBankRoutes } from "./bank-routes.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
 import { checkLogo, LOGO_MAX_BYTES } from "./logo.js";
 
@@ -111,8 +112,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return reply.code(204).send();
   });
 
-  if (opts.db && opts.data)
-    registerLedgerRoutes(app, { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" });
+  if (opts.db && opts.data) {
+    const routes = { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" };
+    registerLedgerRoutes(app, routes); // also sets the error handler
+    registerBankRoutes(app, routes);
+  }
 
   if (opts.uiDir) {
     await app.register(fastifyStatic, { root: opts.uiDir, wildcard: false });

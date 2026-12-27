@@ -1,0 +1,27 @@
+# DKB (PLAN D0). FinTS settings are added with M10.
+id: dkb
+name: DKB
+blz: ["12030000"]
+csv:
+  - id: dkb-csv
+    source: "Online banking since 2023, Umsatzliste CSV; column names as read by github.com/hamvocke/dkb2homebank (checked 2026-12-27)"
+    verified: true
+    date_format: DD.MM.YY
+    amount_format: de-DE
+    # Lines above the table: account IBAN, period and balance.
+    period_label: Zeitraum
+    balance_label: Kontostand vom
+    columns:
+      booking_date: Buchungsdatum
+      value_date: Wertstellung
+      name_in: Zahlungspflichtige*r
+      name_out: Zahlungsempfänger*in
+      purpose: Verwendungszweck
+      booking_text: Umsatztyp
+      iban: IBAN
+      amount: ["Betrag (€)", Betrag]
+      creditor_id: Gläubiger-ID
+      mandate_id: Mandatsreferenz
+      status: Status
+    # Not booked yet: skipped, the bank changes them later (D7).
+    pending: [Vorgemerkt]

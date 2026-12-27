@@ -181,6 +181,28 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 | several tax code files | a second file loads next to `de-ust`; duplicate ids are refused; a chart is checked against the file its manifest names; unknown files are refused |
 | cross-file checks | a legal form needing a role the chart lacks, unknown closing steps and shrinking size limits are refused; chart issues name the chart folder |
 
+**[banks.test.ts](../packages/data/test/banks.test.ts)** — bank profiles `banks/*.yaml` (D0): GLS, DKB and ING load with a CSV layout and its source; duplicate ids are refused; all mistakes in a layout are named
+
+### Bank files — `packages/bank/test/`
+
+**[parse.test.ts](../packages/bank/test/parse.test.ts)** — CAMT, MT940 and CSV (D6), against hand-written results in `tests/fixtures/expected/bank/`
+
+| Test | What it protects |
+|---|---|
+| each format | the fixture statements give the expected dates, amounts, names, IBANs, purposes and balances; GLS January is the same as CAMT, MT940 and CSV |
+| period, pending, references | the period comes from the file; pending DKB transactions are counted and left out; "NOTPROVIDED" is no reference; a CSV layout not yet compared with a real export gives a hint |
+| CAMT | zip of several files, CAMT.052, namespace prefixes, entries not booked yet, returned payments, collective bookings stay one transaction |
+| MT940 | signs D/C/RD/RC, booking date over the turn of the year, Windows-1252, BLZ/account → IBAN |
+| refused files | empty, unknown, damaged or cut off, foreign currency, fractions of a cent, impossible dates, DOCTYPE, mixed zip: each with its own reason |
+
+**[dedupe.test.ts](../packages/bank/test/dedupe.test.ts)** — duplicates (D7) and balance check (D7a)
+
+| Test | What it protects |
+|---|---|
+| duplicates | same file twice → 0 new; overlap → only the new part; identical twins stay two; the same month in another format gives nothing twice, unclear ones are flagged; reused references don't hide a second payment |
+| property | any list imported in two overlapping parts keeps every transaction exactly once |
+| balance | missing transaction, gap with its dates, overlap, wrong opening balance, older files, several statements on one day |
+
 ### Database — `packages/db/test/`
 
 **[repo.test.ts](../packages/db/test/repo.test.ts)** — runs once on SQLite and once on Postgres
@@ -272,7 +294,22 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
 
+**[bank-api.test.ts](../packages/server/test/bank-api.test.ts)** — bank file import (D6, D7, D7a, D7b), once on SQLite and once on Postgres
+
+| Test | What it protects |
+|---|---|
+| preview and import | the preview writes nothing; the account is found by IBAN |
+| duplicates | same file twice, overlap, CSV after CAMT; a decision for a possible duplicate is remembered and can be taken back; the history lists duplicates that were not imported |
+| undo | removes exactly the import's transactions, once; refused when one is booked; a decided duplicate counts again when its original is removed |
+| at the same moment | three imports of one file at once store it once |
+| refused | wrong or unknown account, unreadable files, bad input: nothing is stored |
+| bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
+| tenant isolation | another tenant gets 404 on every route |
+
 ### Web interface — `packages/ui/test/`
+
+**[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64
+
 
 **[fixtures-load.test.ts](../packages/server/test/fixtures-load.test.ts)** — `make fixtures` / `pnpm fixtures:load`, once on SQLite and once on Postgres
 
@@ -525,6 +562,8 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | no account numbers in code | `packages/core/src` and `modules/` contain no quoted 3–5 digit numbers; special accounts are found by role |
 
 ### Browser tests — `tests/e2e/`
+
+**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained. Run: `make e2e-test F=bank`
 
 **[smoke.spec.ts](../tests/e2e/smoke.spec.ts)** — runs against the app started with Docker
 

@@ -14,7 +14,8 @@
     "partners": "Geschäftspartner",
     "chart": "Kontenrahmen",
     "taxCodes": "Steuerschlüssel",
-    "companySettings": "Firmeneinstellungen"
+    "companySettings": "Firmeneinstellungen",
+    "bank": "Bank"
   },
   "company": {
     "noneYet": "Noch keine Firma angelegt.",
@@ -633,6 +634,68 @@
     "before": "vorher",
     "after": "nachher"
   },
+  "bank": {
+    "title": "Bank",
+    "subtitle": "Kontoauszüge importieren und Umsätze ansehen",
+    "import": "Kontoauszug importieren",
+    "account": "Bankkonto",
+    "auto": "automatisch (nach IBAN)",
+    "file": "Datei",
+    "hint": "CAMT.053/.052 (auch als ZIP), MT940 oder CSV von GLS, DKB und ING. Es wird noch nichts gebucht.",
+    "noBanks": "Noch kein Bankkonto eingerichtet. Lege es in den Firmeneinstellungen an.",
+    "toSettings": "Bankkonto einrichten",
+    "preview": "Vorschau: {{file}}",
+    "period": "Zeitraum",
+    "opening": "Anfangssaldo",
+    "closing": "Endsaldo",
+    "run": "Importieren",
+    "done": "{{file}}: {{new}} neu, {{duplicate}} schon vorhanden, mögliche Duplikate: {{uncertain}}.",
+    "transactions": "Umsätze",
+    "allAccounts": "Alle Konten",
+    "search": "Umsätze durchsuchen",
+    "emptyTransactions": "Noch keine Umsätze. Importiere oben einen Kontoauszug.",
+    "nothingFound": "Keine Umsätze passen zu dieser Auswahl.",
+    "history": "Importe",
+    "emptyHistory": "Noch keine Importe.",
+    "undo": "Rückgängig",
+    "undoConfirm": "Umsätze entfernen ({{n}})?",
+    "undoneMessage": "{{file}}: Import rückgängig gemacht, entfernte Umsätze: {{n}}.",
+    "undone": "rückgängig gemacht",
+    "isDuplicate": "Ist ein Duplikat",
+    "isNew": "Ist ein neuer Umsatz",
+    "allDuplicates": "Alle als Duplikat ({{n}})",
+    "uncertainHint": "Mögliche Duplikate: {{n}}. Diese Umsätze ähneln schon importierten und zählen erst mit, wenn du sie als neu bestätigst.",
+    "similarTo": "ähnlich: {{date}} {{name}}",
+    "duplicates": "Schon vorhanden ({{n}})",
+    "more": "{{n}} weitere anzeigen",
+    "count": {
+      "new": "Neu",
+      "duplicate": "Schon vorhanden",
+      "uncertain": "Mögliche Duplikate",
+      "pending": "Vorgemerkt (ausgelassen)"
+    },
+    "status": {
+      "new": "neu",
+      "duplicate": "schon vorhanden",
+      "uncertain": "mögliches Duplikat",
+      "imported": "importiert"
+    },
+    "filter": {
+      "all": "Alle",
+      "uncertain": "Zu prüfen",
+      "duplicate": "Duplikate"
+    },
+    "col": {
+      "date": "Datum",
+      "name": "Name",
+      "purpose": "Verwendungszweck",
+      "amount": "Betrag",
+      "status": "Status",
+      "file": "Datei",
+      "imported": "Importiert am",
+      "counts": "Neu / vorhanden / unklar"
+    }
+  },
   "issue": {
     "amount": "Ungültiger Betrag.",
     "empty": "Die Buchung hat keine Zeilen.",
@@ -702,6 +765,31 @@
     "rate_required": "Mindestens ein Steuersatz ist nötig.",
     "rate_invalid": "Ungültiger Satz {{value}} (Prozent, z. B. 19 oder 5,5).",
     "rate_order": "Die Zeiträume müssen nach Datum geordnet sein, jeder mit eigenem Beginn.",
-    "rate_locked": "Es gibt Buchungen bis {{date}}; Sätze bis dahin bleiben unverändert. Neuen Satz ab einem späteren Datum anlegen."
+    "rate_locked": "Es gibt Buchungen bis {{date}}; Sätze bis dahin bleiben unverändert. Neuen Satz ab einem späteren Datum anlegen.",
+    "cfg_bank_used": "Für das Bankkonto {{value}} gibt es importierte Umsätze: ID und IBAN bleiben, und es kann nicht entfernt werden.",
+    "bank_date": "Ungültiges Datum „{{value}}“ ({{where}}).",
+    "bank_amount": "Ungültiger Betrag „{{value}}“ ({{where}}).",
+    "bank_currency": "Nur Konten und Umsätze in EUR werden unterstützt, nicht {{currency}}.",
+    "bank_file_broken": "Die Datei ist beschädigt oder unvollständig. Bitte neu bei der Bank herunterladen.",
+    "bank_no_statement": "Die Datei enthält keinen Kontoauszug.",
+    "bank_file_empty": "Die Datei ist leer.",
+    "bank_file_unknown": "Unbekanntes Format. Möglich sind CAMT.053/.052, MT940 und CSV von GLS, DKB und ING.",
+    "bank_file_too_large": "Die Datei ist zu groß.",
+    "bank_zip": "Die ZIP-Datei ist verschlüsselt oder ungewöhnlich gepackt ({{name}}).",
+    "bank_zip_mixed": "Die ZIP-Datei enthält verschiedene Formate. Bitte einzeln importieren.",
+    "bank_several_accounts": "Die CSV-Datei enthält mehrere Konten. Bitte je Konto eine Datei exportieren.",
+    "bank_layout_unverified": "Das CSV-Format {{layout}} wurde noch nicht mit einem echten Export abgeglichen. Bitte die Umsätze prüfen.",
+    "bank_balance_mismatch": "Der Auszug geht nicht auf: Anfangssaldo und Umsätze ergeben {{expected}}, der Endsaldo ist {{actual}}.",
+    "bank_opening_mismatch": "Der Saldo am {{date}} müsste nach den bisherigen Importen {{expected}} sein, im Auszug steht {{actual}}.",
+    "bank_gap": "Lücke: Umsätze vom {{from}} bis {{to}} fehlen.",
+    "bank_overlap": "{{from}} bis {{to}} wurde schon einmal importiert.",
+    "bank_not_configured": "Das Bankkonto {{bank}} ist nicht eingerichtet.",
+    "bank_choose": "Die Datei nennt kein Konto. Bitte das Bankkonto auswählen.",
+    "bank_iban_unknown": "Für die IBAN {{iban}} ist kein Bankkonto eingerichtet. Lege es an oder wähle das Bankkonto aus.",
+    "bank_iban_mismatch": "Die Datei gehört zu {{iban}}, nicht zu {{own}}.",
+    "bank_iban_missing": "Die Datei enthält mehrere Konten. Bitte zuerst die IBAN des Bankkontos in den Firmeneinstellungen eintragen.",
+    "bank_other_accounts": "Nicht importiert: Auszüge von {{iban}}.",
+    "bank_undone": "Der Import ist schon rückgängig gemacht.",
+    "bank_undo_booked": "Ein Umsatz aus diesem Import ist schon gebucht. Der Import kann nicht mehr rückgängig gemacht werden."
   }
 }
