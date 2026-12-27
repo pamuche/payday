@@ -557,7 +557,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 | Test | What it protects |
 |---|---|
-| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart) and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate filters, kept per tab; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart) and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate icon dropdowns in the header, kept per tab; "+" adds an account; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart, SuSa and journal rows |
 
 **[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCompany, openFilters } from "./helpers.js";
+import { createCompany, choose } from "./helpers.js";
 
 // SuSa: all accounts of the chart as a tree (groups from the chart data), an own account added
 // from the SuSa, account colours on SuSa, journal and Kontoblatt rows (B2).
@@ -16,10 +16,9 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
 
   await page.getByRole("link", { name: "SuSa" }).click();
   await expect(page.getByTestId("susa-101")).toHaveCount(0); // flat: only accounts with bookings
-  await openFilters(page);
-  await page.getByTestId("susa-accounts").selectOption("all");
+  await choose(page, "susa-accounts", "all");
   await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // flat list of all accounts, with zeros
-  await page.getByTestId("susa-structure").selectOption("numbers");
+  await choose(page, "susa-structure", "numbers");
   await expect(page.getByTestId("susa-group-1")).toContainText("Aktiva");
   await expect(page.getByTestId("susa-101")).toContainText("Zweitkonto"); // every account, with zeros
   await expect(page.getByTestId("susa-group-5")).toContainText("40,00");
@@ -41,37 +40,36 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
 
   // both filters are remembered (per tab)
   await page.reload();
-  await expect(page.getByTestId("susa-structure")).toHaveValue("numbers");
-  await expect(page.getByTestId("susa-accounts")).toHaveValue("all");
+  await expect(page.getByTestId("susa-structure")).toHaveAttribute("data-value", "numbers");
+  await expect(page.getByTestId("susa-accounts")).toHaveAttribute("data-value", "all");
 
   // second structure: Bilanz / GuV positions (HGB § 266 / § 275), remembered
-  await page.getByTestId("susa-structure").selectOption("positions");
+  await choose(page, "susa-structure", "positions");
   await expect(page.getByTestId("susa-group-aktiva")).toContainText("Bilanz – Aktiva");
   await expect(page.getByTestId("susa-group-guv.6")).toContainText("6. Sonstige Aufwendungen");
   await expect(page.getByTestId("susa-group-guv.6")).toContainText("40,00");
   await expect(page.getByTestId("susa-590")).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId("susa-structure")).toHaveValue("positions");
+  await expect(page.getByTestId("susa-structure")).toHaveAttribute("data-value", "positions");
 
   // third structure: EÜR lines from the chart's euer-map.yaml; "with a balance" filters inside it
-  await page.getByTestId("susa-structure").selectOption("euer");
+  await choose(page, "susa-structure", "euer");
   await expect(page.getByTestId("susa-group-ausgaben")).toContainText("EÜR – Betriebsausgaben");
   await expect(page.getByTestId("susa-group-euer.a.zinsen")).toContainText("40,00");
   await expect(page.getByTestId("susa-101")).toBeVisible(); // "all": money accounts under "Ohne Zuordnung"
-  await openFilters(page);
-  await page.getByTestId("susa-accounts").selectOption("balance");
+  await choose(page, "susa-accounts", "balance");
   await expect(page.getByTestId("susa-101")).toHaveCount(0);
   await expect(page.getByTestId("susa-590")).toBeVisible();
 
   // a second SuSa tab with another grouping; each tab keeps its own
   await page.getByTestId("tab-duplicate").click();
-  await expect(page.getByTestId("susa-structure")).toHaveValue("euer");
-  await page.getByTestId("susa-structure").selectOption("positions");
+  await expect(page.getByTestId("susa-structure")).toHaveAttribute("data-value", "euer");
+  await choose(page, "susa-structure", "positions");
   await page.getByTestId("tab-0").getByRole("tab").click();
-  await expect(page.getByTestId("susa-structure")).toHaveValue("euer");
+  await expect(page.getByTestId("susa-structure")).toHaveAttribute("data-value", "euer");
   await page.getByTestId("tab-1").getByRole("tab").click();
-  await expect(page.getByTestId("susa-structure")).toHaveValue("positions");
-  await page.getByTestId("susa-structure").selectOption("numbers");
+  await expect(page.getByTestId("susa-structure")).toHaveAttribute("data-value", "positions");
+  await choose(page, "susa-structure", "numbers");
 
   // colour 590 in the chart: SuSa row and journal row are tinted
   await page.goto("/chart");

@@ -28,3 +28,10 @@ export async function openFilters(page: Page): Promise<void> {
   if (!(await page.getByTestId("filter-details").isVisible())) await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-details").waitFor();
 }
+
+/** Pick an option of an icon dropdown (e.g. SuSa "Konten", "Gliederung"). */
+export async function choose(page: Page, testId: string, value: string): Promise<void> {
+  await page.getByTestId(testId).click();
+  await page.getByTestId(`${testId}-${value}`).click();
+  await expect(page.getByTestId(testId)).toHaveAttribute("data-value", value);
+}

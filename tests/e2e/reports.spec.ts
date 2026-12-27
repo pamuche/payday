@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany, openFilters } from "./helpers.js";
+import { createCompany, choose } from "./helpers.js";
 
 // SuSa and Kontoblatt (M2). Also the plan's end-to-end case (PLAN 7.2):
 // set up a company, book, and see the result in the SuSa.
@@ -75,7 +75,6 @@ test("an empty period and 'only accounts with a balance'", async ({ page }) => {
   await page.getByTestId("period").selectOption({ label: "2. Quartal" });
   // Q2: no movement, but the March booking is in the opening balance
   await expect(page.getByTestId("susa-590").locator("td").nth(2)).toHaveText("10,00S");
-  await openFilters(page);
-  await page.getByTestId("susa-accounts").selectOption("balance");
+  await choose(page, "susa-accounts", "balance");
   await expect(page.getByTestId("susa-590")).toBeVisible();
 });

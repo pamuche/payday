@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany, openFilters } from "./helpers.js";
+import { createCompany, openFilters, choose } from "./helpers.js";
 
 // Period picker in the journal (as on SuSa and Kontoblatt); one search field in Kontoblatt and SuSa.
 async function book(page: Page, date: string, amount: string, text: string, search: string, option: RegExp) {
@@ -55,8 +55,8 @@ test("journal period, Kontoblatt and SuSa search", async ({ page }) => {
   await page.getByTestId("susa-search").fill("590");
   await expect(page.getByTestId("susa-590")).toBeVisible();
   await expect(page.getByTestId("susa-530")).toHaveCount(0);
-  await page.getByTestId("susa-structure").selectOption("numbers");
+  await choose(page, "susa-structure", "numbers");
   await expect(page.getByTestId("susa-590")).toBeVisible();
   await expect(page.getByTestId("susa-530")).toHaveCount(0);
-  await page.getByTestId("susa-structure").selectOption("flat");
+  await choose(page, "susa-structure", "flat");
 });

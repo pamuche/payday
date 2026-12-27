@@ -1,3 +1,4 @@
+import { AccountsIcon, IconSelect, PlusIcon, TreeIcon } from "../components/IconSelect";
 import { amountForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
 import { FilterButton } from "../components/FilterButton";
@@ -9,7 +10,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { chartApi, ledgerApi, type TrialBalanceRowDto } from "../api/client";
-import { Button } from "../components/ui";
 import { markStyle } from "../theme/marks";
 import { accountTree, positionTree, type Sums, type TreeNode } from "../reports/tree";
 import { AccountForm, accountInputOf } from "./Chart";
@@ -90,11 +90,8 @@ function TrialBalance({ companyId }: { companyId: string }) {
   const rowOf = useMemo(() => new Map((susa.data?.rows ?? []).map((r) => [r.account, r])), [susa.data]);
   const [text, setText] = useTabState("susa.text", "");
   const [moreOpen, setMoreOpen] = useTabState("susa.more", false);
-  const detailCount = (shown !== "booked" ? 1 : 0) + Object.values(catFilter).filter((v) => v.trim()).length;
-  const resetDetails = () => {
-    setShown("booked");
-    setCatFilter({});
-  };
+  const detailCount = Object.values(catFilter).filter((v) => v.trim()).length;
+  const resetDetails = () => setCatFilter({});
   const amounts = (s: Sums) => [s.opening, s.debit, s.credit, s.closing].flatMap((c) => (c ? amountForms(c < 0n ? -c : c) : []));
   const include = (a: { number: string; active: boolean; name?: string }, s: Sums) =>
     matchesWords([a.number, a.name ?? byNo.get(a.number)?.name ?? "", ...amounts(s)], text) &&
@@ -206,20 +203,50 @@ function TrialBalance({ companyId }: { companyId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <SearchField testId="susa-search" value={text} onChange={setText} placeholder={t("susa.search")} />
           <PeriodPicker value={range} onChange={setRange} />
-          <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />
+          {categories.length > 0 && <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />}
+          <IconSelect
+            testId="susa-accounts"
+            label={t("susa.shown")}
+            icon={<AccountsIcon />}
+            value={shown}
+            onChange={setShown}
+            options={[
+              { value: "booked", label: t("susa.shownBooked") },
+              { value: "balance", label: t("susa.shownBalance") },
+              { value: "all", label: t("susa.shownAll", { chart: data?.chartId ?? "" }) },
+            ]}
+          />
+          <IconSelect
+            testId="susa-structure"
+            label={t("susa.structure")}
+            icon={<TreeIcon />}
+            value={structure}
+            onChange={(v) => {
+              setStructure(v);
+              setCollapsedList([]);
+            }}
+            options={[
+              { value: "flat", label: t("susa.flat") },
+              { value: "numbers", label: t("susa.byNumbers") },
+              { value: "positions", label: t("susa.byPositions") },
+              ...(hasEuer ? [{ value: "euer" as const, label: t("susa.byEuer") }] : []),
+            ]}
+          />
+          <button
+            type="button"
+            data-testid="susa-add-account"
+            aria-label={t("susa.addAccount")}
+            title={t("susa.addAccount")}
+            onClick={() => { setAdded(undefined); setEditingNo(undefined); setAdding(true); }}
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-sm border border-border-strong px-2 text-text hover:bg-subtle"
+          >
+            <PlusIcon />
+          </button>
         </div>
       }
     >
-      {moreOpen && (
+      {moreOpen && categories.length > 0 && (
         <div data-testid="filter-details" className="mb-3 flex flex-col gap-3 rounded-sm border border-border p-3 text-sm">
-          <label className="flex items-center gap-2">
-            {t("susa.shown")}
-            <select data-testid="susa-accounts" value={shown} onChange={(e) => setShown(e.target.value as Shown)} className="rounded-sm border border-border bg-surface px-1.5 py-1">
-              <option value="booked">{t("susa.shownBooked")}</option>
-              <option value="balance">{t("susa.shownBalance")}</option>
-              <option value="all">{t("susa.shownAll", { chart: data?.chartId ?? "" })}</option>
-            </select>
-          </label>
           {categories.length > 0 && (
             <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
           )}
@@ -266,27 +293,6 @@ function TrialBalance({ companyId }: { companyId: string }) {
           />
         </div>
       )}
-      <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
-        <label className="flex items-center gap-2">
-          {t("susa.structure")}
-          <select
-            data-testid="susa-structure"
-            value={structure}
-            onChange={(e) => {
-              const v = e.target.value as Structure;
-              setStructure(v);
-              setCollapsedList([]);
-            }}
-            className="rounded-sm border border-border bg-surface px-1.5 py-1"
-          >
-            <option value="flat">{t("susa.flat")}</option>
-            <option value="numbers">{t("susa.byNumbers")}</option>
-            <option value="positions">{t("susa.byPositions")}</option>
-            {hasEuer && <option value="euer">{t("susa.byEuer")}</option>}
-          </select>
-        </label>
-        <Button data-testid="susa-add-account" onClick={() => { setAdded(undefined); setEditingNo(undefined); setAdding(true); }}>{t("susa.addAccount")}</Button>
-      </div>
       {susa.isError && <Notice tone="error">{errorText(susa.error)}</Notice>}
       <div className="overflow-x-auto">
         <table data-testid="susa-table" className="w-full text-sm">
