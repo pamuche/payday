@@ -1,23 +1,15 @@
 import { createHash } from "node:crypto";
 import { BankFileError, checkBalances, fingerprint, inspectCsv, matchTransactions, readBankFile, type BankFile, type BankIssue, type BankTransaction, type CsvInspection, type Match, type StoredTransaction } from "@payday/bank";
 import { Money, diffConfig, type BankSetting, type ConfigCatalog, type ConfigChange, type IsoDate } from "@payday/core";
-import { bankProfileToRaw, bankProfileToYaml, formatIssue, parseBankProfile, readBankProfile, type BankProfile, type CsvPreset } from "@payday/data";
+import { bankProfileToRaw, bankProfileToYaml, formatIssue, parseBankProfile, readBankProfile, type BankProfile, type Chart, type CsvPreset } from "@payday/data";
+import { BankInboxService, type ImportBookings } from "./bank-inbox.js";
+import { cents, clean, str, toRow, type BankTransactionRow } from "./bank-row.js";
 import type { Db, TenantContext } from "./db.js";
 import { LedgerError, LedgerService } from "./ledger.js";
 import { TenantRepo, newId, systemEnv, type Env } from "./repo.js";
 
-// Bank file import (PLAN D6, D7, D7a, D7b): stores raw bank transactions, never bookings.
-
-export type BankTransactionStatus = "imported" | "uncertain" | "duplicate";
-
-export interface BankTransactionRow extends BankTransaction {
-  id: string;
-  importId: string;
-  bankId: string;
-  status: BankTransactionStatus;
-  duplicateOf?: string;
-  entryId?: string;
-}
+// Bank file import (PLAN D6, D7, D7a, D7b): stores the raw bank transactions and has the new ones
+// booked against "Unzugeordnet" (bank-inbox.ts, E6).
 
 /** The stored transaction an incoming one was matched with. */
 export interface MatchedWith {
@@ -45,6 +37,8 @@ export interface ImportReport {
   closing?: Money;
   counts: { new: number; duplicate: number; uncertain: number; pending: number };
   warnings: BankIssue[];
+  /** What becomes of the new transactions. */
+  bookings: ImportBookings;
   items: ImportItem[];
 }
 
@@ -63,37 +57,11 @@ export interface BankImportRow {
   duplicates: { bookingDate: IsoDate; amount: string; name?: string; purpose: string }[];
   status: "active" | "undone";
   createdAt: string;
-  /** False once a transaction is linked to a booking, or when undone already. */
+  /** False once a booking of this import was touched or made by hand, or when undone already. */
   canUndo: boolean;
 }
 
 type Row = Record<string, unknown>;
-const str = (v: unknown): string | undefined => (v === null || v === undefined ? undefined : String(v));
-const cents = (v: unknown): Money | undefined => (v === null || v === undefined ? undefined : Money.fromCents(BigInt(String(v))));
-const clean = <T extends object>(o: { [K in keyof T]: T[K] | undefined }): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
-
-export function toRow(r: Row): BankTransactionRow {
-  return clean<BankTransactionRow>({
-    id: String(r.id),
-    importId: String(r.import_id),
-    bankId: String(r.bank_id),
-    status: r.status as BankTransactionStatus,
-    bookingDate: String(r.booking_date),
-    valueDate: String(r.value_date),
-    amount: cents(r.amount)!,
-    purpose: String(r.purpose),
-    name: str(r.name),
-    iban: str(r.iban),
-    bic: str(r.bic),
-    bookingText: str(r.booking_text),
-    endToEndId: str(r.end_to_end_id),
-    mandateId: str(r.mandate_id),
-    creditorId: str(r.creditor_id),
-    bankRef: str(r.bank_ref),
-    duplicateOf: str(r.duplicate_of),
-    entryId: str(r.entry_id),
-  });
-}
 
 const refuse = (code: string, message: string, params?: Record<string, string>): never => {
   throw new BankFileError({ code, message, ...(params ? { params } : {}) });
@@ -143,24 +111,31 @@ function ownPreset(p: BankProfile): CsvPreset {
 export class BankImportService {
   private readonly repo: TenantRepo;
   private readonly ledger: LedgerService;
+  private readonly inbox: BankInboxService;
 
   constructor(
     private readonly db: Db,
     private readonly ctx: TenantContext,
     catalog: ConfigCatalog,
     private readonly profiles: ReadonlyMap<string, BankProfile>,
+    charts: ReadonlyMap<string, Chart>,
     private readonly env: Env = systemEnv,
   ) {
     this.repo = new TenantRepo(db, ctx, env);
     this.ledger = new LedgerService(db, ctx, catalog, env);
+    this.inbox = new BankInboxService(db, ctx, catalog, charts, env);
   }
 
-  /** `lock`: one import, undo or decision per company at a time (the duplicate check must see the others). */
+  /**
+   * `lock`: one import, undo or decision per company at a time (the duplicate check must see the
+   * others). It is the ledger's lock, as they book too; a second lock could deadlock with a posting.
+   */
   private tx<T>(companyId: string, fn: (db: Db) => Promise<T>, lock = false): Promise<T> {
     this.repo.assertCompanyAllowed(companyId);
     return this.db.tx(async (db) => {
-      const own = await db.all(`SELECT id FROM company WHERE id = ? AND tenant_id = ?${lock && db.dialect === "pg" ? " FOR UPDATE" : ""}`, [companyId, this.ctx.tenantId]);
+      const own = await db.all("SELECT id FROM company WHERE id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
       if (own.length !== 1) throw new LedgerError("company not accessible");
+      if (lock) await this.ledger.lockLedger(db, companyId);
       return fn(db);
     }, this.ctx);
   }
@@ -225,9 +200,16 @@ export class BankImportService {
         closing: statements.at(-1)?.closing,
         counts: { new: count("new"), duplicate: count("duplicate"), uncertain: count("uncertain"), pending: statements.reduce((n, s) => n + s.pending, 0) },
         warnings: [...file.warnings, ...warnings, ...balances],
+        bookings: { posted: 0, draft: 0, open: 0 },
         items,
       });
-      if (save) report.importId = await this.store(db, companyId, report, input.data);
+      const fresh = incoming.flatMap((t, i): BankTransactionRow[] => (isNew.has(t) ? [{ ...t, id: `new-${i}`, importId: "", bankId: bank.id, status: "imported" }] : []));
+      report.bookings = await this.inbox.planIn(db, companyId, fresh);
+      if (fresh.length > 0 && report.bookings.account === undefined) report.warnings.push({ code: "bank_no_unassigned", message: "the chart has no account for unassigned transactions; nothing is booked" });
+      if (save) {
+        report.importId = await this.store(db, companyId, report, input.data);
+        await this.inbox.bookIn(db, companyId, { importId: report.importId });
+      }
       return report;
     }, save);
   }
@@ -366,8 +348,11 @@ export class BankImportService {
   /** Import history, newest first (D7b). */
   imports(companyId: string): Promise<BankImportRow[]> {
     return this.tx(companyId, async (db) => {
+      const removable = await this.ledger.untouchedImportsIn(db, companyId, await this.ledger.loadContext(db, companyId));
       const linked = new Set(
-        (await db.all<Row>("SELECT DISTINCT import_id FROM bank_transaction WHERE company_id = ? AND tenant_id = ? AND entry_id IS NOT NULL", [companyId, this.ctx.tenantId])).map((r) => String(r.import_id)),
+        (await db.all<Row>("SELECT import_id, entry_id FROM bank_transaction WHERE company_id = ? AND tenant_id = ? AND entry_id IS NOT NULL", [companyId, this.ctx.tenantId]))
+          .filter((r) => !removable.has(String(r.entry_id)))
+          .map((r) => String(r.import_id)),
       );
       const rows = await db.all<Row>("SELECT * FROM bank_import WHERE company_id = ? AND tenant_id = ? ORDER BY id DESC", [companyId, this.ctx.tenantId]);
       return rows.map((r) => {
@@ -394,7 +379,13 @@ export class BankImportService {
 
   transactions(companyId: string): Promise<BankTransactionRow[]> {
     return this.tx(companyId, async (db) =>
-      (await db.all<Row>("SELECT * FROM bank_transaction WHERE company_id = ? AND tenant_id = ? ORDER BY booking_date DESC, id DESC", [companyId, this.ctx.tenantId])).map(toRow),
+      (
+        await db.all<Row>(
+          `SELECT t.*, e.status AS entry_status FROM bank_transaction t LEFT JOIN journal_entry e ON e.id = t.entry_id
+            WHERE t.company_id = ? AND t.tenant_id = ? ORDER BY t.booking_date DESC, t.id DESC`,
+          [companyId, this.ctx.tenantId],
+        )
+      ).map(toRow),
     );
   }
 
@@ -412,19 +403,25 @@ export class BankImportService {
         await this.repo.logChange(db, companyId, "bank_transaction", id, Number(r.version), "update");
         await this.repo.appendAuditIn(db, { companyId, action: "bank_duplicate_decision", entity: "bank_transaction", entityId: id, data: { decision } });
       }
+      if (decision === "new") await this.inbox.bookIn(db, companyId, { ids });
     }, true);
   }
 
-  /** Removes exactly the import's transactions; refused once one of them is linked to a booking. */
+  /** Removes exactly the import's transactions and the bookings it made; refused once one was touched or made by hand. */
   undo(companyId: string, importId: string): Promise<{ removed: number }> {
     return this.tx(companyId, async (db) => {
       const now = this.env.now().toISOString();
       const [imp] = await db.all<Row>("SELECT status, bank_id, file_name FROM bank_import WHERE id = ? AND company_id = ? AND tenant_id = ?", [importId, companyId, this.ctx.tenantId]);
       if (!imp) throw new LedgerError("import not found");
       if (imp.status !== "active") refuse("bank_undone", "the import is already undone");
-      // locked: a booking at the same moment must see the rows gone, or be seen here
-      const rows = await db.all<Row>(`SELECT id, version, entry_id FROM bank_transaction WHERE import_id = ?${db.dialect === "pg" ? " FOR UPDATE" : ""}`, [importId]);
-      if (rows.some((r) => r.entry_id !== null)) refuse("bank_undo_booked", "a transaction of this import is already booked");
+      const ledgerCtx = await this.ledger.loadContext(db, companyId);
+      const removable = await this.ledger.untouchedImportsIn(db, companyId, ledgerCtx);
+      const booked = (await db.all<Row>("SELECT entry_id FROM bank_transaction WHERE import_id = ? AND entry_id IS NOT NULL", [importId])).map((r) => String(r.entry_id));
+      if (booked.some((e) => !removable.has(e))) refuse("bank_undo_booked", "a transaction of this import is already assigned or booked by hand");
+      for (const e of booked)
+        if (removable.get(e) === "draft") await this.ledger.deleteDraftIn(db, companyId, e);
+        else await this.ledger.deletePostedIn(db, companyId, e, ledgerCtx);
+      const rows = await db.all<Row>("SELECT id, version FROM bank_transaction WHERE import_id = ?", [importId]);
       // Transactions of other imports compared with one of these are the only ones left: they count again.
       const freed = await db.all<Row>(
         `UPDATE bank_transaction SET status = 'imported', duplicate_of = NULL, updated_at = ?, version = version + 1, origin_device = ?
@@ -436,7 +433,8 @@ export class BankImportService {
       for (const r of rows) await this.repo.logChange(db, companyId, "bank_transaction", String(r.id), Number(r.version) + 1, "delete");
       const [v] = await db.all<Row>("UPDATE bank_import SET status = 'undone', updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? RETURNING version", [now, this.ctx.deviceId, importId]);
       await this.repo.logChange(db, companyId, "bank_import", importId, Number(v!.version), "update");
-      await this.repo.appendAuditIn(db, { companyId, action: "undo_bank_import", entity: "bank_import", entityId: importId, data: { bank: imp.bank_id, file: imp.file_name, removed: rows.length } });
+      await this.repo.appendAuditIn(db, { companyId, action: "undo_bank_import", entity: "bank_import", entityId: importId, data: { bank: imp.bank_id, file: imp.file_name, removed: rows.length, bookings: booked.length } });
+      if (freed.length > 0) await this.inbox.bookIn(db, companyId, { ids: freed.map((r) => String(r.id)) });
       return { removed: rows.length };
     }, true);
   }

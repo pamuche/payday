@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { bankApi, ledgerApi, type BankFileInput, type BankImportDto, type BankIssueDto, type ImportConfigDto, type ImportReportDto, type StoredBankTxDto } from "../api/client";
 import { ConfigEditor, ConfigList, type EditorStart } from "../bank/ImportConfigs";
 import { Inbox } from "../bank/Inbox";
-import { filterTransactions, toBase64, type StatusFilter } from "../bank/list";
+import { bookingsText, filterTransactions, toBase64, type StatusFilter } from "../bank/list";
 import { INPUT, ProblemNotice, TxTable, issueCodes, useLang } from "../bank/shared";
 import { formatCents } from "../booking/format";
 import { useCompany } from "../company";
@@ -16,7 +16,7 @@ import { formatDateText } from "../dates";
 import { issueText } from "../issues";
 
 // Bank (D6, D7): import a statement file with a preview, decide possible duplicates, see the
-// transactions and the import history. "Zu buchen" books them (E6).
+// transactions and the import history. The import books them on "Unzugeordnet" (E6).
 
 export function BankPage() {
   const { t } = useTranslation();
@@ -37,15 +37,13 @@ function Bank({ companyId }: { companyId: string }) {
   const imports = useQuery({ queryKey: ["bank-imports", companyId], queryFn: api.imports });
   const configs = useQuery({ queryKey: ["import-configs", companyId], queryFn: api.configs });
   const open = useQuery({ queryKey: ["bank-open", companyId], queryFn: api.open });
-  const accounts = useQuery({ queryKey: ["accounts", companyId], queryFn: () => ledgerApi(companyId).accounts() });
-  const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: ledgerApi(companyId).taxCodes });
   const [message, setMessage] = useState<string>();
   const [editor, setEditor] = useState<EditorStart>();
   // a sample file goes on to the import once its configuration is saved
   const [queued, setQueued] = useState<BankFileInput>();
-  const error = config.error ?? transactions.error ?? imports.error ?? configs.error ?? open.error ?? accounts.error ?? taxCodes.error;
+  const error = config.error ?? transactions.error ?? imports.error ?? configs.error ?? open.error;
   if (error) return <ProblemNotice error={error} />;
-  if (!config.data || !transactions.data || !imports.data || !configs.data || !open.data || !accounts.data || !taxCodes.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
+  if (!config.data || !transactions.data || !imports.data || !configs.data || !open.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
   const banks = config.data.banks.map((b) => ({ id: b.id, label: b.iban ? `${b.id} · ${b.iban}` : b.id }));
   return (
     <div className="flex flex-col gap-4">
@@ -74,9 +72,7 @@ function Bank({ companyId }: { companyId: string }) {
           }}
         />
       )}
-      {transactions.data.length > 0 && (
-        <Inbox companyId={companyId} transactions={transactions.data} open={open.data} accounts={accounts.data} taxCodes={taxCodes.data} onMessage={setMessage} />
-      )}
+      <Inbox companyId={companyId} transactions={transactions.data} open={open.data} onMessage={setMessage} />
       <Transactions companyId={companyId} rows={transactions.data} banks={banks} />
       <History companyId={companyId} rows={imports.data} onMessage={setMessage} />
       <ConfigList
@@ -92,9 +88,10 @@ function Bank({ companyId }: { companyId: string }) {
   );
 }
 
-const useRefresh = (companyId: string) => {
+/** Imports book: journal, balances and lists all change. */
+const useRefresh = () => {
   const qc = useQueryClient();
-  return () => Promise.all(["bank-transactions", "bank-imports", "bank-open"].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })));
+  return () => qc.invalidateQueries();
 };
 
 function ImportPanel({ companyId, banks, configs, queued, onMessage, onConfigure }: {
@@ -106,7 +103,7 @@ function ImportPanel({ companyId, banks, configs, queued, onMessage, onConfigure
   onConfigure: (sample: { fileName: string; data: string }) => void;
 }) {
   const { t } = useTranslation();
-  const refresh = useRefresh(companyId);
+  const refresh = useRefresh();
   const api = bankApi(companyId);
   const [bankId, setBankId] = useState("");
   const [configId, setConfigId] = useState("");
@@ -122,7 +119,7 @@ function ImportPanel({ companyId, banks, configs, queued, onMessage, onConfigure
   const save = useMutation({
     mutationFn: (f: BankFileInput) => api.import(f),
     onSuccess: async (r) => {
-      onMessage(t("bank.done", { file: r.fileName, ...r.counts }));
+      onMessage([t("bank.done", { file: r.fileName, ...r.counts }), bookingsText(t, r.bookings)].filter(Boolean).join(" "));
       close();
       await refresh();
     },
@@ -228,6 +225,7 @@ function Preview({ r }: { r: ImportReportDto }) {
         ))}
       </dl>
       <Warnings list={r.warnings} />
+      {r.counts.new > 0 && r.bookings.account && <p data-testid="bank-bookings" className="text-sm">{bookingsText(t, r.bookings)}</p>}
       <TxTable
         testId="bank-preview-table"
         rows={r.items.map((i, n) => ({
@@ -255,7 +253,7 @@ function Warnings({ list }: { list: BankIssueDto[] }) {
 function Transactions({ companyId, rows, banks }: { companyId: string; rows: StoredBankTxDto[]; banks: { id: string; label: string }[] }) {
   const { t } = useTranslation();
   const lang = useLang();
-  const refresh = useRefresh(companyId);
+  const refresh = useRefresh();
   const [q, setQ] = useState("");
   const [bankId, setBankId] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -263,8 +261,7 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
     mutationFn: (d: { ids: string[]; decision: "new" | "duplicate" }) => bankApi(companyId).decide(d.ids, d.decision),
     onSettled: refresh,
   });
-  const qc = useQueryClient();
-  const unlink = useMutation({ mutationFn: (id: string) => bankApi(companyId).unlink(id), onSettled: () => qc.invalidateQueries() });
+  const unlink = useMutation({ mutationFn: (id: string) => bankApi(companyId).unlink(id), onSettled: refresh });
   const byId = new Map(rows.map((r) => [r.id, r]));
   const uncertain = rows.filter((r) => r.status === "uncertain");
   const list = filterTransactions(rows, { q, bankId, status }, lang);
@@ -319,10 +316,10 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
                 return {
                   key: r.id,
                   tx: r,
-                  status: t(r.entryId ? "bank.status.booked" : `bank.status.${r.status}`),
+                  status: t(r.entryId ? (r.entryStatus === "draft" ? "bank.status.draft" : "bank.status.booked") : `bank.status.${r.status}`),
                   muted: r.status === "duplicate",
                   note: r.status !== "imported" && original ? t("bank.similarTo", { date: formatDateText(original.bookingDate, lang), name: original.name ?? original.purpose }) : undefined,
-                  actions: r.entryId ? (
+                  actions: r.entryId ? r.auto ? undefined : (
                     <button type="button" data-testid="bank-unlink" title={t("bank.unlinkHint")} disabled={unlink.isPending} className="ml-2 min-h-6 text-xs text-muted underline-offset-2 hover:underline" onClick={() => unlink.mutate(r.id)}>{t("bank.unlink")}</button>
                   ) : r.status === "imported" ? undefined : <span className="flex flex-wrap gap-2 py-1">{r.status === "uncertain" && button(r, "duplicate")}{button(r, "new")}</span>,
                 };
@@ -338,7 +335,7 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
 function History({ companyId, rows, onMessage }: { companyId: string; rows: BankImportDto[]; onMessage: (m: string | undefined) => void }) {
   const { t } = useTranslation();
   const lang = useLang();
-  const refresh = useRefresh(companyId);
+  const refresh = useRefresh();
   const [confirm, setConfirm] = useState<string>();
   const undo = useMutation({
     mutationFn: (r: BankImportDto) => bankApi(companyId).undo(r.id).then((x) => ({ ...x, file: r.fileName })),

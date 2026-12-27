@@ -2,6 +2,7 @@
 bank_default: "1800"
 kasse: "1600"
 geldtransit: "1460"
+unzugeordnet: "3630" # imported bank transactions until their Gegenkonto is known
 forderungen_ll: "1200"
 verbindlichkeiten_ll: "3300"
 vorsteuer_7: "1401"

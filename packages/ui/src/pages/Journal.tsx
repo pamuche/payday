@@ -222,6 +222,18 @@ function Journal({ companyId }: { companyId: string }) {
     onError: (e) => setMessage({ tone: "error", text: errorText(e) }),
   });
 
+  const chosenDrafts = (drafts.data ?? []).filter((d) => selected.has(d.id)).map((d) => d.id);
+  const allDrafts = chosenDrafts.length > 0 && chosenDrafts.length === drafts.data?.length;
+  const postSelected = useMutation({
+    mutationFn: (ids: string[]) => api.postDrafts(ids),
+    onSuccess: async (r, ids) => {
+      setSelected((s) => new Set([...s].filter((id) => !ids.includes(id))));
+      setMessage({ tone: "info", text: t("journal.postedMany", { n: r.posted }) });
+      await refresh();
+    },
+    onError: (e) => setMessage({ tone: "error", text: errorText(e) }),
+  });
+
   const setF = (k: keyof typeof filter) => (e: React.ChangeEvent<HTMLInputElement>) => setFilter((f) => ({ ...f, [k]: e.target.value }));
 
   return (
@@ -236,11 +248,29 @@ function Journal({ companyId }: { companyId: string }) {
       )}
 
       {(drafts.data?.length ?? 0) > 0 && (
-        <Panel title={t("journal.drafts", { count: drafts.data!.length })}>
+        <Panel
+          title={t("journal.drafts", { count: drafts.data!.length })}
+          actions={chosenDrafts.length > 0 && (
+            <Button variant="primary" data-testid="drafts-post" disabled={postSelected.isPending} onClick={() => postSelected.mutate(chosenDrafts)}>
+              {t("journal.postSelected", { n: chosenDrafts.length })}
+            </Button>
+          )}
+        >
           <table data-testid="drafts-table" className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-strong text-left text-muted">
-                <th className="w-9 py-1.5" />
+                <th className="w-9 py-1.5">
+                  <input
+                    type="checkbox"
+                    data-testid="drafts-select-all"
+                    aria-label={t("journal.selectDrafts")}
+                    checked={allDrafts}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setSelected((s) => new Set([...[...s].filter((id) => !drafts.data!.some((d) => d.id === id)), ...(on ? drafts.data!.map((d) => d.id) : [])]));
+                    }}
+                  />
+                </th>
                 <th className="py-1.5 font-medium">{t("journal.col.date")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.text")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.accounts")}</th>

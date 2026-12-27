@@ -251,7 +251,10 @@
       "id": "ID",
       "partner": "Geschäftspartner"
     },
-    "newBooking": "Neue Buchung"
+    "newBooking": "Neue Buchung",
+    "selectDrafts": "Alle Entwürfe auswählen",
+    "postSelected": "{{n}} buchen",
+    "postedMany": "Gebuchte Entwürfe: {{n}}."
   },
   "reports": {
     "period": "Zeitraum",
@@ -641,7 +644,7 @@
     "account": "Bankkonto",
     "auto": "automatisch (nach IBAN)",
     "file": "Datei",
-    "hint": "CAMT.053/.052 (auch als ZIP), MT940 oder CSV von GLS, DKB und ING. Es wird noch nichts gebucht.",
+    "hint": "CAMT.053/.052 (auch als ZIP), MT940 oder CSV von GLS, DKB und ING. Neue Umsätze werden auf „Unzugeordnet“ gebucht, das Gegenkonto ordnest du danach im Journal zu.",
     "noBanks": "Noch kein Bankkonto eingerichtet. Lege es in den Firmeneinstellungen an.",
     "toSettings": "Bankkonto einrichten",
     "preview": "Vorschau: {{file}}",
@@ -679,7 +682,8 @@
       "duplicate": "schon vorhanden",
       "uncertain": "mögliches Duplikat",
       "imported": "importiert",
-      "booked": "gebucht"
+      "booked": "gebucht",
+      "draft": "Entwurf"
     },
     "filter": {
       "all": "Alle",
@@ -777,23 +781,25 @@
       }
     },
     "inbox": {
-      "title": "Zu buchen ({{n}})",
-      "hint": "Wähle das Gegenkonto. Gebucht werden nur die angehakten Umsätze.",
-      "empty": "Alle Umsätze sind gebucht.",
-      "book": "{{n}} buchen",
-      "done": "Gebuchte Umsätze: {{n}}.",
-      "select": "Auswählen: {{text}}",
+      "title": "Offene Umsätze ({{n}})",
+      "hint": "Diese Umsätze haben noch keine Buchung. Buchen heißt: gegen „Unzugeordnet“, das Gegenkonto ordnest du danach im Journal zu.",
+      "bookAll": "{{n}} buchen",
+      "book": "Buchen",
+      "bookAnyway": "Trotzdem buchen",
       "transaction": "Umsatz",
-      "maybeBooked": "Vermutlich schon gebucht: Nr. {{booking}} vom {{date}}, {{text}}",
+      "actions": "Aktionen",
+      "maybeBooked": "Vermutlich schon gebucht: {{booking}} vom {{date}}, {{text}}",
       "link": "Ist diese Buchung",
       "linked": "Der Umsatz ist mit der vorhandenen Buchung verknüpft. Es wurde nichts neu gebucht.",
-      "split": "Rate: Tilgung {{principal}}, Zins {{interest}}",
-      "selectColumn": "Auswahl",
-      "account": "Gegenkonto",
-      "interestAccount": "Zinskonto (dann wird aufgeteilt, Tilgung aufs Gegenkonto)"
+      "number": "Nr. {{no}}"
     },
     "unlink": "lösen",
-    "unlinkHint": "Löst den Umsatz von seiner Buchung. Die Buchung bleibt, der Umsatz ist wieder offen."
+    "unlinkHint": "Löst den Umsatz von seiner Buchung. Die Buchung bleibt, der Umsatz ist wieder offen.",
+    "bookings": {
+      "posted": "{{n}} gebucht auf Konto {{account}} (Unzugeordnet).",
+      "draft": "{{n}} als Entwurf im Journal, Gegenkonto {{account}} (Unzugeordnet).",
+      "open": "{{n}} nicht gebucht, bitte unter „Offene Umsätze“ prüfen."
+    }
   },
   "issue": {
     "amount": "Ungültiger Betrag.",
@@ -889,7 +895,7 @@
     "bank_iban_missing": "Die Datei enthält mehrere Konten. Bitte zuerst die IBAN des Bankkontos in den Firmeneinstellungen eintragen.",
     "bank_other_accounts": "Nicht importiert: Auszüge von {{iban}}.",
     "bank_undone": "Der Import ist schon rückgängig gemacht.",
-    "bank_undo_booked": "Ein Umsatz aus diesem Import ist schon gebucht. Der Import kann nicht mehr rückgängig gemacht werden.",
+    "bank_undo_booked": "Eine Buchung aus diesem Import wurde schon geändert oder darf nicht mehr gelöscht werden. Der Import kann nicht mehr rückgängig gemacht werden.",
     "bank_config_invalid": "Die Import-Konfiguration ist ungültig: {{details}}",
     "bank_config_mismatch": "Die Spalten der Import-Konfiguration kommen in dieser Datei nicht vor.",
     "bank_config_not_csv": "Nur CSV-Dateien brauchen eine Konfiguration. CAMT und MT940 kannst du direkt importieren.",
@@ -897,12 +903,10 @@
     "bank_config_stale": "Die Konfiguration wurde inzwischen geändert. Bitte neu laden.",
     "bank_config_unknown": "Die Import-Konfiguration {{value}} gibt es nicht.",
     "bank_not_open": "Ein Umsatz ist schon gebucht, noch zu prüfen oder nicht mehr da. Es wurde nichts gebucht. Bitte neu laden.",
-    "bank_maybe_booked": "Ein Umsatz ist vermutlich schon gebucht: Nr. {{booking}} vom {{date}}. Es wurde nichts gebucht. Bitte die Liste prüfen.",
+    "bank_maybe_booked": "Ein Umsatz ist vermutlich schon gebucht: {{date}}, {{text}}. Es wurde nichts gebucht. Bitte die Liste prüfen.",
     "bank_link_gone": "Die Buchung passt nicht mehr zum Umsatz. Bitte neu laden.",
-    "bank_not_linked": "Der Umsatz ist mit keiner Buchung verknüpft. Bitte neu laden.",
-    "bank_transfer_twice": "Beide Seiten einer Umbuchung zwischen eigenen Bankkonten sind ausgewählt ({{date}}). Bitte nur eine Seite buchen und die andere danach verknüpfen.",
-    "bank_own_account": "Das Gegenkonto {{account}} ist das Bankkonto selbst.",
-    "bank_split": "Im Verwendungszweck stehen nicht Zins und Tilgung, die zusammen den Betrag ergeben. Bitte ein Gegenkonto wählen oder von Hand buchen.",
-    "bank_interest_same": "Gegenkonto und Zinskonto müssen verschieden sein."
+    "bank_not_linked": "Der Umsatz ist mit keiner Buchung von Hand verknüpft. Bitte neu laden.",
+    "bank_no_unassigned": "Der Kontenrahmen hat kein eigenes Konto für nicht zugeordnete Umsätze (Rolle „unzugeordnet“). Die Umsätze werden importiert, aber nicht gebucht.",
+    "draft_refused": "Es wurde nichts gebucht. Dieser Entwurf geht nicht: {{date}}, {{text}}."
   }
 }

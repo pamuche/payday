@@ -15,7 +15,7 @@ const report = (r: ImportReport) => ({ ...r, items: r.items.map((i) => ({ ...i, 
 export function registerBankRoutes(app: FastifyInstance, opts: LedgerRouteOptions): void {
   const catalog = catalogOf(opts.data);
   const service = (req: FastifyRequest) =>
-    new BankImportService(opts.db, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId }, catalog, opts.data.banks);
+    new BankImportService(opts.db, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId }, catalog, opts.data.banks, opts.data.charts);
   const uuid = (v: unknown, name: string): string => {
     if (typeof v !== "string" || !UUID_V7_PATTERN.test(v)) throw new RangeError(`invalid ${name}`);
     return v;

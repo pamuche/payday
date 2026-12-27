@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoredBankTxDto } from "../src/api/client";
-import { filterTransactions, toBase64 } from "../src/bank/list";
+import { bookingsText, filterTransactions, toBase64 } from "../src/bank/list";
 
 const row = (id: string, p: Partial<StoredBankTxDto>): StoredBankTxDto => ({ id, importId: "i", bankId: "gls", bookingDate: "2026-01-15", valueDate: "2026-01-15", amount: "-119000", purpose: "Miete Januar", status: "imported", ...p });
 const rows = [row("a", { name: "Vermieter KG" }), row("b", { bankId: "dkb", status: "uncertain", amount: "5000" }), row("c", { status: "duplicate" })];
@@ -19,5 +19,14 @@ describe("bank transaction list", () => {
   it("base64 of a large binary file", () => {
     const b = new Uint8Array(20_000).map((_, i) => i % 256);
     expect(toBase64(b)).toBe(Buffer.from(b).toString("base64"));
+  });
+});
+
+describe("what the import books", () => {
+  const t = (key: string, v: Record<string, string | number>) => `${key.split(".").at(-1)}:${v.n}@${v.account}`;
+  it("names only what happens", () => {
+    expect(bookingsText(t, { posted: 8, draft: 0, open: 1, account: "107" })).toBe("posted:8@107 open:1@107");
+    expect(bookingsText(t, { posted: 0, draft: 3, open: 0, account: "107" })).toBe("draft:3@107");
+    expect(bookingsText(t, { posted: 0, draft: 0, open: 0 })).toBe("");
   });
 });

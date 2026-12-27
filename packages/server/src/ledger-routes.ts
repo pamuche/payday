@@ -220,6 +220,14 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return reply.code(204).send();
   });
 
+  /** Post saved drafts together; all or none. */
+  app.post("/api/companies/:companyId/drafts/post", async (req, reply) => {
+    const { ids } = (req.body ?? {}) as { ids?: unknown };
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5000 || !ids.every((i) => typeof i === "string" && UUID_V7_PATTERN.test(i))) throw new RangeError("ids missing or invalid");
+    const entries = await ledger(req).postDrafts(company(req), ids as string[]);
+    return reply.code(201).send({ posted: entries.length });
+  });
+
   /** Post a draft (new or saved before): the core checks it, the service numbers and chains it. */
   app.post("/api/companies/:companyId/entries", async (req, reply) => {
     const d = draftFromBody(req.body);
@@ -513,7 +521,8 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       const par = new Map(parties.map((x) => [x.id, [x.name, x.debitorNo, x.kreditorNo].filter(Boolean).join(" ")]));
       names = { account: (n) => acc.get(n), party: (id) => par.get(id) };
     }
-    const shown = entries.filter((e) => matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want));
+    // a deleted booking (GoBD relaxed) shows only as the missing number
+    const shown = entries.filter((e) => e.status === "posted" && matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want));
     const editable = await svc.editableIds(company(req), shown);
     return shown.map((e) => ({ ...withCategories(e, cats), ...(editable.has(e.id) ? { editable: true } : {}) }));
   });

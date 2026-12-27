@@ -1,4 +1,4 @@
-import type { StoredBankTxDto } from "../api/client";
+import type { ImportBookingsDto, StoredBankTxDto } from "../api/client";
 import { formatCents } from "../booking/format";
 import { formatDateText } from "../dates";
 
@@ -23,4 +23,12 @@ export function toBase64(bytes: Uint8Array): string {
   let s = "";
   for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(s);
+}
+
+/** What became (or would become) of the imported transactions, in words. */
+export function bookingsText(t: (key: string, values: Record<string, string | number>) => string, b: ImportBookingsDto): string {
+  return (["posted", "draft", "open"] as const)
+    .filter((k) => b[k] > 0)
+    .map((k) => t(`bank.bookings.${k}`, { n: b[k], account: b.account ?? "" }))
+    .join(" ");
 }

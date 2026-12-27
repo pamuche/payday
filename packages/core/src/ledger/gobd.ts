@@ -50,6 +50,14 @@ export const GobdPolicy = {
     return mode === "strict";
   },
 
+  /**
+   * Whether a bank import posts its bookings (against "Unzugeordnet") at once. Strict keeps them as
+   * drafts: once posted, every one would need a Storno when its Gegenkonto is assigned.
+   */
+  postsImports(mode: GobdMode): boolean {
+    return mode === "relaxed";
+  },
+
   /** Switching to relaxed is refused while the current fiscal year is closed. */
   canSwitchMode(
     from: GobdMode,

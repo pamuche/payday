@@ -5,8 +5,8 @@ import { createCompany } from "./helpers.js";
 // Bank file import (D6, D7, D7a, D7b) with the fixture statements.
 const file = (path: string) => `tests/fixtures/bank/${path}`;
 
-async function companyWithBank(page: Page, prefix: string) {
-  const name = await createCompany(page, prefix);
+async function companyWithBank(page: Page, prefix: string, opts: { relaxed?: boolean } = {}) {
+  const name = await createCompany(page, prefix, opts);
   await page.getByRole("link", { name: "Bank", exact: true }).click();
   await expect(page.getByTestId("bank-none")).toBeVisible();
   await page.getByRole("link", { name: "Bankkonto einrichten" }).click();
@@ -123,34 +123,41 @@ test("unknown CSV: set up the import, save it as a file, load it in another comp
   await expect(page.getByTestId("bank-error")).toContainText("Die Import-Konfiguration ist ungültig");
 });
 
-test("anonymised GLS statement: choose the Gegenkonto and book", async ({ page }) => {
-  await companyWithBank(page, "Buchen GmbH");
-  await importFile(page, "camt052/gls-anonymous-2026-q4.xml");
-  const rows = page.getByTestId("inbox-row");
-  await expect(page.getByRole("heading", { name: "Zu buchen (62)" })).toBeVisible();
-  await expect(page.getByTestId("inbox-book")).toBeDisabled();
-  const water = rows.filter({ hasText: "Wasser Abschlag" });
-  await expect(water).toHaveCount(2);
-  for (const i of [0, 1]) {
-    await water.nth(i).getByTestId("inbox-account").fill("Bürokosten");
-    await page.keyboard.press("Enter");
-    await expect(water.nth(i).getByRole("checkbox")).toBeChecked();
-  }
-  await expect(page.getByTestId("inbox-book")).toHaveText("2 buchen");
-  await water.nth(1).getByRole("checkbox").uncheck();
-  await page.getByTestId("inbox-book").click();
-  await expect(page.getByTestId("bank-message")).toContainText("Gebuchte Umsätze: 1.");
-  await expect(page.getByRole("heading", { name: "Zu buchen (61)" })).toBeVisible();
-  await expect(water).toHaveCount(1);
-  await expect(water.getByTestId("inbox-account")).toHaveValue(/531/); // what wasn't booked keeps its choice
-  await expect(page.getByTestId("bank-table")).toContainText("gebucht");
-  await expect(page.getByTestId("bank-undo")).toHaveCount(0);
+test("strict: the import saves drafts on Unzugeordnet; the Gegenkonto is assigned and they are posted together", async ({ page }) => {
+  await companyWithBank(page, "Entwurf GmbH");
+  await page.getByTestId("bank-file").setInputFiles(file("camt052/gls-anonymous-2026-q4.xml"));
+  await expect(page.getByTestId("bank-bookings")).toHaveText("62 als Entwurf im Journal, Gegenkonto 107 (Unzugeordnet).");
+  await page.getByTestId("bank-save").click();
+  await expect(page.getByTestId("bank-message")).toContainText("62 als Entwurf im Journal");
+  await expect(page.getByTestId("inbox-table")).toHaveCount(0); // nothing left open
+  await expect(page.getByTestId("bank-table")).toContainText("Entwurf");
+  await expect(page.getByTestId("bank-undo")).toBeVisible();
+
   await page.getByRole("link", { name: "Journal", exact: true }).click();
-  await expect(page.locator("main")).toContainText("Wasser Abschlag");
+  const drafts = page.getByTestId("drafts-table");
+  await expect(drafts.locator("tbody tr")).toHaveCount(62);
+  const water = drafts.locator("tbody tr").filter({ hasText: "Wasser Abschlag" });
+  await expect(water).toHaveCount(2);
+  for (const i of [0, 1]) await water.nth(i).getByTestId("draft-select").check();
+  await page.getByTestId("batch-open").click();
+  for (const [field, account] of [["batch-from-0", "107"], ["batch-to-0", "531"]] as const) {
+    await page.getByTestId(field).fill(account);
+    await page.keyboard.press("Enter");
+  }
+  await page.getByTestId("batch-preview").click();
+  await page.getByTestId("batch-apply").click();
+  await expect(water.first()).toContainText("531");
+  if ((await page.getByTestId("drafts-post").count()) === 0) for (const i of [0, 1]) await water.nth(i).getByTestId("draft-select").check();
+  await expect(page.getByTestId("drafts-post")).toHaveText("2 buchen");
+  await page.getByTestId("drafts-post").click();
+  await expect(page.getByTestId("journal-message")).toContainText("Gebuchte Entwürfe: 2.");
+  await expect(drafts.locator("tbody tr")).toHaveCount(60);
+  await page.getByTestId("drafts-select-all").check();
+  await expect(page.getByTestId("drafts-post")).toHaveText("60 buchen");
 });
 
-test("loan instalments are split; a payment booked by hand is linked instead of booked twice", async ({ page }) => {
-  await companyWithBank(page, "Darlehen GmbH");
+test("relaxed: the import posts at once; a payment booked by hand is linked instead of booked twice; undo", async ({ page }) => {
+  await companyWithBank(page, "Direkt GmbH", { relaxed: true });
   await page.getByRole("link", { name: "Buchen", exact: true }).click();
   await page.getByTestId("book-date").fill("13.11.2026");
   await page.getByTestId("book-amount").fill("306,01");
@@ -162,30 +169,21 @@ test("loan instalments are split; a payment booked by hand is linked instead of 
 
   await page.getByRole("link", { name: "Bank", exact: true }).click();
   await importFile(page, "camt052/gls-anonymous-2026-q4.xml");
-  const booked = page.getByTestId("inbox-row").filter({ hasText: "Vermutlich schon gebucht" });
-  await expect(booked).toHaveCount(1);
-  await expect(booked).toContainText("vom 13.11.2026, Grundsteuer von Hand");
-  await booked.getByTestId("inbox-account").fill("531");
-  await page.keyboard.press("Enter");
-  await expect(booked.getByRole("checkbox")).toBeEnabled();
-  await expect(booked.getByRole("checkbox")).not.toBeChecked(); // never ticked by itself
-  await expect(page.getByTestId("inbox-book")).toBeDisabled();
+  await expect(page.getByTestId("bank-message")).toContainText("61 gebucht auf Konto 107 (Unzugeordnet). 1 nicht gebucht");
+  const row = page.getByTestId("inbox-row");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Vermutlich schon gebucht: Nr. 2026/1 vom 13.11.2026, Grundsteuer von Hand");
+  await expect(page.getByTestId("inbox-book-all")).toHaveCount(0);
   await page.getByTestId("inbox-link").click();
   await expect(page.getByTestId("bank-message")).toContainText("Es wurde nichts neu gebucht");
-  await expect(page.getByRole("heading", { name: "Zu buchen (61)" })).toBeVisible();
+  await expect(row).toHaveCount(0);
   await page.getByTestId("bank-unlink").click();
-  await expect(page.getByRole("heading", { name: "Zu buchen (62)" })).toBeVisible();
-  await page.getByTestId("inbox-link").click();
-  await expect(page.getByRole("heading", { name: "Zu buchen (61)" })).toBeVisible();
-
-  await page.getByTestId("inbox-more").click();
-  const loan = page.getByTestId("inbox-row").filter({ hasText: "ZINS" }).first();
-  await expect(loan.getByTestId("inbox-split")).toContainText("Tilgung 921,23, Zins 1.334,77");
-  for (const [field, account] of [["inbox-account", "200"], ["inbox-interest", "590"]] as const) {
-    await loan.getByTestId(field).fill(account);
-    await page.keyboard.press("Enter");
-  }
-  await expect(page.getByTestId("inbox-book")).toHaveText("1 buchen");
-  await page.getByTestId("inbox-book").click();
-  await expect(page.getByTestId("bank-message")).toContainText("Gebuchte Umsätze: 1.");
+  await expect(page.getByTestId("inbox-book")).toHaveText("Trotzdem buchen");
+  await page.getByTestId("bank-undo").click();
+  await page.getByTestId("bank-undo-confirm").click();
+  await expect(page.getByTestId("bank-message")).toContainText("entfernte Umsätze: 62");
+  await expect(page.getByTestId("bank-empty")).toBeVisible();
+  await page.getByRole("link", { name: "Journal", exact: true }).click();
+  await expect(page.locator("main")).toContainText("Grundsteuer von Hand");
+  await expect(page.locator("main")).not.toContainText("Wasser Abschlag");
 });

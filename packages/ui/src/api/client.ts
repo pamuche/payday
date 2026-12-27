@@ -443,6 +443,7 @@ export function ledgerApi(companyId: string) {
       api<TrialBalanceDto>(c(`/susa?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
     ledger: (account: string, from: string, to: string, cats: Record<string, string> = {}) =>
       api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
+    postDrafts: (ids: string[]) => api<{ posted: number }>(c("/drafts/post"), { method: "POST", body: { ids } }),
     deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
     previewBatch: (entryIds: string[], change: BatchChangeDto) =>
       api<BatchResultDto>(c("/batches/preview"), { method: "POST", body: { entryIds, change } }),
@@ -485,25 +486,26 @@ export interface StoredBankTxDto extends BankTxDto {
   bankId: string;
   status: "imported" | "uncertain" | "duplicate";
   duplicateOf?: string;
-  /** The booking made from it. */
+  /** The booking made from it or linked to it. */
   entryId?: string;
+  entryStatus?: "draft" | "posted";
+  /** The import made the booking by itself. */
+  auto?: boolean;
 }
 /** A bank transaction that isn't booked yet. */
 export interface OpenBankTxDto {
   id: string;
   text: string;
-  /** Loan instalment: cents of Zins and Tilgung as named in the purpose. */
-  split?: { interest: string; principal: string };
-  /** A booking made by hand that is probably this transaction. */
-  booked?: { entryId: string; number: number; fiscalYear: string; date: string; text: string };
+  /** A booking made by hand that is probably this transaction; a draft has no number. */
+  booked?: { entryId: string; number?: number; fiscalYear?: string; date: string; text: string };
 }
-export interface BookItemDto {
-  id: string;
-  account: string;
-  taxCode?: string | null;
-  text: string;
-  interestAccount?: string;
-  evenIfBooked?: boolean;
+/** How many transactions are posted, saved as drafts, or left open. */
+export interface ImportBookingsDto {
+  posted: number;
+  draft: number;
+  open: number;
+  /** The account "Unzugeordnet". */
+  account?: string;
 }
 export interface BankIssueDto {
   code: string;
@@ -523,6 +525,7 @@ interface ImportSummaryDto {
 }
 export interface ImportReportDto extends ImportSummaryDto {
   importId?: string;
+  bookings: ImportBookingsDto;
   items: { transaction: BankTxDto; status: "new" | "duplicate" | "uncertain"; matched?: { bookingDate: string; name?: string; purpose: string } }[];
 }
 export interface BankImportDto extends ImportSummaryDto {
@@ -584,7 +587,7 @@ export function bankApi(companyId: string) {
     linkBooked: (id: string, entryId: string) => api<void>(`${c}/bank-transactions/${id}/link`, { method: "POST", body: { entryId } }),
     unlink: (id: string) => api<void>(`${c}/bank-transactions/${id}/unlink`, { method: "POST", body: {} }),
     open: () => api<OpenBankTxDto[]>(`${c}/bank-transactions/open`),
-    book: (items: BookItemDto[]) => api<{ id: string; number: number }[]>(`${c}/bank-transactions/book`, { method: "POST", body: { items } }),
+    book: (ids: string[], evenIfBooked: boolean) => api<ImportBookingsDto>(`${c}/bank-transactions/book`, { method: "POST", body: { ids, evenIfBooked } }),
     transactions: () => api<StoredBankTxDto[]>(`${c}/bank-transactions`),
     decide: (ids: string[], decision: "new" | "duplicate") => api<void>(`${c}/bank-transactions/decide`, { method: "POST", body: { ids, decision } }),
   };

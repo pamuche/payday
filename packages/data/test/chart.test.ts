@@ -158,58 +158,58 @@ describe("invalid chart files are rejected as a whole, with file and line", () =
       broken("accounts.csv", addRow("100;Doppelt;asset;;;aktiva.B;true")),
       {
         file: "accounts.csv",
-        line: 46,
+        line: 47,
         message: /duplicate account number 100 \(first on line 2\)/,
       },
     ],
     [
       "wrong number length",
       broken("accounts.csv", addRow("1000;Zu lang;asset;;;aktiva.B;true")),
-      { file: "accounts.csv", line: 46, message: /must have 3 digits/ },
+      { file: "accounts.csv", line: 47, message: /must have 3 digits/ },
     ],
     [
       "non-digit number",
       broken("accounts.csv", addRow("10A;X;asset;;;aktiva.B;true")),
-      { file: "accounts.csv", line: 46, message: /digits only/ },
+      { file: "accounts.csv", line: 47, message: /digits only/ },
     ],
     [
       "unknown type",
       broken("accounts.csv", addRow("199;X;aktiv;;;aktiva.B;true")),
-      { file: "accounts.csv", line: 46, message: /unknown type "aktiv"/ },
+      { file: "accounts.csv", line: 47, message: /unknown type "aktiv"/ },
     ],
     [
       "unknown tax code",
       broken("accounts.csv", addRow("499;X;revenue;USt99;;guv.1;true")),
-      { file: "accounts.csv", line: 46, message: /unknown tax code USt99/ },
+      { file: "accounts.csv", line: 47, message: /unknown tax code USt99/ },
     ],
     [
       "auto without tax code",
       broken("accounts.csv", addRow("499;X;revenue;;true;guv.1;true")),
-      { file: "accounts.csv", line: 46, message: /auto needs a tax_code/ },
+      { file: "accounts.csv", line: 47, message: /auto needs a tax_code/ },
     ],
     [
       "bad active value",
       broken("accounts.csv", addRow("199;X;asset;;;aktiva.B;ja")),
-      { file: "accounts.csv", line: 46, message: /active must be/ },
+      { file: "accounts.csv", line: 47, message: /active must be/ },
     ],
     [
       "wrong field count",
       broken("accounts.csv", addRow("199;X;asset")),
-      { file: "accounts.csv", line: 46, message: /expected 7 fields, found 3/ },
+      { file: "accounts.csv", line: 47, message: /expected 7 fields, found 3/ },
     ],
     [
       "unknown report position",
       broken("accounts.csv", addRow("199;X;asset;;;aktiva.Z;true")),
       {
         file: "accounts.csv",
-        line: 46,
+        line: 47,
         message: /unknown report position aktiva.Z/,
       },
     ],
     [
       "account without position",
       broken("accounts.csv", addRow("199;X;asset;;;;true")),
-      { file: "accounts.csv", line: 46, message: /has no report position/ },
+      { file: "accounts.csv", line: 47, message: /has no report position/ },
     ],
     [
       "role to a missing account",
@@ -237,7 +237,7 @@ describe("invalid chart files are rejected as a whole, with file and line", () =
     [
       "unterminated quote",
       broken("accounts.csv", addRow('199;"X;asset;;;aktiva.B;true')),
-      { file: "accounts.csv", line: 46, message: /unterminated/ },
+      { file: "accounts.csv", line: 47, message: /unterminated/ },
     ],
   ])("%s", (_, files, expected) => {
     const r = parseChart(files, ctx);

@@ -251,7 +251,10 @@
       "id": "ID",
       "partner": "Business partner"
     },
-    "newBooking": "New booking"
+    "newBooking": "New booking",
+    "selectDrafts": "Select all drafts",
+    "postSelected": "Post {{n}}",
+    "postedMany": "Drafts posted: {{n}}."
   },
   "reports": {
     "period": "Period",
@@ -641,7 +644,7 @@
     "account": "Bank account",
     "auto": "automatic (by IBAN)",
     "file": "File",
-    "hint": "CAMT.053/.052 (also as ZIP), MT940 or CSV from GLS, DKB and ING. Nothing is booked yet.",
+    "hint": "CAMT.053/.052 (also as ZIP), MT940 or CSV from GLS, DKB and ING. New transactions are booked on “Unassigned”; you assign the counter-account in the journal afterwards.",
     "noBanks": "No bank account set up yet. Add it in the company settings.",
     "toSettings": "Set up a bank account",
     "preview": "Preview: {{file}}",
@@ -679,7 +682,8 @@
       "duplicate": "already there",
       "uncertain": "possible duplicate",
       "imported": "imported",
-      "booked": "booked"
+      "booked": "booked",
+      "draft": "draft"
     },
     "filter": {
       "all": "All",
@@ -777,23 +781,25 @@
       }
     },
     "inbox": {
-      "title": "To book ({{n}})",
-      "hint": "Choose the counter-account. Only the ticked transactions are booked.",
-      "empty": "All transactions are booked.",
-      "book": "Book {{n}}",
-      "done": "Transactions booked: {{n}}.",
-      "select": "Select: {{text}}",
+      "title": "Open transactions ({{n}})",
+      "hint": "These transactions have no booking yet. Booking puts them on “Unassigned”; you assign the counter-account in the journal afterwards.",
+      "bookAll": "Book {{n}}",
+      "book": "Book",
+      "bookAnyway": "Book anyway",
       "transaction": "Transaction",
-      "maybeBooked": "Probably booked already: no. {{booking}} of {{date}}, {{text}}",
+      "actions": "Actions",
+      "maybeBooked": "Probably booked already: {{booking}} of {{date}}, {{text}}",
       "link": "It is this booking",
       "linked": "The transaction is linked to the existing booking. Nothing new was booked.",
-      "split": "Instalment: principal {{principal}}, interest {{interest}}",
-      "selectColumn": "Selection",
-      "account": "Counter-account",
-      "interestAccount": "Interest account (splits it, principal to the counter-account)"
+      "number": "no. {{no}}"
     },
     "unlink": "unlink",
-    "unlinkHint": "Unlinks the transaction from its booking. The booking stays, the transaction is open again."
+    "unlinkHint": "Unlinks the transaction from its booking. The booking stays, the transaction is open again.",
+    "bookings": {
+      "posted": "{{n}} booked on account {{account}} (unassigned).",
+      "draft": "{{n}} saved as drafts in the journal, counter-account {{account}} (unassigned).",
+      "open": "{{n}} not booked, please check them under “Open transactions”."
+    }
   },
   "issue": {
     "amount": "Invalid amount.",
@@ -889,7 +895,7 @@
     "bank_iban_missing": "The file holds several accounts. Please enter the IBAN of the bank account in the company settings first.",
     "bank_other_accounts": "Not imported: statements of {{iban}}.",
     "bank_undone": "The import is already undone.",
-    "bank_undo_booked": "A transaction of this import is already booked. The import can't be undone any more.",
+    "bank_undo_booked": "A booking from this import was already changed or can't be deleted any more. The import can't be undone.",
     "bank_config_invalid": "The import configuration is invalid: {{details}}",
     "bank_config_mismatch": "The columns of the import configuration are not in this file.",
     "bank_config_not_csv": "Only CSV files need a configuration. CAMT and MT940 can be imported directly.",
@@ -897,12 +903,10 @@
     "bank_config_stale": "The configuration was changed in the meantime. Please reload.",
     "bank_config_unknown": "There is no import configuration {{value}}.",
     "bank_not_open": "A transaction is already booked, still to be checked or gone. Nothing was booked. Please reload.",
-    "bank_maybe_booked": "A transaction is probably booked already: no. {{booking}} of {{date}}. Nothing was booked. Please check the list.",
+    "bank_maybe_booked": "A transaction is probably booked already: {{date}}, {{text}}. Nothing was booked. Please check the list.",
     "bank_link_gone": "The booking doesn't match the transaction any more. Please reload.",
-    "bank_not_linked": "The transaction isn't linked to a booking. Please reload.",
-    "bank_transfer_twice": "Both sides of a transfer between your own bank accounts are selected ({{date}}). Please book only one side and link the other afterwards.",
-    "bank_own_account": "The counter-account {{account}} is the bank account itself.",
-    "bank_split": "The purpose names no interest and principal that add up to the amount. Please choose a counter-account or book it by hand.",
-    "bank_interest_same": "Counter-account and interest account must differ."
+    "bank_not_linked": "The transaction isn't linked to a booking made by hand. Please reload.",
+    "bank_no_unassigned": "The chart has no separate account for unassigned transactions (role “unzugeordnet”). The transactions are imported but not booked.",
+    "draft_refused": "Nothing was posted. This draft is refused: {{date}}, {{text}}."
   }
 }

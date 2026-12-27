@@ -3,8 +3,8 @@ import { simpleLines } from "./ledger/simple.js";
 import type { EntryDraft } from "./ledger/types.js";
 import { Money } from "./money.js";
 
-// From a bank transaction to its booking: text, lines, loan instalments (Zins and Tilgung) and the
-// search for payments that were booked by hand already.
+// From a bank transaction to its booking: text, lines, and the search for payments that were booked
+// by hand already.
 
 /** What a booking needs to know about a bank transaction. */
 export interface BankMovement {
@@ -33,51 +33,15 @@ export function transactionText(t: BankMovement): string {
   return ([t.name, plainPurpose(t.purpose)].filter(Boolean).map((x) => tidy(x!)).join(": ") || t.bookingText || t.bookingDate).slice(0, TEXT_MAX);
 }
 
-const AMOUNT = String.raw`(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2})(?!\d)`;
-const labelled = (label: string) => new RegExp(String.raw`(?<!\p{L})${label}\p{L}*[^\d]{0,30}?${AMOUNT}`, "iu");
-const INTEREST = labelled("zins");
-const PRINCIPAL = labelled("tilg");
-
-/**
- * Zins and Tilgung of a loan instalment, read from the purpose ("ZINS 341,42 TILG. 914,58"). Only
- * when both are named and add up to the amount exactly; otherwise undefined, never a guess.
- */
-export function loanSplit(t: Pick<BankMovement, "purpose" | "amount">): { interest: Money; principal: Money } | undefined {
-  const s = tidy(t.purpose);
-  const [i, p] = [INTEREST.exec(s)?.[1], PRINCIPAL.exec(s)?.[1]];
-  if (!i || !p) return undefined;
-  const [interest, principal] = [Money.parse(i), Money.parse(p)];
-  return interest.add(principal).equals(abs(t.amount)) ? { interest, principal } : undefined;
+/** The booking of a bank transaction against one account; its automatic tax code applies, if it has one. */
+export function transactionDraft(id: string, t: BankMovement, moneyAccount: string, account: string): EntryDraft {
+  const text = transactionText(t);
+  const lines = simpleLines({ direction: t.amount.isNegative() ? "out" : "in", moneyAccount, counterAccount: account, amount: abs(t.amount), text });
+  return { id, date: t.bookingDate, text, lines };
 }
 
-export interface TransactionBooking {
-  account: string;
-  /** Needs a purpose that loanSplit can read. */
-  interestAccount?: string;
-  taxCode?: string | null;
-  text: string;
-}
-
-/** The booking of a bank transaction against its Gegenkonto, or against loan and interest account. */
-export function transactionDraft(id: string, t: BankMovement, moneyAccount: string, a: TransactionBooking): EntryDraft {
-  const lines = simpleLines({
-    direction: t.amount.isNegative() ? "out" : "in",
-    moneyAccount,
-    counterAccount: a.account,
-    amount: abs(t.amount),
-    text: a.text,
-    ...(a.taxCode !== undefined ? { taxCode: a.taxCode } : {}),
-  });
-  if (a.interestAccount === undefined) return { id, date: t.bookingDate, text: a.text, lines };
-  const split = loanSplit(t);
-  if (!split) throw new RangeError("the purpose names no Zins and Tilgung that add up to the amount");
-  const counter = t.amount.isNegative() ? 0 : 1; // the Soll line comes first
-  const parts = [
-    { ...lines[counter]!, amount: split.principal },
-    { ...lines[counter]!, account: a.interestAccount, amount: split.interest, taxCode: null },
-  ].filter((l) => !l.amount.isZero());
-  return { id, date: t.bookingDate, text: a.text, lines: counter === 0 ? [...parts, lines[1]!] : [lines[0]!, ...parts] };
-}
+/** Chart role of the account that holds imported transactions until their Gegenkonto is known (PLAN E6). */
+export const UNASSIGNED_ROLE = "unzugeordnet";
 
 // ---------------------------------------------------------------- already booked by hand
 

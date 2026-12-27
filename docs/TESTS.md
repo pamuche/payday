@@ -302,31 +302,32 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 |---|---|
 | preview and import | the preview writes nothing; the account is found by IBAN |
 | duplicates | same file twice, overlap, CSV after CAMT; a decision for a possible duplicate is remembered and can be taken back; the history lists duplicates that were not imported |
-| undo | removes exactly the import's transactions, once; refused when one is booked; a decided duplicate counts again when its original is removed |
+| undo | removes exactly the import's transactions, once; refused when one is booked by hand; a decided duplicate counts again when its original is removed |
 | at the same moment | three imports of one file at once store it once |
 | refused | wrong or unknown account, unreadable files, bad input: nothing is stored |
 | import configurations | set up from a sample, saved, changed with a preview, saved as a file and loaded in another company, deleted; a changed one doesn't import known transactions again unnoticed |
 | bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
 | tenant isolation | another tenant gets 404 on every route |
 
-**[bank-inbox-api.test.ts](../packages/server/test/bank-inbox-api.test.ts)** — "Zu buchen" (E6) with an anonymised GLS statement, on SQLite and Postgres
+**[bank-inbox-api.test.ts](../packages/server/test/bank-inbox-api.test.ts)** — the import books on "Unzugeordnet" (E6), with an anonymised GLS statement, on SQLite and Postgres
 
 | Test | What it protects |
 |---|---|
-| whole statement | 62 transactions are imported and booked; the bank account changed by exactly closing − opening balance; numbers are gapless |
-| booked once | three requests at the same moment book a transaction once; one mistake in a selection books nothing |
-| Storno, correction, deletion | a Storno or deletion opens the transaction again; Storno + new entry keeps it linked |
-| VAT | the tax code is split off the gross amount |
-| loan instalments | three instalments are split into Zins and Tilgung to the cent; a purpose without them is never split by guess |
-| booked by hand | the payment is reported and refused without confirmation; linking posts nothing and can be taken back; no warning for reversed bookings, bookings from the bank list, other amounts or far dates |
-| own transfers | a transfer between own bank accounts is booked once and linked on both sides |
+| relaxed: posted at once | 62 transactions are posted; bank account and "Unzugeordnet" changed by exactly closing − opening balance; numbers are gapless, oldest first; the preview writes nothing; the same file again books nothing |
+| strict: drafts | 62 drafts; assigned in one batch and posted together, the balances and the hash chain are right |
+| posting drafts together | a refused draft is named and nothing is posted |
+| locked period | what can't be posted waits as a draft |
+| undo | removes the import with its bookings; refused once one was changed or posted in strict mode; the journal doesn't list deleted bookings |
+| open again | a discarded draft, a Storno or a deletion opens the transaction; three requests at the same moment book it once; Storno + new entry keeps it linked |
+| booked by hand | a matching booking or draft is not booked twice: linked, taken back, or booked all the same; no match for reversed bookings, other amounts or far dates |
+| own transfers | both sides on "Unzugeordnet" cancel out; once one side is assigned, the other is not booked again |
+| older companies, own charts | the missing role is added with the first import; without the role nothing is booked and a warning says so |
+| possible duplicate | is booked once it is confirmed as new |
 | tenant isolation | another tenant gets 404 on every route |
 
 ### Web interface — `packages/ui/test/`
 
-**[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64
-
-**[inbox-row.test.ts](../packages/ui/test/inbox-row.test.ts)** — "Zu buchen": what is ticked by itself, what is sent for booking
+**[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64; the sentence on what an import books
 
 **[import-config.test.ts](../packages/ui/test/import-config.test.ts)** — form of the import configuration editor: file → form → file changes nothing; missing fields are named; a sample file fills the form without losing chosen columns; id from the name
 
@@ -516,7 +517,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
-**[bank-booking.test.ts](../tests/ledger/bank-booking.test.ts)** — from a bank transaction to its booking (E6): booking text, Soll and Haben of the Gegenkonto; Zins and Tilgung are read only when they add up to the amount; probable double bookings: none is missed (property test), a booking explains only one transaction
+**[bank-booking.test.ts](../tests/ledger/bank-booking.test.ts)** — from a bank transaction to its booking (E6): booking text, Soll and Haben of the Gegenkonto; imports are posted in relaxed and saved as drafts in strict mode; probable double bookings: none is missed (property test), a booking explains only one transaction
 
 **[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
 
@@ -585,7 +586,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 ### Browser tests — `tests/e2e/`
 
-**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; transactions of an anonymised GLS statement are booked; loan instalments are split; a payment booked by hand is linked, not booked twice. Run: `make e2e-test F=bank`
+**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; strict: an anonymised GLS statement becomes drafts that get their Gegenkonto and are posted together; relaxed: it is posted at once, a payment booked by hand is linked, not booked twice, and the import is undone. Run: `make e2e-test F=bank`
 
 **[smoke.spec.ts](../tests/e2e/smoke.spec.ts)** — runs against the app started with Docker
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { Money, addDays, daysBetween, loanSplit, matchBooked, plainPurpose, prepareEntry, transactionDraft, transactionText, type BankMovement } from "../../packages/core/src/index.js";
+import { GobdPolicy, Money, addDays, daysBetween, matchBooked, plainPurpose, prepareEntry, transactionDraft, transactionText, type BankMovement } from "../../packages/core/src/index.js";
 import { charts, ctxFor, role } from "./setup.js";
 
-// From a bank transaction to its booking: text, lines, loan instalments, payments booked by hand.
+// From a bank transaction to its booking: text, lines, payments booked by hand.
 const tx = (o: Partial<BankMovement> = {}): BankMovement => ({
   bookingDate: "2026-01-15", amount: Money.parse("-119,00"), name: "Stadtwerke  Beispiel GmbH", purpose: "Strom Abschlag\nJanuar EREF: 77 IBAN: DE1", bookingText: "Basislastschrift", ...o,
 });
@@ -18,37 +18,14 @@ describe("booking a bank transaction", () => {
   it.each(charts)("money out: Gegenkonto in Soll, money in: in Haben (%s)", (_id, chart) => {
     const [bank, counter] = [role(chart, "bank_default"), role(chart, "zinsaufwand")];
     for (const [amount, side] of [["-119,00", "debit"], ["119,00", "credit"]] as const) {
-      const r = prepareEntry(transactionDraft("e", tx({ amount: Money.parse(amount) }), bank, { account: counter, taxCode: null, text: "T" }), ctxFor(chart));
+      const r = prepareEntry(transactionDraft("e", tx({ amount: Money.parse(amount) }), bank, counter), ctxFor(chart));
       expect(r.ok && r.value.lines.find((l) => l.account === counter)).toMatchObject({ side, amount: Money.parse("119,00") });
       expect(r.ok && r.value.date).toBe("2026-01-15");
     }
   });
 
-  it.each([
-    ["Darl. 1 ZINS 341,42 TILG./GEB. 914,58 TILGUNG PER 30.09.2026", "1.256,00", ["341.42", "914.58"]],
-    ["Tilgung: 1.914,58 EUR Zinsen: 1.341,42 EUR", "3.256,00", ["1341.42", "1914.58"]],
-    ["ZINS 0,00 TILGUNG 500,00", "500,00", ["0.00", "500.00"]],
-    ["ZINS 341,42 TILGUNG 914,57", "1.256,00", undefined], // a cent off
-    ["ZINS 341,42", "341,42", undefined],
-    ["Rate Oktober", "1.256,00", undefined],
-    ["Rechnung 341,42 Abschlag 914,58", "1.256,00", undefined],
-  ])("Zins and Tilgung from %j", (purpose, amount, expected) => {
-    for (const sign of ["", "-"]) {
-      const s = loanSplit({ purpose, amount: Money.parse(sign + amount) });
-      expect(s && [s.interest.format("en"), s.principal.format("en")].map((x) => x.replace(",", ""))).toEqual(expected);
-    }
-  });
-
-  it.each(charts)("an instalment: Tilgung and Zins in Soll, the whole amount off the bank; no empty line (%s)", (_id, chart) => {
-    const [bank, loan, interest] = [role(chart, "bank_default"), role(chart, "gezeichnetes_kapital"), role(chart, "zinsaufwand")];
-    const lines = (purpose: string, amount: string) => {
-      const r = prepareEntry(transactionDraft("e", tx({ purpose, amount: Money.parse(amount) }), bank, { account: loan, interestAccount: interest, text: "T" }), ctxFor(chart));
-      return r.ok && r.value.lines.map((l) => [l.account, l.side, l.amount.cents]);
-    };
-    expect(lines("ZINS 341,42 TILG. 914,58", "-1256,00")).toEqual([[loan, "debit", 91_458n], [interest, "debit", 34_142n], [bank, "credit", 125_600n]]);
-    expect(lines("ZINS 341,42 TILG. 914,58", "1256,00")).toEqual([[bank, "debit", 125_600n], [loan, "credit", 91_458n], [interest, "credit", 34_142n]]);
-    expect(lines("ZINS 0,00 TILG. 500,00", "-500,00")).toEqual([[loan, "debit", 50_000n], [bank, "credit", 50_000n]]);
-    expect(() => transactionDraft("e", tx(), bank, { account: loan, interestAccount: interest, text: "T" })).toThrow(RangeError);
+  it("a bank import posts at once in relaxed mode and saves drafts in strict mode", () => {
+    expect([GobdPolicy.postsImports("relaxed"), GobdPolicy.postsImports("strict")]).toEqual([true, false]);
   });
 
   it("already booked: same account and amount within 10 days, the closest pair, each booking once", () => {
