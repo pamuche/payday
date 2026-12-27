@@ -68,6 +68,24 @@ export function useInlineEdit(companyId: string, accounts: readonly Account[], o
       ) : undefined,
   };
 
+  const setLine = (i: number, patch: Partial<InlineForm["lines"][number]>) =>
+    setState((s) => (s ? { ...s, form: { ...s.form, lines: s.form.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) } } : s));
+  /** Inputs for one account line of the booking being edited (account, amount, line text). */
+  const lineInput = {
+    account: (i: number): ReactNode =>
+      f?.lines[i] && (
+        <AccountPicker hideLabel label={t("book.account")} accounts={accounts} value={f.lines[i].account} testId={`inline-line-${i}-account`} onChange={(a) => a && setLine(i, { account: a })} />
+      ),
+    amount: (i: number): ReactNode =>
+      f?.lines[i] && (
+        <input data-testid={`inline-line-${i}-amount`} inputMode="decimal" aria-label={t("journal.col.amount")} className={`${INPUT} num text-right`} value={f.lines[i].amount} onKeyDown={keys} onChange={(e) => setLine(i, { amount: e.target.value })} />
+      ),
+    text: (i: number): ReactNode =>
+      f?.lines[i] && (
+        <input data-testid={`inline-line-${i}-text`} aria-label={t("book.lineText")} className={INPUT} value={f.lines[i].text} onKeyDown={keys} onChange={(e) => setLine(i, { text: e.target.value })} />
+      ),
+  };
+
   /** The side of the other line of a two-line booking, seen from one account (Kontoblatt). */
   const counterSide = (account: string): "debit" | "credit" | undefined => {
     if (!f || f.debit === undefined || f.credit === undefined || !state) return undefined;
@@ -99,7 +117,17 @@ export function useInlineEdit(companyId: string, accounts: readonly Account[], o
       </>
     );
 
-  return { editingId: state?.id, input, actions, counterSide };
+  return {
+    editingId: state?.id,
+    /** The booking being edited, as a draft (its lines without the computed tax lines). */
+    draft: state?.draft,
+    /** A folded two-line booking edits amount and accounts in its own row. */
+    rowShortcuts: f?.amount !== undefined,
+    input,
+    lineInput,
+    actions,
+    counterSide,
+  };
 }
 
 function RowIcon(p: { testId: string; label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {

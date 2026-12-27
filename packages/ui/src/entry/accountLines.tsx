@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTabs } from "../tabs/context";
-import type { Account, JournalLineDto, PartyDto } from "../api/client";
+import type { Account, DraftLineDto, JournalLineDto, PartyDto } from "../api/client";
 import { formatCents } from "../booking/format";
 import { PartnerCell } from "../booking/PartnerPicker";
 import { SignedAmount } from "../components/Amount";
@@ -48,6 +48,25 @@ export function accountSubRows(
     out[o.amountCol(l.side)] = o.signedAmounts ? <SignedAmount cents={l.side === "debit" ? cents : -cents} lang={o.lang} /> : formatCents(cents, o.lang);
     if (l.partyId) out.partner = <PartnerCell ids={[l.partyId]} byId={o.partyById} />;
     if (l.text && l.text !== o.entryText) out.text = l.text;
+    return out;
+  });
+}
+
+/**
+ * The account lines of the booking being edited in the table: one per draft line (tax lines are
+ * computed by the core), each with inputs for account, amount and line text.
+ */
+export function editableSubRows(
+  lines: readonly DraftLineDto[],
+  editors: { account: (i: number) => ReactNode; amount: (i: number) => ReactNode; text: (i: number) => ReactNode },
+  o: { partyById: ReadonlyMap<string, PartyDto>; accountCol: (side: "debit" | "credit") => string; amountCol: (side: "debit" | "credit") => string },
+): Record<string, ReactNode>[] {
+  return lines.map((l, i) => {
+    const out: Record<string, ReactNode> = {};
+    out[o.accountCol(l.side)] = editors.account(i);
+    out[o.amountCol(l.side)] = editors.amount(i);
+    out.text = editors.text(i);
+    if (l.partyId) out.partner = <PartnerCell ids={[l.partyId]} byId={o.partyById} />;
     return out;
   });
 }

@@ -1,4 +1,4 @@
-import { AccountLinks } from "../entry/accountLines";
+import { AccountLinks, editableSubRows } from "../entry/accountLines";
 import { accountSubRows } from "../entry/accountLines";
 import { SignedAmount } from "../components/Amount";
 import { useDisplay } from "../display";
@@ -85,7 +85,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const signedAmounts = display.amounts === "signed";
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
-  const shownBelow = (id: string) => multi || unfolded.has(id);
+  // editing a booking without the row shortcuts (split, or lines shown) edits on its account lines
+  const shownBelow = (id: string): boolean => multi || unfolded.has(id) || (inline.editingId === id && !inline.rowShortcuts);
   const toggleLines = (id: string) =>
     setUnfolded((s) => {
       const n = new Set(s);
@@ -134,6 +135,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
 
   /** Inputs while a row is edited: the amount goes into the column it is shown in, the counter-account to the other line. */
   const editorOf = (id: string): ((l: LedgerLineDto) => React.ReactNode) | undefined => {
+    // with the account lines shown, accounts and amounts are edited there
+    if (["counter", "debit", "credit", "amount"].includes(id) && inline.editingId && shownBelow(inline.editingId)) return () => "";
     switch (id) {
       case "date":
         return () => inline.input.date();
@@ -330,11 +333,13 @@ function AccountLedger({ companyId }: { companyId: string }) {
             activeKey={open}
             editKey={inline.editingId}
             rowActions={(l) => inline.actions({ id: l.entryId, editable: l.editable }, () => setOpen(l.entryId))}
-            {...(multi || unfolded.size
+            {...(multi || unfolded.size || inline.editingId
               ? {
                   // every account of the booking, this Kontoblatt's account marked; amounts under Soll/Haben (or Betrag)
                   subRows: (l: LedgerLineDto) =>
-                    !multi && !unfolded.has(l.entryId) ? [] : accountSubRows(l.entryLines ?? [], {
+                    inline.editingId === l.entryId && inline.draft && shownBelow(l.entryId)
+                      ? editableSubRows(inline.draft.lines, inline.lineInput, { partyById, accountCol: () => "counter", amountCol: (side) => (signedAmounts ? "amount" : side) })
+                      : !shownBelow(l.entryId) ? [] : accountSubRows(l.entryLines ?? [], {
                       byNo,
                       partyById,
                       lang,

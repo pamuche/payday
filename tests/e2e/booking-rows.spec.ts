@@ -202,3 +202,37 @@ test("strict: correct in the drawer (Storno + new), account names open the Konto
   await expect(page).toHaveURL(/accounts\?account=590/);
   await expect(page.getByTestId("account-line")).toHaveCount(0);
 });
+
+// Relaxed mode with the accounts unfolded: every account line is edited in the table (account,
+// amount, line text); a split booking too.
+test("relaxed: edit account, amount and text on the account lines", async ({ page }) => {
+  await createCompany(page, "Zeilen Konten GmbH", { relaxed: true });
+  await book(page, "10,00", "Eins");
+  await page.getByRole("link", { name: "Journal" }).click();
+  await rows(page).first().click(); // unfold
+  await expect(page.getByTestId("account-line")).toHaveCount(2);
+  await rows(page).first().hover();
+  await rows(page).first().getByTestId("row-edit").click();
+  await expect(page.getByTestId("inline-amount")).toHaveCount(0); // amounts are on the lines now
+  await page.getByTestId("inline-line-0-amount").fill("15,00");
+  await page.getByTestId("inline-line-1-amount").fill("15,00");
+  await page.getByTestId("inline-line-0-text").fill("Zinsen Q1");
+  await page.getByTestId("inline-line-1-account").fill("kasse");
+  await page.getByRole("option", { name: /105\s*Barkasse/ }).click();
+  await page.getByTestId("row-save").click();
+  await expect(page.getByTestId("journal-message")).toContainText("Buchung 2026/1 gespeichert.");
+  await expect(rows(page)).toHaveCount(1);
+  const lines = page.getByTestId("account-line");
+  await expect(lines.first()).toContainText("15,00");
+  await expect(lines.first()).toContainText("Zinsen Q1");
+  await expect(lines.last()).toContainText("105 Barkasse");
+
+  // an unbalanced change is refused by the server and nothing changes
+  await rows(page).first().hover();
+  await rows(page).first().getByTestId("row-edit").click();
+  await page.getByTestId("inline-line-0-amount").fill("16,00");
+  await page.getByTestId("row-save").click();
+  await expect(page.getByTestId("journal-message")).not.toContainText("gespeichert");
+  await page.getByTestId("inline-line-0-amount").press("Escape");
+  await expect(lines.first()).toContainText("15,00");
+});

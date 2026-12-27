@@ -534,6 +534,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | relaxed | in one-line mode a click unfolds and folds the booking's accounts (the drawer opens from the row icon); date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
 | display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt keeps the Gegenkonto in the first line and shows every account of the booking below with a coloured mark on its own account, the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
 | strict: correct, account links | "Korrigieren" in the drawer opens the grid; saving posts a Storno and the corrected entry (message with both numbers); a middle click on an account name opens its Kontoblatt in a background tab, a click in this tab; account names in the main rows of journal and Kontoblatt link too, without unfolding the booking |
+| relaxed: account lines | with the accounts unfolded, the row edit puts inputs on every account line (account, amount, line text) instead of the booking row; the change is saved in place; an unbalanced change is refused and Escape restores the booking |
 
 Run: `make e2e-test F=booking-rows`
 
@@ -620,6 +621,7 @@ Run: `make e2e-test F=booking-rows`
 | gross | a line kept as net shows the gross amount; unchanged amounts leave the lines exactly as they were |
 | changes | a new amount becomes the gross on both lines (the core splits the tax again); accounts and date change |
 | bad amounts | unreadable or zero amounts are refused |
+| account lines | every draft line can change account, amount and line text; untouched lines keep their exact cents; an unreadable amount is refused; a line changed below is not undone by the booking row |
 
 Run: `make test-file F=packages/ui/test/inline.test.ts`
 

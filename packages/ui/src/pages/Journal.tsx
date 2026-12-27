@@ -1,4 +1,4 @@
-import { AccountLinks } from "../entry/accountLines";
+import { AccountLinks, editableSubRows } from "../entry/accountLines";
 import { accountSubRows } from "../entry/accountLines";
 import { useNavigate } from "@tanstack/react-router";
 import { markStyle } from "../theme/marks";
@@ -124,7 +124,8 @@ function Journal({ companyId }: { companyId: string }) {
   const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
-  const shownBelow = (id: string) => multi || unfolded.has(id);
+  // editing a booking without the row shortcuts (split, or lines shown) edits on its account lines
+  const shownBelow = (id: string): boolean => multi || unfolded.has(id) || (inline.editingId === id && !inline.rowShortcuts);
   const toggleLines = (id: string) =>
     setUnfolded((s) => {
       const n = new Set(s);
@@ -154,9 +155,9 @@ function Journal({ companyId }: { companyId: string }) {
   const editors: Record<string, () => React.ReactNode> = {
     date: inline.input.date,
     text: inline.input.text,
-    amount: inline.input.amount,
-    debit: () => inline.input.account("debit"),
-    credit: () => inline.input.account("credit"),
+    amount: () => (inline.editingId && shownBelow(inline.editingId) ? "" : inline.input.amount()),
+    debit: () => (inline.editingId && shownBelow(inline.editingId) ? "" : inline.input.account("debit")),
+    credit: () => (inline.editingId && shownBelow(inline.editingId) ? "" : inline.input.account("credit")),
   };
   const cellOf = (id: string, r: JournalRow): React.ReactNode => {
       switch (id) {
@@ -339,7 +340,16 @@ function Journal({ companyId }: { companyId: string }) {
           activeKey={open}
           editKey={inline.editingId}
           rowActions={(r) => inline.actions({ id: r.entry.id, editable: r.entry.editable }, () => setOpen(r.entry.id))}
-          {...(multi || unfolded.size ? { subRows: (r: JournalRow) => (multi || unfolded.has(r.entry.id) ? accountLines(r) : []) } : {})}
+          {...(multi || unfolded.size || inline.editingId
+            ? {
+                subRows: (r: JournalRow) =>
+                  inline.editingId === r.entry.id && inline.draft && shownBelow(r.entry.id)
+                    ? editableSubRows(inline.draft.lines, inline.lineInput, { partyById, accountCol: (side) => side, amountCol: () => "amount" })
+                    : shownBelow(r.entry.id)
+                      ? accountLines(r)
+                      : [],
+              }
+            : {})}
           rowClass={(r) => (r.status === "posted" ? "" : "text-muted")}
           rowStyle={(r) => markStyle([...r.debit, ...r.credit].map((n) => colorOf.get(n)).find(Boolean))}
         />
