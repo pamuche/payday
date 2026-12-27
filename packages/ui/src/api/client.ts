@@ -296,6 +296,15 @@ export interface PostedDto extends PreparedDto {
   postedBy?: string;
   reverses?: string;
   categories?: Record<string, string>;
+  /** May be changed in place now (GobdPolicy on the server; relaxed mode only). */
+  editable?: boolean;
+}
+/** One booking for the drawer: Storno links and, for posted bookings, the draft to edit. */
+export interface EntryDetailDto extends PostedDto {
+  status: "posted" | "deleted";
+  draft?: DraftDto;
+  reversedBy?: { id: string; no: string };
+  reversesNo?: string;
 }
 export interface JournalQuery {
   /** Category filters: `cat.<id>` → value. */
@@ -334,6 +343,7 @@ export interface LedgerLineDto {
   taxCode?: string;
   reverses?: string;
   partyIds?: string[];
+  editable?: boolean;
 }
 export interface AccountLedgerDto {
   account: string;
@@ -434,6 +444,8 @@ export function ledgerApi(companyId: string) {
       api<Record<string, string>>(c(`/entries/${id}/categories`), { method: "PUT", body: { values } }),
     setCategoryDefinitions: (categories: unknown[]) =>
       api<unknown[]>(c("/category-definitions"), { method: "PUT", body: { categories } }),
+    entry: (id: string) => api<EntryDetailDto>(c(`/entries/${id}`)),
+    updateEntry: (d: DraftDto) => api<PostedDto>(c(`/entries/${d.id}`), { method: "PUT", body: d }),
     reverse: (id: string, date: string, text?: string) =>
       api<PostedDto>(c(`/entries/${id}/reverse`), { method: "POST", body: { date, ...(text ? { text } : {}) } }),
   };

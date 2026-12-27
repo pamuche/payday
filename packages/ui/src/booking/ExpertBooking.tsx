@@ -7,7 +7,7 @@ import { Button, Notice, Panel } from "../components/ui";
 import { AccountPicker } from "./AccountPicker";
 import { PartnerPicker } from "./PartnerPicker";
 import { balanceRows, emptyRow, evaluateGrid, type GridRow, type RowProblem } from "./expert";
-import { formatRate, newEntryId, rateOn, toLineDto } from "./format";
+import { formatCents, formatRate, newEntryId, rateOn, toLineDto } from "./format";
 import { Preview } from "./Preview";
 import { CategoryFields, filledCategories } from "./CategoryFields";
 
@@ -19,8 +19,36 @@ const INPUT = "min-h-9 w-full rounded-sm border border-border-strong bg-surface 
 const today = () => new Date().toISOString().slice(0, 10);
 const startRows = (account?: string) => [{ ...emptyRow(), ...(account ? { account } : {}) }, emptyRow()];
 
-/** Expert booking grid. `account` prefills the first row (e.g. booking from a Kontoblatt). */
-export function ExpertBooking({ companyId, account }: { companyId: string; account?: string | undefined }) {
+/** The grid rows of a saved booking (for editing). */
+export function rowsOfDraft(d: DraftDto, lang: "de" | "en"): GridRow[] {
+  return d.lines.map((l) => {
+    const amount = formatCents(l.amount, lang);
+    return {
+      ...emptyRow(),
+      account: l.account,
+      debit: l.side === "debit" ? amount : "",
+      credit: l.side === "credit" ? amount : "",
+      taxCode: l.taxCode ?? "",
+      text: l.text ?? "",
+      partyId: l.partyId,
+      amountIs: l.amountIs === "net" && l.taxCode ? "net" : undefined,
+    };
+  });
+}
+
+/**
+ * Expert booking grid. `account` prefills the first row (e.g. booking from a Kontoblatt).
+ * With `edit`, the grid opens a posted booking (relaxed mode) and saves it in place.
+ */
+export function ExpertBooking({
+  companyId,
+  account,
+  edit,
+}: {
+  companyId: string;
+  account?: string | undefined;
+  edit?: { draft: DraftDto; categories?: Record<string, string> | undefined; onSaved: (e: PostedDto) => void } | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === "en" ? "en" : "de";
   const api = useMemo(() => ledgerApi(companyId), [companyId]);
@@ -29,11 +57,11 @@ export function ExpertBooking({ companyId, account }: { companyId: string; accou
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes });
   const config = useQuery({ queryKey: ["config", companyId], queryFn: api.config });
 
-  const [id, setId] = useState(newEntryId);
-  const [date, setDate] = useState(today);
-  const [text, setText] = useState("");
-  const [rows, setRows] = useState<GridRow[]>(() => startRows(account));
-  const [cats, setCats] = useState<Record<string, string>>({});
+  const [id, setId] = useState(() => edit?.draft.id ?? newEntryId());
+  const [date, setDate] = useState(() => edit?.draft.date ?? today());
+  const [text, setText] = useState(() => edit?.draft.text ?? "");
+  const [rows, setRows] = useState<GridRow[]>(() => (edit ? rowsOfDraft(edit.draft, lang) : startRows(account)));
+  const [cats, setCats] = useState<Record<string, string>>(() => edit?.categories ?? {});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
   const byNo = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.number, a])), [accounts.data]);
@@ -72,7 +100,15 @@ export function ExpertBooking({ companyId, account }: { companyId: string; accou
       await qc.invalidateQueries({ queryKey: ["drafts", companyId] });
     },
   });
-  const failure = (post.error ?? save.error) as Error | null;
+  const update_ = useMutation({
+    // every category is sent, so a cleared field removes the value
+    mutationFn: () => api.updateEntry({ ...draft!, categories: Object.fromEntries((config.data?.categories ?? []).map((c) => [c.id, cats[c.id] ?? ""])) }),
+    onSuccess: async (entry) => {
+      await Promise.all(["entries", "ledger", "susa", "entry"].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })));
+      edit?.onSaved(entry);
+    },
+  });
+  const failure = (post.error ?? save.error ?? update_.error) as Error | null;
   const failureIssues = failure instanceof ApiError ? (failure.body as { issues?: LedgerIssueDto[] } | null)?.issues : undefined;
   const canPost = !!draft && preview.data?.ok === true && !post.isPending && !save.isPending;
   const balanced = grid.difference.isZero();
@@ -80,12 +116,14 @@ export function ExpertBooking({ companyId, account }: { companyId: string; accou
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel title={t("book.expert")}>
+      <Panel title={edit ? t("entry.editTitle") : t("book.expert")}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (canPost) post.mutate();
+            if (!canPost) return;
+            if (edit) update_.mutate();
+            else post.mutate();
           }}
         >
           <div className="flex flex-wrap gap-3">
@@ -230,14 +268,20 @@ export function ExpertBooking({ companyId, account }: { companyId: string; accou
                 {t("book.balance")}
               </Button>
             </div>
-            <div className="flex gap-2">
-              <Button type="button" data-testid="expert-draft" disabled={!draft || save.isPending} onClick={() => save.mutate()}>
-                {t("book.saveDraft")}
+            {edit ? (
+              <Button type="submit" variant="primary" data-testid="expert-save" disabled={!canPost || update_.isPending}>
+                {t("entry.save")}
               </Button>
-              <Button type="submit" variant="primary" data-testid="expert-post" disabled={!canPost}>
-                {t("book.post")}
-              </Button>
-            </div>
+            ) : (
+              <div className="flex gap-2">
+                <Button type="button" data-testid="expert-draft" disabled={!draft || save.isPending} onClick={() => save.mutate()}>
+                  {t("book.saveDraft")}
+                </Button>
+                <Button type="submit" variant="primary" data-testid="expert-post" disabled={!canPost}>
+                  {t("book.post")}
+                </Button>
+              </div>
+            )}
           </div>
         </form>
       </Panel>

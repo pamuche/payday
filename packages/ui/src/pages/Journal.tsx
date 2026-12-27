@@ -1,11 +1,12 @@
+import { SignedAmount } from "../components/Amount";
 import { useNavigate } from "@tanstack/react-router";
 import { markStyle } from "../theme/marks";
-import { PartnerCell, PartnerPicker, partnerLabel, usePartners } from "../booking/PartnerPicker";
+import { PartnerCell, PartnerPicker, usePartners } from "../booking/PartnerPicker";
 import { useMemo, useState } from "react";
 import { useTabState } from "../tabs/context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ApiError, chartApi, ledgerApi, type Account, type DraftDto, type JournalQuery, type LedgerIssueDto } from "../api/client";
+import { ApiError, chartApi, ledgerApi, type DraftDto, type JournalQuery, type LedgerIssueDto } from "../api/client";
 import { formatCents, parseAmount } from "../booking/format";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
@@ -15,18 +16,19 @@ import { SearchField } from "../components/SearchField";
 import { FilterButton } from "../components/FilterButton";
 import { BatchIcon, ColumnsIcon, IconButton } from "../components/IconButton";
 import { PlusIcon } from "../components/IconSelect";
-import { hasVat, useHasVat } from "../vat";
-import { accountLabel, canReverse, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
+import { hasVat } from "../vat";
+import { accountLabel, journalColumns, journalRows, sortValue, type JournalRow } from "../journal/rows";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
-import type { CategorySetting } from "@payday/core";
 import { DataTable, type TableColumn } from "../table/DataTable";
 import { BatchEditor, BatchHistory } from "../journal/BatchEditor";
 import { useLayoutStore } from "../table/useLayout";
+import { useDisplay } from "../display";
+import { useInlineEdit } from "../entry/useInlineEdit";
+import { DRAWER_SPACE, EntryDrawer } from "../entry/EntryDrawer";
 
 // Journal (M2): drafts to post or discard, posted entries with search, details and Storno.
 
 const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text";
-const today = () => new Date().toISOString().slice(0, 10);
 export function JournalPage() {
   const { t } = useTranslation();
   const { current } = useCompany();
@@ -115,21 +117,42 @@ function Journal({ companyId }: { companyId: string }) {
   const [batchOpen, setBatchOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const navigate = useNavigate();
-  const [storno, setStorno] = useState<string>();
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string }>();
   const [store, setStore] = useLayoutStore("journal", COLS);
+  const [display] = useDisplay();
+  const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
+  const multi = display.rows === "two";
+  /**
+   * Multi-line view: one line per account of the booking, sorted into the columns: the account
+   * under Soll or Haben, its amount under Betrag (with + and − when that is the setting), its
+   * partner, line text and tax code in theirs.
+   */
+  const accountLines = (r: JournalRow) =>
+    r.entry.lines.map((l) => {
+      const cents = BigInt(l.amount);
+      return {
+        [l.side]: accountLabel(l.account, byNo),
+        amount: display.amounts === "signed" ? <SignedAmount cents={l.side === "debit" ? cents : -cents} lang={lang} /> : formatCents(cents, lang),
+        partner: l.partyId ? <PartnerCell ids={[l.partyId]} byId={partyById} /> : "",
+        text: l.text && l.text !== r.entry.text ? l.text : "",
+        taxCode: l.taxCode ?? "",
+      };
+    });
+  const inline = useInlineEdit(companyId, accounts.data ?? [], say);
 
   const rows = journalRows(entries.data ?? []);
-  const numberOf = new Map(rows.map((r) => [r.entry.id, r.no]));
   const amount = (c: bigint) => formatCents(c, lang);
   const accs = (xs: string[]) => xs.map((x) => accountLabel(x, byNo)).join(", ");
   const catName = new Map(categories.map((c) => [`cat.${c.id}`, c.name]));
-  const columns: TableColumn<JournalRow>[] = COLS.map((c) => ({
-    ...c,
-    label: catName.get(c.id) ?? t(`journal.col.${c.id}`),
-    ...(c.id === "amount" || c.id === "tax" || c.id === "lines" ? { align: "right" as const } : {}),
-    cell: (r: JournalRow) => {
-      switch (c.id) {
+  const editors: Record<string, () => React.ReactNode> = {
+    date: inline.input.date,
+    text: inline.input.text,
+    amount: inline.input.amount,
+    debit: () => inline.input.account("debit"),
+    credit: () => inline.input.account("credit"),
+  };
+  const cellOf = (id: string, r: JournalRow): React.ReactNode => {
+      switch (id) {
         case "no":
           return <span className="num">{r.no}</span>;
         case "date":
@@ -137,15 +160,15 @@ function Journal({ companyId }: { companyId: string }) {
         case "text":
           return r.entry.text;
         case "debit":
-          return accs(r.debit);
+          return multi ? "" : accs(r.debit);
         case "credit":
-          return accs(r.credit);
+          return multi ? "" : accs(r.credit);
         case "amount":
           return amount(r.amount);
         case "partner":
-          return <PartnerCell ids={r.partners} byId={partyById} />;
+          return multi ? "" : <PartnerCell ids={r.partners} byId={partyById} />;
         case "taxCode":
-          return r.taxCodes.join(", ");
+          return multi ? "" : r.taxCodes.join(", ");
         case "tax":
           return r.tax ? amount(r.tax) : "";
         case "status":
@@ -163,9 +186,15 @@ function Journal({ companyId }: { companyId: string }) {
         case "id":
           return <span className="num text-xs">{r.entry.id}</span>;
       }
-      if (c.id.startsWith("cat.")) return r.entry.categories?.[c.id.slice(4)] ?? "";
+      if (id.startsWith("cat.")) return r.entry.categories?.[id.slice(4)] ?? "";
       return null;
-    },
+  };
+  const columns: TableColumn<JournalRow>[] = COLS.map((c) => ({
+    ...c,
+    label: catName.get(c.id) ?? t(`journal.col.${c.id}`),
+    ...(c.id === "amount" || c.id === "tax" || c.id === "lines" ? { align: "right" as const } : {}),
+    cell: (r: JournalRow) => cellOf(c.id, r),
+    ...(editors[c.id] ? { edit: (r: JournalRow) => editors[c.id]!() ?? cellOf(c.id, r) } : {}),
   }));
 
   const discard = useMutation({
@@ -185,7 +214,10 @@ function Journal({ companyId }: { companyId: string }) {
   const setF = (k: keyof typeof filter) => (e: React.ChangeEvent<HTMLInputElement>) => setFilter((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${open ? DRAWER_SPACE : ""}`}>
+      {open && (
+        <EntryDrawer key={open} companyId={companyId} entryId={open} byNo={byNo} categories={categories} onClose={() => setOpen(undefined)} onMessage={say} />
+      )}
       {message && (
         <p role="status" data-testid="journal-message" className={`rounded-sm border px-3 py-2 text-sm ${message.tone === "error" ? "border-danger bg-danger-soft text-danger" : "border-success bg-surface text-success"}`}>
           {message.text}
@@ -295,43 +327,13 @@ function Journal({ companyId }: { companyId: string }) {
           store={store}
           onStore={setStore}
           empty={entries.isLoading ? t("status.loading") : t("journal.empty")}
-          onRowClick={(r) => setOpen((o) => (o === r.entry.id ? undefined : r.entry.id))}
+          onRowClick={(r) => setOpen(r.entry.id)}
+          activeKey={open}
+          editKey={inline.editingId}
+          rowActions={(r) => inline.actions({ id: r.entry.id, editable: r.entry.editable }, () => setOpen(r.entry.id))}
+          {...(multi ? { subRows: accountLines } : {})}
           rowClass={(r) => (r.status === "posted" ? "" : "text-muted")}
           rowStyle={(r) => markStyle([...r.debit, ...r.credit].map((n) => colorOf.get(n)).find(Boolean))}
-          detail={(r) =>
-            open === r.entry.id ? (
-              <EntryDetail
-                row={r}
-                companyId={companyId}
-                categories={categories}
-                onCategories={async (values) => {
-                  try {
-                    await api.setCategories(r.entry.id, values);
-                    setMessage({ tone: "info", text: t("categories.savedFor", { no: r.no }) });
-                    await refresh();
-                  } catch (e) {
-                    setMessage({ tone: "error", text: errorText(e) });
-                  }
-                }}
-                byNo={byNo}
-                lang={lang}
-                numberOf={numberOf}
-                stornoOpen={storno === r.entry.id}
-                onStorno={() => setStorno(r.entry.id)}
-                onCancel={() => setStorno(undefined)}
-                onReverse={async (date, text) => {
-                  try {
-                    const e = await api.reverse(r.entry.id, date, text);
-                    setStorno(undefined);
-                    setMessage({ tone: "info", text: t("journal.reversed", { no: r.no, storno: `${e.fiscalYear.label}/${e.number}` }) });
-                    await refresh();
-                  } catch (e) {
-                    setMessage({ tone: "error", text: errorText(e) });
-                  }
-                }}
-              />
-            ) : undefined
-          }
         />
         {rows.length > 0 && (
           <p data-testid="journal-count" className="mt-2 text-sm text-muted">
@@ -351,122 +353,4 @@ function Journal({ companyId }: { companyId: string }) {
   );
 }
 
-function EntryDetail(p: {
-  row: JournalRow;
-  companyId: string;
-  categories: readonly CategorySetting[];
-  onCategories: (values: Record<string, string>) => Promise<void>;
-  byNo: Map<string, Account>;
-  lang: "de" | "en";
-  numberOf: Map<string, string>;
-  stornoOpen: boolean;
-  onStorno: () => void;
-  onCancel: () => void;
-  onReverse: (date: string, text: string) => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const e = p.row.entry;
-  const vat = useHasVat();
-  const partners = usePartners(p.companyId);
-  const partnerOf = new Map((partners.data ?? []).map((x) => [x.id, x]));
-  const withPartner = e.lines.some((l) => l.partyId);
-  const [date, setDate] = useState(() => (today() > e.date ? today() : e.date));
-  const [text, setText] = useState(() => t("journal.stornoText", { no: p.row.no, text: e.text }));
-  const [busy, setBusy] = useState(false);
-  return (
-    <div data-testid="entry-detail" className="space-y-3 text-sm" onClick={(ev) => ev.stopPropagation()}>
-      <table className="w-full max-w-3xl">
-        <thead>
-          <tr className="text-left text-muted">
-            <th className="py-1 font-medium">{t("book.account")}</th>
-            {withPartner && <th className="py-1 font-medium">{t("book.partner")}</th>}
-            <th className="py-1 font-medium">{t("book.lineText")}</th>
-            <th className="num py-1 text-right font-medium">{t("book.debit")}</th>
-            <th className="num py-1 text-right font-medium">{t("book.credit")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {e.lines.map((l, i) => (
-            <tr key={i} className="border-t border-border">
-              <td className="py-1">
-                {accountLabel(l.account, p.byNo)}
-                {vat && l.taxCode && <span className="text-xs text-muted"> ({l.taxCode})</span>}
-              </td>
-              {withPartner && (
-                <td className="py-1" data-testid="detail-partner">
-                  {l.partyId ? (partnerOf.get(l.partyId) ? partnerLabel(partnerOf.get(l.partyId)!) : "…") : ""}
-                </td>
-              )}
-              <td className="py-1">{l.text ?? ""}</td>
-              <td className="num py-1 text-right">{l.side === "debit" ? formatCents(l.amount, p.lang) : ""}</td>
-              <td className="num py-1 text-right">{l.side === "credit" ? formatCents(l.amount, p.lang) : ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {p.categories.length > 0 && <CategoryEditor entryDate={e.date} categories={p.categories} values={e.categories ?? {}} onSave={p.onCategories} />}
-      {e.reverses && <p className="text-muted">{t("journal.reversesNo", { no: p.numberOf.get(e.reverses) ?? e.reverses })}</p>}
-      {p.row.reversedBy && <p className="text-muted">{t("journal.reversedByNo", { no: p.numberOf.get(p.row.reversedBy) ?? p.row.reversedBy })}</p>}
-      {canReverse(p.row) && !p.stornoOpen && (
-        <Button variant="danger" data-testid="entry-storno" onClick={p.onStorno}>
-          {t("journal.storno")}
-        </Button>
-      )}
-      {p.stornoOpen && (
-        <form
-          data-testid="storno-form"
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={async (ev) => {
-            ev.preventDefault();
-            setBusy(true);
-            await p.onReverse(date, text);
-            setBusy(false);
-          }}
-        >
-          <label className="grid gap-1">
-            <span className="text-muted">{t("journal.stornoDate")}</span>
-            <input data-testid="storno-date" type="date" required className={INPUT} value={date} min={e.date} onChange={(ev) => setDate(ev.target.value)} />
-          </label>
-          <label className="grid flex-1 gap-1">
-            <span className="text-muted">{t("journal.stornoTextLabel")}</span>
-            <input data-testid="storno-text" className={INPUT} value={text} onChange={(ev) => setText(ev.target.value)} />
-          </label>
-          <Button type="submit" variant="danger" data-testid="storno-confirm" disabled={busy || !date}>
-            {t("journal.stornoConfirm")}
-          </Button>
-          <Button type="button" variant="ghost" onClick={p.onCancel}>
-            {t("common.cancel")}
-          </Button>
-        </form>
-      )}
-    </div>
-  );
-}
 
-/** Categories of one booking; they can be changed at any time, also after posting (C14). */
-function CategoryEditor(p: { entryDate: string; categories: readonly CategorySetting[]; values: Record<string, string>; onSave: (v: Record<string, string>) => Promise<void> }) {
-  const { t } = useTranslation();
-  const [values, setValues] = useState(p.values);
-  const [busy, setBusy] = useState(false);
-  // categories the booking has but that are no longer active on its date stay visible
-  const shown = p.categories.map((c) => (p.values[c.id] ? alwaysActive(c) : c));
-  const changed = p.categories.some((c) => (values[c.id] ?? "").trim() !== (p.values[c.id] ?? ""));
-  return (
-    <form
-      data-testid="entry-categories"
-      className="max-w-3xl space-y-2"
-      onSubmit={async (ev) => {
-        ev.preventDefault();
-        setBusy(true);
-        // every category is sent, so a cleared field removes the value
-        await p.onSave(Object.fromEntries(p.categories.map((c) => [c.id, values[c.id] ?? ""])));
-        setBusy(false);
-      }}
-    >
-      <CategoryFields categories={shown} date={p.entryDate} values={values} onChange={setValues} testId="entry-cat" />
-      <Button type="submit" data-testid="entry-categories-save" disabled={!changed || busy}>
-        {t("categories.saveEntry")}
-      </Button>
-    </form>
-  );
-}

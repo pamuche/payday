@@ -1,3 +1,4 @@
+import { DisplayProvider } from "./display";
 import { RouterProvider } from "@tanstack/react-router";
 import { CompanyProvider } from "./company";
 import { router } from "./router";
@@ -7,9 +8,11 @@ export function App() {
   const theme = useTheme();
   return (
     <ThemeContext.Provider value={theme}>
-      <CompanyProvider>
-        <RouterProvider router={router} />
-      </CompanyProvider>
+      <DisplayProvider>
+        <CompanyProvider>
+          <RouterProvider router={router} />
+        </CompanyProvider>
+      </DisplayProvider>
     </ThemeContext.Provider>
   );
 }

@@ -1,3 +1,7 @@
+import { SignedAmount } from "../components/Amount";
+import { useDisplay } from "../display";
+import { useInlineEdit } from "../entry/useInlineEdit";
+import { DRAWER_SPACE, EntryDrawer } from "../entry/EntryDrawer";
 import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
@@ -21,7 +25,7 @@ import { formatCents, parseAmount } from "../booking/format";
 import { Notice, PageHeader, Panel } from "../components/ui";
 import { useCompany } from "../company";
 import { accountLabel } from "../journal/rows";
-import { LEDGER_COLUMNS, ledgerSortValue } from "../reports/ledgerColumns";
+import { LEDGER_COLUMNS, LEDGER_COLUMNS_SIGNED, ledgerSortValue } from "../reports/ledgerColumns";
 import { PeriodPicker, type Range } from "../reports/PeriodPicker";
 import { useYearRange } from "../fiscal-year";
 import { hasVat } from "../vat";
@@ -69,8 +73,15 @@ function AccountLedger({ companyId }: { companyId: string }) {
     queryFn: () => api.ledger(account!, range!.from, range!.to, catFilter),
     enabled: !!account && !!range,
   });
-  const cols = hasVat(config.data) ? LEDGER_COLUMNS : LEDGER_COLUMNS.filter((c) => c.id !== "taxCode");
-  const [store, setStore] = useLayoutStore("ledger", LEDGER_COLUMNS);
+  const [display] = useDisplay();
+  const signedAmounts = display.amounts === "signed";
+  const multi = display.rows === "two";
+  const allCols = signedAmounts ? LEDGER_COLUMNS_SIGNED : LEDGER_COLUMNS;
+  const cols = hasVat(config.data) ? allCols : allCols.filter((c) => c.id !== "taxCode");
+  const [store, setStore] = useLayoutStore("ledger", allCols);
+  const [open, setOpen] = useState<string>();
+  const say = (text: string) => setBatchMsg(text);
+  const inline = useInlineEdit(companyId, accounts.data ?? [], say);
   const partners = usePartners(companyId);
   const chartTable = useQuery({ queryKey: ["chart", companyId], queryFn: chartApi(companyId).table });
   const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
@@ -103,6 +114,27 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: hasVat(config.data) });
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
 
+  /** Inputs while a row is edited: the amount goes into the column it is shown in, the counter-account to the other line. */
+  const editorOf = (id: string): ((l: LedgerLineDto) => React.ReactNode) | undefined => {
+    switch (id) {
+      case "date":
+        return () => inline.input.date();
+      case "text":
+        return () => inline.input.text();
+      case "counter":
+        return (l) => {
+          const side = account ? inline.counterSide(account) : undefined;
+          return (side && inline.input.account(side)) ?? l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+        };
+      case "debit":
+        return (l) => (BigInt(l.debit) ? inline.input.amount() : "");
+      case "credit":
+        return (l) => (BigInt(l.credit) ? inline.input.amount() : "");
+      case "amount":
+        return () => inline.input.amount();
+    }
+    return undefined;
+  };
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
     ...c,
     label: t(`ledger.col.${c.id}`),
@@ -116,20 +148,24 @@ function AccountLedger({ companyId }: { companyId: string }) {
         case "text":
           return l.text;
         case "counter":
-          return l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
+          // multi-line: the counter-accounts are on their own lines below
+          return multi ? "" : l.counterAccounts.map((a) => accountLabel(a, byNo)).join(", ");
         case "partner":
-          return <PartnerCell ids={l.partyIds} byId={partyById} />;
+          return multi ? "" : <PartnerCell ids={l.partyIds} byId={partyById} />;
         case "taxCode":
           return l.taxCode ?? "";
         case "debit":
           return BigInt(l.debit) ? formatCents(l.debit, lang) : "";
         case "credit":
           return BigInt(l.credit) ? formatCents(l.credit, lang) : "";
+        case "amount":
+          return <SignedAmount cents={BigInt(l.debit) - BigInt(l.credit)} lang={lang} />;
         case "balance":
           return <Balance cents={l.balance} lang={lang} />;
       }
       return null;
     },
+    ...(editorOf(c.id) ? { edit: (l: LedgerLineDto) => editorOf(c.id)!(l) } : {}),
   }));
 
   const d = ledger.data;
@@ -159,6 +195,10 @@ function AccountLedger({ companyId }: { companyId: string }) {
     ),
   );
   return (
+    <div className={open ? DRAWER_SPACE : ""}>
+    {open && (
+      <EntryDrawer key={open} companyId={companyId} entryId={open} byNo={byNo} categories={categories} onClose={() => setOpen(undefined)} onMessage={say} />
+    )}
     <Panel
       title={account ? accountLabel(account, byNo) : t("ledger.title")}
       actions={
@@ -265,6 +305,22 @@ function AccountLedger({ companyId }: { companyId: string }) {
             store={store}
             onStore={setStore}
             empty={t("ledger.empty")}
+            onRowClick={(l) => setOpen(l.entryId)}
+            activeKey={open}
+            editKey={inline.editingId}
+            rowActions={(l) => inline.actions({ id: l.entryId, editable: l.editable }, () => setOpen(l.entryId))}
+            {...(multi
+              ? {
+                  // one line per counter-account, in the counter column; partners in theirs
+                  subRows: (l: LedgerLineDto) => {
+                    const parties = l.partyIds ?? [];
+                    return Array.from({ length: Math.max(l.counterAccounts.length, parties.length) }, (_, i) => ({
+                      counter: l.counterAccounts[i] ? accountLabel(l.counterAccounts[i]!, byNo) : "",
+                      partner: parties[i] ? <PartnerCell ids={[parties[i]!]} byId={partyById} /> : "",
+                    }));
+                  },
+                }
+              : {})}
             rowClass={(l) => (l.reverses ? "text-muted" : "")}
             rowStyle={(l) => markStyle(l.counterAccounts.map((n) => colorOf.get(n)).find(Boolean))}
           />
@@ -279,5 +335,6 @@ function AccountLedger({ companyId }: { companyId: string }) {
         </>
       )}
     </Panel>
+    </div>
   );
 }

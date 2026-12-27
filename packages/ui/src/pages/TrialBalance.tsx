@@ -1,3 +1,5 @@
+import { SignedAmount } from "../components/Amount";
+import { useDisplay } from "../display";
 import { AccountsIcon, IconSelect, PlusIcon, TreeIcon } from "../components/IconSelect";
 import { amountForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
@@ -45,7 +47,9 @@ export function TrialBalancePage() {
 }
 
 export function Balance({ cents, lang }: { cents: string | bigint; lang: "de" | "en" }) {
+  const [display] = useDisplay();
   const s = saldo(BigInt(cents));
+  if (display.amounts === "signed") return <SignedAmount cents={BigInt(cents)} lang={lang} />;
   return (
     <>
       {formatCents(s.abs, lang)}

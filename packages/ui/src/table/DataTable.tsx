@@ -26,6 +26,8 @@ export interface TableColumn<R> extends ColumnDef {
   label: string;
   align?: "right";
   cell: (row: R) => ReactNode;
+  /** Input shown instead of the value while the row is edited in the table. */
+  edit?: (row: R) => ReactNode;
 }
 
 interface Props<R> {
@@ -48,6 +50,17 @@ interface Props<R> {
   onSelect?: (keys: Set<string>) => void;
   /** Column editor opened from the page's header icon (then the table shows no toolbar of its own). */
   columnsOpen?: boolean;
+  /**
+   * Multi-line view (Settings › Darstellung): one extra line per account of the booking, its
+   * values placed in the table's own columns (by column id).
+   */
+  subRows?: (row: R) => Partial<Record<string, ReactNode>>[];
+  /** Icons at the end of a row, shown on mouse-over (and keyboard focus). */
+  rowActions?: (row: R) => ReactNode;
+  /** The row being edited in the table: its columns with `edit` show inputs. */
+  editKey?: string | undefined;
+  /** The row shown in the drawer (highlighted). */
+  activeKey?: string | undefined;
 }
 
 export function DataTable<R>(p: Props<R>) {
@@ -62,6 +75,10 @@ export function DataTable<R>(p: Props<R>) {
   const vis = visibleColumns(layout).map((id) => byId.get(id)!);
   const rows = sortRows(p.rows, layout, p.sortValue);
   const drag = useRef<string | undefined>(undefined);
+  const extra = (p.onSelect ? 1 : 0) + (p.rowActions ? 1 : 0);
+  // the checkboxes appear on mouse-over; once something is selected they stay visible
+  const anySelected = (p.selected?.size ?? 0) > 0;
+  const hoverOnly = anySelected ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100";
 
   const startResize = (id: string, startX: number, startW: number) => {
     const move = (e: PointerEvent) => set(setWidth(layout, id, startW + e.clientX - startX));
@@ -128,13 +145,15 @@ export function DataTable<R>(p: Props<R>) {
             {vis.map((c) => (
               <col key={c.id} style={{ width: layout.widths[c.id] ?? c.width }} />
             ))}
+            {p.rowActions && <col style={{ width: 76 }} />}
           </colgroup>
           <thead>
-            <tr className="border-b border-border-strong text-left text-muted">
+            <tr className="group border-b border-border-strong text-left text-muted">
               {p.onSelect && (
                 <th className="py-1.5">
                   <input
                     type="checkbox"
+                    className={hoverOnly}
                     data-testid={`${p.name}-select-all`}
                     aria-label={t("table.selectAll")}
                     checked={rows.length > 0 && rows.every((r) => p.selected?.has(p.rowKey(r)))}
@@ -178,12 +197,13 @@ export function DataTable<R>(p: Props<R>) {
                   </th>
                 );
               })}
+              {p.rowActions && <th aria-hidden="true" className="sticky right-0 bg-surface" />}
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={vis.length + (p.onSelect ? 1 : 0)} className="py-4 text-muted">
+                <td colSpan={vis.length + extra} className="py-4 text-muted">
                   {p.empty}
                 </td>
               </tr>
@@ -191,19 +211,24 @@ export function DataTable<R>(p: Props<R>) {
             {rows.map((r) => {
               const k = p.rowKey(r);
               const d = p.detail?.(r);
+              const subs = p.subRows?.(r) ?? [];
+              const editing = p.editKey === k;
+              const active = p.activeKey === k;
               return (
                 <Fragment key={k}>
                   <tr
                     data-testid={`row-${k}`}
-                    onClick={() => p.onRowClick?.(r)}
+                    data-editing={editing || undefined}
+                    onClick={() => !editing && p.onRowClick?.(r)}
                     style={p.rowStyle?.(r)}
-                    className={`border-b border-border ${p.onRowClick ? "cursor-pointer hover:bg-subtle" : ""} ${p.rowClass?.(r) ?? ""}`}
+                    className={`group ${subs.length ? "" : "border-b border-border"} ${p.onRowClick && !editing ? "cursor-pointer hover:bg-subtle" : ""} ${active || editing ? "bg-subtle" : ""} ${p.rowClass?.(r) ?? ""}`}
                   >
                     {p.onSelect && (
                       <td className="py-1.5" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           data-testid="row-select"
+                          className={p.selected?.has(k) ? "" : hoverOnly}
                           aria-label={t("table.selectRow")}
                           checked={p.selected?.has(k) ?? false}
                           onChange={(e) => {
@@ -215,15 +240,43 @@ export function DataTable<R>(p: Props<R>) {
                         />
                       </td>
                     )}
-                    {vis.map((c) => (
-                      <td key={c.id} data-col={c.id} className={`truncate py-1.5 pr-3 ${c.align === "right" ? "num text-right" : ""}`}>
-                        {c.cell(r)}
+                    {vis.map((c) =>
+                      editing && c.edit ? (
+                        <td key={c.id} data-col={c.id} className="py-1 pr-2" onClick={(e) => e.stopPropagation()}>
+                          {c.edit(r)}
+                        </td>
+                      ) : (
+                        <td key={c.id} data-col={c.id} className={`truncate py-1.5 pr-3 ${c.align === "right" ? "num text-right" : ""}`}>
+                          {c.cell(r)}
+                        </td>
+                      ),
+                    )}
+                    {p.rowActions && (
+                      <td className={`sticky right-0 py-1 pr-1 text-right ${active || editing ? "bg-subtle" : "bg-surface group-hover:bg-subtle"}`} onClick={(e) => e.stopPropagation()}>
+                        <span className={`inline-flex gap-1 ${editing || active ? "" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100"}`}>{p.rowActions(r)}</span>
                       </td>
-                    ))}
+                    )}
                   </tr>
+                  {subs.map((sub, i) => (
+                    <tr
+                      key={i}
+                      data-testid="row-account-line"
+                      onClick={() => !editing && p.onRowClick?.(r)}
+                      style={p.rowStyle?.(r)}
+                      className={`text-xs text-muted ${i === subs.length - 1 ? "border-b border-border" : ""} ${active || editing ? "bg-subtle" : ""} ${p.onRowClick ? "cursor-pointer" : ""}`}
+                    >
+                      {p.onSelect && <td />}
+                      {vis.map((c) => (
+                        <td key={c.id} data-col={c.id} className={`truncate pb-1 pr-3 ${c.align === "right" ? "num text-right" : ""}`}>
+                          {sub[c.id] ?? ""}
+                        </td>
+                      ))}
+                      {p.rowActions && <td />}
+                    </tr>
+                  ))}
                   {d !== undefined && (
                     <tr className="border-b border-border bg-subtle">
-                      <td colSpan={vis.length + (p.onSelect ? 1 : 0)} className="p-3">
+                      <td colSpan={vis.length + extra} className="p-3">
                         {d}
                       </td>
                     </tr>

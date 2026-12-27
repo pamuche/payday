@@ -30,7 +30,13 @@
     "palette": "Farbpalette",
     "mode": "Hell / Dunkel",
     "modeSystem": "Wie das System",
-    "storedLocally": "Wird in diesem Browser gespeichert."
+    "storedLocally": "Wird in diesem Browser gespeichert.",
+    "rows": "Zeilen in Buchungslisten",
+    "rowsOne": "Einzeilig",
+    "rowsTwo": "Mehrzeilig (ein Konto pro Zeile)",
+    "amounts": "Soll und Haben",
+    "amountsColumns": "Spalten Soll und Haben (Saldo mit S/H)",
+    "amountsSigned": "Eine Spalte Betrag mit + (Soll) und − (Haben)"
   },
   "status": {
     "server": "Server",
@@ -140,7 +146,9 @@
     "onAccountOut": "Gegen Verbindlichkeiten (Kreditor)",
     "onAccountIn": "Gegen Forderungen (Debitor)",
     "noCollective": "Kein Sammelkonto im Kontenrahmen",
-    "needsPartner": "Auf Rechnung braucht einen Geschäftspartner: er bekommt sein Personenkonto bei dieser Buchung."
+    "needsPartner": "Auf Rechnung braucht einen Geschäftspartner: er bekommt sein Personenkonto bei dieser Buchung.",
+    "debitShort": "S",
+    "creditShort": "H"
   },
   "companies": {
     "title": "Firmen",
@@ -270,7 +278,8 @@
       "debit": "Soll",
       "credit": "Haben",
       "balance": "Saldo",
-      "partner": "Geschäftspartner"
+      "partner": "Geschäftspartner",
+      "amount": "Betrag"
     },
     "features": "Funktionen",
     "bookHere": "Buchen auf diesem Konto",
@@ -575,5 +584,16 @@
     "up": "{{name}} nach oben",
     "down": "{{name}} nach unten",
     "remove": "{{name}} entfernen"
+  },
+  "entry": {
+    "title": "Buchung {{no}}",
+    "editTitle": "Buchung bearbeiten",
+    "save": "Speichern",
+    "saved": "Buchung {{no}} gespeichert.",
+    "editableHint": "Diese Buchung darf noch geändert werden (GoBD-Modus locker). Die Nummer bleibt erhalten.",
+    "notEditable": "Diese Buchung kann nicht mehr geändert werden; korrigieren Sie sie per Storno.",
+    "editRow": "In der Zeile bearbeiten",
+    "saveRow": "Speichern",
+    "open": "Details öffnen"
   }
 }

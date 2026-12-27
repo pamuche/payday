@@ -254,6 +254,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
 | tenant isolation | another tenant gets 404 on every company route and cannot post |
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
+| edit in place (C20) | relaxed: journal and Kontoblatt mark bookings `editable`, `GET /entries/:id` gives the booking as a draft (gross, as on the Beleg) with Storno links, `PUT /entries/:id` changes it with the same number and the tax split again; strict: no `editable`, PUT refused; a reversed booking and its Storno can't be changed; an unbalanced change is refused; another tenant gets 404 |
 | batch partner (C18) | a partner set on the Verbindlichkeiten lines of two posted bookings in strict mode gives Storno + new entry each, only those lines carry it, the contact gets its Kreditor number; removing it works; a contact of another company stops the batch and nothing changes; a malformed change gives 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
@@ -450,6 +451,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 |---|---|
 | round trip (property) | a posted entry turned back into a draft posts to exactly the same lines again: every tax code, gross and net, any amount (400 random entries) |
 | rounding edge cases | amounts where gross and net round differently (e.g. 0,03 € at 19 %) keep their exact split |
+| regressions | a §13b line whose tax rounds to 0 stays net; an ordinary taxed line comes back gross (as on the Beleg, for editing) |
 | changes | date, text, account replacement and tax code; a category-only change is not a record change |
 | partner | the Geschäftspartner is set on the lines of one account or on every line, and removed again; it counts as a record change |
 | category changes | only values that differ are changed |
@@ -514,6 +516,16 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | setup → SuSa → Kontoblatt | two bookings (one with VSt19) show in the SuSa with S/H balances; Σ Soll = Σ Haben and the balances add up to 0; for February the January booking is in the EB-Wert; a click opens the account's Kontoblatt for the same period (readable URL); running balance per line; another account via the picker |
 | empty period, quarter | an empty company shows "no entries"; in Q2 a March booking appears only as opening balance; "only accounts with a balance" keeps it |
+
+**[booking-rows.spec.ts](../tests/e2e/booking-rows.spec.ts)** — booking lists: rows, drawer, editing in the row, display settings (C20)
+
+| Test | What it protects |
+|---|---|
+| strict | checkboxes and row icons appear only on mouse-over (and stay once something is selected); no edit icon; the drawer shows the booking with details and Storno and closes with Escape |
+| relaxed | date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
+| display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt lists its counter-accounts on their own lines; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
+
+Run: `make e2e-test F=booking-rows`
 
 **[batch.spec.ts](../tests/e2e/batch.spec.ts)** — batch editing in the journal (C15)
 
@@ -589,6 +601,17 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | Kontoblätter in tabs | "↗" on a SuSa row opens the Kontoblatt in a new tab next to the active one; each tab keeps its URL and its journal filter; rename by double-click, move with Alt+←; tabs, names, order, active tab and filters survive a reload; closing activates the neighbour; the last tab can't be closed |
 | personal menu | add a screen and the current view, reorder, use, remove; the menu choice survives a reload; switching back shows the full standard menu |
+
+**[inline.test.ts](../packages/ui/test/inline.test.ts)** — editing a booking in its table row (C20)
+
+| Test | What it protects |
+|---|---|
+| fields | two-line bookings offer amount and both accounts; split bookings only date and text |
+| gross | a line kept as net shows the gross amount; unchanged amounts leave the lines exactly as they were |
+| changes | a new amount becomes the gross on both lines (the core splits the tax again); accounts and date change |
+| bad amounts | unreadable or zero amounts are refused |
+
+Run: `make test-file F=packages/ui/test/inline.test.ts`
 
 **[tabs.test.ts](../packages/ui/test/tabs.test.ts)** — tab and personal-menu model (C19)
 

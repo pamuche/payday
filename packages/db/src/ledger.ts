@@ -865,6 +865,44 @@ export class LedgerService {
 
   // ---------------------------------------------------------------- relaxed mode changes
 
+  /** Ids of entries that have been reversed (a posted Storno points to them). */
+  private async reversedIn(db: Db, companyId: string): Promise<Set<string>> {
+    const rows = await db.all<Row>("SELECT reverses FROM journal_entry WHERE company_id = ? AND status = 'posted' AND reverses IS NOT NULL", [companyId]);
+    return new Set(rows.map((r) => String(r.reverses)));
+  }
+
+  /** The posted Storno of an entry, if it has one. */
+  reversalOf(companyId: string, id: string): Promise<{ id: string; number: number; fiscalYear: string } | undefined> {
+    return this.tx(companyId, async (db) => {
+      const [r] = await db.all<Row>(
+        `SELECT e.id, e.number, f.label FROM journal_entry e JOIN fiscal_year f ON f.company_id = e.company_id AND f.start_date = e.fiscal_year_start
+         WHERE e.company_id = ? AND e.reverses = ? AND e.status = 'posted'`,
+        [companyId, id],
+      );
+      return r ? { id: String(r.id), number: Number(r.number), fiscalYear: String(r.label) } : undefined;
+    });
+  }
+
+  /**
+   * Which of these posted entries may be changed in place now. GobdPolicy decides (strict mode,
+   * closed years, locked periods); reversed entries and Stornos are never changed. The screens
+   * only show what this returns: they never check the mode themselves.
+   */
+  editableIds(companyId: string, entries: readonly StoredEntry[]): Promise<Set<string>> {
+    return this.tx(companyId, async (db) => {
+      const ctx = await this.loadContext(db, companyId);
+      const policy = {
+        mode: ctx.config.gobdMode,
+        ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
+        ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
+      };
+      const reversed = await this.reversedIn(db, companyId);
+      return new Set(
+        entries.filter((e) => e.status === "posted" && !e.reverses && !reversed.has(e.id) && GobdPolicy.canChange(e, policy).allowed).map((e) => e.id),
+      );
+    });
+  }
+
   /** GoBD relaxed: change a posted entry. The number stays; double entry is checked again. */
   updatePosted(companyId: string, draft: EntryDraft): Promise<StoredEntry> {
     return this.tx(companyId, async (db) => {
@@ -891,8 +929,13 @@ export class LedgerService {
         throw new LedgerError(
           "an entry can't move to another fiscal year; reverse it and post a new one",
         );
+      if (old.reverses || (await this.reversedIn(db, companyId)).has(old.id))
+        throw new LedgerError(`booking ${old.fiscalYear.label}/${old.number} is reversed or a Storno and can't be changed`, [
+          { code: "already_reversed", message: `booking ${old.fiscalYear.label}/${old.number} is reversed or a Storno and can't be changed` },
+        ]);
       await db.run("DELETE FROM journal_line WHERE entry_id = ?", [old.id]);
       await this.insertLines(db, companyId, old.id, r.value.lines);
+      await this.assignPersonalAccounts(db, companyId, r.value.lines, ctx.chart.roles);
       await db.run(
         "UPDATE journal_entry SET entry_date = ?, text = ?, updated_at = ?, version = version + 1 WHERE id = ?",
         [r.value.date, r.value.text, this.now(), old.id],

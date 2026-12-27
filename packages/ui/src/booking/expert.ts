@@ -13,6 +13,8 @@ export interface GridRow {
   taxCode: string;
   text: string;
   partyId?: string | undefined;
+  /** Only for a booking opened for editing whose tax only reproduces from the net amount. */
+  amountIs?: "net" | undefined;
 }
 
 export type RowProblem = "account" | "amount" | "both_sides";
@@ -64,7 +66,7 @@ export function evaluateGrid(rows: readonly GridRow[], lang: "de" | "en", opts: 
     }
     if (d) debit += d.cents;
     else credit += amount.cents;
-    const line: DraftLine = { account: r.account, side: d ? "debit" : "credit", amount, amountIs: "gross" };
+    const line: DraftLine = { account: r.account, side: d ? "debit" : "credit", amount, amountIs: r.amountIs ?? "gross" };
     // Without VAT: never a tax code. An automatic account keeps its own code (undefined).
     if (!opts.vat) line.taxCode = null;
     else if (r.taxCode) line.taxCode = r.taxCode;

@@ -70,6 +70,25 @@ describe("a posted entry as a draft", () => {
   });
 });
 
+describe("draft from a posted entry: regressions", () => {
+  it("a §13b line whose tax rounds to 0 stays net (found by the property test)", () => {
+    const first = prepared([
+      { account: interest, side: "debit", amount: Money.fromCents(1n), taxCode: "RC13b19", amountIs: "net" },
+      { account: bank, side: "credit", amount: Money.fromCents(1n), taxCode: null },
+    ]);
+    const d = draftFromPosted(first);
+    expect(d.lines[0]!.amountIs).toBe("net");
+    const again = prepareEntry(d, ctx);
+    expect(again.ok && again.value.lines).toEqual(first.lines);
+  });
+
+  it("an ordinary taxed line comes back gross, as on the Beleg", () => {
+    const d = draftFromPosted(prepared([{ account: interest, side: "debit", amount: Money.parse("119,00"), taxCode: "VSt19" }, { account: bank, side: "credit", amount: Money.parse("119,00"), taxCode: null }]));
+    expect(d.lines[0]).toMatchObject({ amountIs: "gross" });
+    expect(d.lines[0]!.amount.cents).toBe(11900n);
+  });
+});
+
 describe("batch changes", () => {
   const base = draftFromPosted(prepared([{ account: interest, side: "debit", amount: Money.parse("119,00"), taxCode: "VSt19" }, { account: bank, side: "credit", amount: Money.parse("119,00"), taxCode: null }]));
 

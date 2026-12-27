@@ -45,3 +45,5 @@ export const ColumnsIcon = () => svg(<><rect x="1.5" y="2.5" width="13" height="
 export const BatchIcon = () => svg(<><rect x="1.5" y="5" width="9" height="9" /><path d="M4.5 2.5h9.5v9.5" /><path d="m3.5 9.5 2 2 3-4" /></>);
 export const EditIcon = () => svg(<path d="M10.5 2 14 5.5 5.5 14H2v-3.5z" />);
 export const CloseIcon = () => svg(<path d="m4 4 8 8M12 4l-8 8" />);
+export const DrawerIcon = () => svg(<><rect x="1.5" y="2.5" width="13" height="11" /><path d="M9.5 2.5v11M11.5 6h1.5M11.5 8.5h1.5" /></>);
+export const CheckIcon = () => svg(<path d="m2.5 8.5 3.5 3.5 7.5-8" />);

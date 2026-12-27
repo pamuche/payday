@@ -15,6 +15,11 @@ export const LEDGER_COLUMNS: ColumnDef[] = [
   { id: "balance", defaultVisible: true, width: 130 },
 ];
 
+/** With one amount column (+ Soll, − Haben; Settings › Darstellung) instead of Soll and Haben. */
+export const LEDGER_COLUMNS_SIGNED: ColumnDef[] = LEDGER_COLUMNS.flatMap((c) =>
+  c.id === "debit" ? [{ id: "amount", defaultVisible: true, width: 120 }] : c.id === "credit" ? [] : [c],
+);
+
 export function ledgerSortValue(l: LedgerLineDto, id: string, partnerName?: (id: string) => string | undefined): string | number | bigint | undefined {
   switch (id) {
     case "partner":
@@ -33,6 +38,8 @@ export function ledgerSortValue(l: LedgerLineDto, id: string, partnerName?: (id:
       return BigInt(l.debit);
     case "credit":
       return BigInt(l.credit);
+    case "amount":
+      return BigInt(l.debit) - BigInt(l.credit);
     case "balance":
       return BigInt(l.balance);
   }

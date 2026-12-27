@@ -30,7 +30,13 @@
     "palette": "Colour palette",
     "mode": "Light / dark",
     "modeSystem": "Follow system",
-    "storedLocally": "Saved in this browser."
+    "storedLocally": "Saved in this browser.",
+    "rows": "Rows in booking lists",
+    "rowsOne": "One line",
+    "rowsTwo": "Multi-line (one account per line)",
+    "amounts": "Debit and credit",
+    "amountsColumns": "Debit and credit columns (balance with S/H)",
+    "amountsSigned": "One amount column with + (debit) and − (credit)"
   },
   "status": {
     "server": "Server",
@@ -140,7 +146,9 @@
     "onAccountOut": "Against payables (creditor)",
     "onAccountIn": "Against receivables (debtor)",
     "noCollective": "No collective account in the chart",
-    "needsPartner": "On account needs a business partner: it gets its personal account with this booking."
+    "needsPartner": "On account needs a business partner: it gets its personal account with this booking.",
+    "debitShort": "D",
+    "creditShort": "C"
   },
   "companies": {
     "title": "Companies",
@@ -270,7 +278,8 @@
       "debit": "Debit",
       "credit": "Credit",
       "balance": "Balance",
-      "partner": "Business partner"
+      "partner": "Business partner",
+      "amount": "Amount"
     },
     "features": "Actions",
     "bookHere": "Book on this account",
@@ -575,5 +584,16 @@
     "up": "Move {{name}} up",
     "down": "Move {{name}} down",
     "remove": "Remove {{name}}"
+  },
+  "entry": {
+    "title": "Booking {{no}}",
+    "editTitle": "Edit booking",
+    "save": "Save",
+    "saved": "Booking {{no}} saved.",
+    "editableHint": "This booking may still be changed (GoBD mode relaxed). Its number stays.",
+    "notEditable": "This booking can no longer be changed; correct it with a Storno.",
+    "editRow": "Edit in the row",
+    "saveRow": "Save",
+    "open": "Open details"
   }
 }

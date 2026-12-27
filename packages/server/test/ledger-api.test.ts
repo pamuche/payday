@@ -272,6 +272,49 @@ for (const h of harnesses) {
       expect((await C("POST", "/batches", { entryIds: ids, change: { date: "1.4.2026" } })).statusCode).toBe(400);
     });
 
+    it("edit a booking in place (relaxed only, GobdPolicy): editable flags, draft for editing, PUT keeps the number", async () => {
+      const relaxed = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Locker GmbH", gobd_mode: "relaxed" } })).json().id as string;
+      const strict = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Streng GmbH" } })).json().id as string;
+      const R = (method: "GET" | "POST" | "PUT", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${relaxed}${path}`, payload);
+      const S = (method: "GET" | "POST" | "PUT", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${strict}${path}`, payload);
+      const body = { date: "2026-03-02", text: "Zinsen", lines: [line(interest, "debit", "1190", { taxCode: "VSt19" }), line(bank, "credit", "1190")] };
+      const r1 = (await R("POST", "/entries", body)).json();
+      const s1 = (await S("POST", "/entries", body)).json();
+
+      expect((await R("GET", "/entries")).json()[0]).toMatchObject({ id: r1.id, editable: true });
+      expect((await S("GET", "/entries")).json()[0]).not.toHaveProperty("editable");
+      const kb = (await R("GET", `/accounts/${bank}/ledger?from=2026-01-01&to=2026-12-31`)).json();
+      expect(kb.lines[0]).toMatchObject({ entryId: r1.id, editable: true });
+
+      const one = (await R("GET", `/entries/${r1.id}`)).json();
+      expect(one.editable).toBe(true);
+      expect(one.draft.lines).toHaveLength(2); // the tax line comes back from the tax code
+      expect(one.draft.lines[0]).toMatchObject({ account: interest, amount: "1190", taxCode: "VSt19", amountIs: "gross" }); // gross, as on the Beleg
+      expect((await S("GET", `/entries/${s1.id}`)).json()).not.toHaveProperty("editable");
+
+      const changed = await R("PUT", `/entries/${r1.id}`, { ...one.draft, text: "Zinsen März", lines: one.draft.lines.map((l: { amount: string }) => ({ ...l, amount: "2380" })) });
+      expect(changed.statusCode, changed.body).toBe(200);
+      expect(changed.json()).toMatchObject({ id: r1.id, number: r1.number, text: "Zinsen März" });
+      expect(changed.json().lines.map((l: { amount: string }) => l.amount)).toEqual(["2000", "380", "2380"]);
+      expect((await R("GET", "/entries")).json()).toHaveLength(1);
+
+      const refused = await S("PUT", `/entries/${s1.id}`, { ...one.draft, id: s1.id });
+      expect(refused.statusCode).toBe(422); // strict: only Storno
+      const unbalanced = await R("PUT", `/entries/${r1.id}`, { ...one.draft, lines: [one.draft.lines[0]] });
+      expect(unbalanced.statusCode).toBe(422);
+
+      // a reversed booking is no longer editable, and the Storno isn't either
+      const st = (await R("POST", `/entries/${r1.id}/reverse`, { date: "2026-03-03" })).json();
+      const list = (await R("GET", "/entries")).json() as { id: string; editable?: boolean }[];
+      expect((await R("GET", `/entries/${r1.id}`)).json().reversedBy).toEqual({ id: st.id, no: `2026/${st.number}` });
+      expect((await R("GET", `/entries/${st.id}`)).json().reversesNo).toBe(`2026/${r1.number}`);
+      expect(list.filter((e) => e.editable)).toEqual([]);
+      expect((await R("PUT", `/entries/${st.id}`, { date: "2026-03-03", text: "x", lines: [line(interest, "credit", "1"), line(bank, "debit", "1")] })).statusCode).toBe(422);
+      expect((await R("PUT", `/entries/${r1.id}`, { ...one.draft })).statusCode).toBe(422);
+      expect((await api(tenantB, "GET", `/api/companies/${relaxed}/entries/${r1.id}`)).statusCode).toBe(404);
+      expect((await api(tenantB, "PUT", `/api/companies/${relaxed}/entries/${r1.id}`, one.draft)).statusCode).toBe(404);
+    });
+
     it("batch partner (C18/C15): set on one account's lines (Storno + new, Kreditor number), remove; foreign contact refused", async () => {
       const co = (await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Stapel Partner GmbH" } })).json().id as string;
       const C = (method: "GET" | "POST" | "PUT" | "DELETE", path: string, payload?: unknown) => api(tenantA, method, `/api/companies/${co}${path}`, payload);

@@ -6,6 +6,7 @@ import {
   Money,
   UUID_V7_PATTERN,
   accountLedger,
+  draftFromPosted,
   checkCategoryValues,
   addDays,
   fiscalYearOf,
@@ -451,9 +452,37 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   // ------------------------------------------------------------ journal and reports
 
+  /**
+   * One booking with its categories, whether it may be changed in place (`editable`, from
+   * GobdPolicy) and, for posted bookings, the draft that posts it again (for editing).
+   */
   app.get("/api/companies/:companyId/entries/:id", async (req, reply) => {
-    const e = await ledger(req).getEntry(company(req), (req.params as { id: string }).id);
-    return e ?? reply.code(404).send({ error: "entry not found" });
+    const svc = ledger(req);
+    const id = company(req);
+    const e = await svc.getEntry(id, (req.params as { id: string }).id);
+    if (!e) return reply.code(404).send({ error: "entry not found" });
+    const editable = (await svc.editableIds(id, [e])).has(e.id);
+    const cats = await svc.categories(id, [e.id]);
+    const d = e.status === "posted" ? draftFromPosted(e) : undefined;
+    const reversal = await svc.reversalOf(id, e.id);
+    const original = e.reverses ? await svc.getEntry(id, e.reverses) : undefined;
+    return {
+      ...withCategories(e, cats),
+      ...(reversal ? { reversedBy: { id: reversal.id, no: `${reversal.fiscalYear}/${reversal.number}` } } : {}),
+      ...(original ? { reversesNo: `${original.fiscalYear.label}/${original.number}` } : {}),
+      ...(editable ? { editable: true } : {}),
+      ...(d ? { draft: { ...d, lines: d.lines.map((l) => ({ ...l, amount: l.amount.cents.toString() })) } } : {}),
+    };
+  });
+
+  /** Change a posted booking in place, where GobdPolicy allows it (relaxed mode); else 422. */
+  app.put("/api/companies/:companyId/entries/:id", async (req) => {
+    const d = draftFromBody(req.body, (req.params as { id: string }).id);
+    const cats = await checkedCategories(req, d.date);
+    const svc = ledger(req);
+    const e = await svc.updatePosted(company(req), d);
+    const categories = cats ? await svc.setCategories(company(req), e.id, cats) : undefined;
+    return categories && Object.keys(categories).length ? { ...e, categories } : e;
   });
 
   /** Journal with search: fy (fiscal year start), text, from, to, account, party, min, max (cents). */
@@ -479,9 +508,9 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       const par = new Map(parties.map((x) => [x.id, [x.name, x.debitorNo, x.kreditorNo].filter(Boolean).join(" ")]));
       names = { account: (n) => acc.get(n), party: (id) => par.get(id) };
     }
-    return entries
-      .filter((e) => matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want))
-      .map((e) => withCategories(e, cats));
+    const shown = entries.filter((e) => matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want));
+    const editable = await svc.editableIds(company(req), shown);
+    return shown.map((e) => ({ ...withCategories(e, cats), ...(editable.has(e.id) ? { editable: true } : {}) }));
   });
 
   /** Summen- und Saldenliste for [from, to] (one fiscal year, or several). */
@@ -493,7 +522,9 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   /** Kontoblatt of one account for [from, to] (one fiscal year, or several). */
   app.get("/api/companies/:companyId/accounts/:account/ledger", async (req) => {
     const { entries, period } = await periodEntries(req);
-    return accountLedger(entries, (req.params as { account: string }).account, period);
+    const kb = accountLedger(entries, (req.params as { account: string }).account, period);
+    const editable = await ledger(req).editableIds(company(req), entries.filter((e) => kb.lines.some((l) => l.entryId === e.id)));
+    return { ...kb, lines: kb.lines.map((l) => (editable.has(l.entryId) ? { ...l, editable: true } : l)) };
   });
 
   async function periodEntries(req: FastifyRequest) {
