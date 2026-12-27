@@ -73,6 +73,8 @@ export interface Catalog {
 export interface ConfigIssueDto {
   path: string;
   message: string;
+  code?: string;
+  params?: Record<string, string>;
 }
 
 export interface ConfigChangeDto {
@@ -83,7 +85,7 @@ export interface ConfigChangeDto {
 export interface RawConfigDto {
   config: Record<string, unknown>;
   version: number;
-  locks: { path: string; reason: string }[];
+  locks: { path: string; reason: string; code?: string; params?: Record<string, string> }[];
   postedUntil: string | null;
 }
 export interface ConfigUpdateDto {
@@ -124,16 +126,24 @@ export interface ChartAccountDto {
   auto: boolean;
   reportPosition: string | null;
   active: boolean;
+  color: string | null;
   used: boolean;
   roles: string[];
+  /** Report position in effect: own, else from the chart's number ranges. */
+  position: string | null;
+  /** EÜR line from the chart's euer-map.yaml (null: the chart has no EÜR assignment). */
+  euer: string | null;
 }
 export interface ChartTableDto {
   chartId: string;
   numberLength: number;
   accounts: ChartAccountDto[];
-  positions: { id: string; label: Record<string, string>; statement: string }[];
+  groups: { prefix: string; name: Record<string, string> }[];
+  positions: { id: string; label: Record<string, string>; statement: string; side?: string }[];
+  /** The report layouts of the chart: headings for the tree views, review notes. */
+  statements: { statement: string; name: string; title: Record<string, string> | null; sides: Record<string, Record<string, string>>; review: string | null }[];
 }
-export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active">;
+export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active" | "color">;
 export interface AccountSaveDto {
   ok: boolean;
   issues: ConfigIssueDto[];
@@ -185,6 +195,44 @@ export function taxCodesApi(companyId: string) {
   };
 }
 
+export const PARTY_ROLES = ["customer", "supplier", "tenant", "lender", "employee", "authority", "other"] as const;
+export type PartyRole = (typeof PARTY_ROLES)[number];
+export interface PartyDto {
+  id: string;
+  name: string;
+  roles: PartyRole[];
+  iban?: string;
+  vatId?: string;
+  email?: string;
+  address?: string;
+  debitorNo?: string;
+  kreditorNo?: string;
+  active: boolean;
+  uses: number;
+}
+export type PartyInput = Omit<PartyDto, "id" | "uses">;
+export interface PartySaveDto {
+  ok: boolean;
+  issues: string[];
+  changes: ConfigChangeDto[];
+}
+
+/** Contacts / Geschäftspartner (C18). A refused save (422) is returned, not thrown. */
+export function partiesApi(companyId: string) {
+  const base = `/companies/${companyId}/parties`;
+  const refused = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 422 && (e.body as PartySaveDto | null)?.issues) return e.body as PartySaveDto;
+    throw e;
+  };
+  return {
+    list: () => api<PartyDto[]>(base),
+    create: (p: PartyInput) => api<PartyDto>(base, { method: "POST", body: p }).catch(refused),
+    update: (id: string, p: PartyInput, preview: boolean) =>
+      api<PartySaveDto>(`${base}/${id}`, { method: "PUT", body: { ...p, preview } }).catch(refused),
+    remove: (id: string) => api<void>(`${base}/${id}`, { method: "DELETE" }),
+  };
+}
+
 export const setupApi = {
   catalog: () => api<Catalog>("/catalog"),
   createCompany: (config: Record<string, unknown>) =>
@@ -216,6 +264,7 @@ export interface DraftLineDto {
   taxCode?: string | null;
   amountIs?: "gross" | "net";
   text?: string;
+  partyId?: string;
 }
 export interface DraftDto {
   id: string;
@@ -234,6 +283,7 @@ export interface JournalLineDto {
   taxCode?: string;
   taxRate?: string;
   text?: string;
+  partyId?: string;
 }
 export interface PreparedDto {
   id: string;
@@ -248,6 +298,15 @@ export interface PostedDto extends PreparedDto {
   postedBy?: string;
   reverses?: string;
   categories?: Record<string, string>;
+  /** May be changed in place now (GobdPolicy on the server; relaxed mode only). */
+  editable?: boolean;
+}
+/** One booking for the drawer: Storno links and, for posted bookings, the draft to edit. */
+export interface EntryDetailDto extends PostedDto {
+  status: "posted" | "deleted";
+  draft?: DraftDto;
+  reversedBy?: { id: string; no: string };
+  reversesNo?: string;
 }
 export interface JournalQuery {
   /** Category filters: `cat.<id>` → value. */
@@ -257,6 +316,7 @@ export interface JournalQuery {
   from?: string;
   to?: string;
   account?: string;
+  party?: string;
   min?: string;
   max?: string;
 }
@@ -284,6 +344,10 @@ export interface LedgerLineDto {
   counterAccounts: string[];
   taxCode?: string;
   reverses?: string;
+  partyIds?: string[];
+  editable?: boolean;
+  /** Every line of the booking (multi-line view). */
+  entryLines?: JournalLineDto[];
 }
 export interface AccountLedgerDto {
   account: string;
@@ -299,7 +363,10 @@ export interface BatchChangeDto {
   text?: string;
   replaceAccounts?: { from: string; to: string }[];
   setTaxCode?: { account: string; code: string | null };
+  setParty?: { account: string | null; partyId: string | null };
   categories?: Record<string, string>;
+  /** One booking corrected as a whole (drawer, strict mode: Storno + new entry). */
+  replace?: { date: string; text: string; lines: DraftLineDto[] };
 }
 export type BatchActionDto = "unchanged" | "categories" | "in_place" | "storno_and_new";
 export interface BatchItemDto {
@@ -308,8 +375,8 @@ export interface BatchItemDto {
   number?: number;
   fiscalYear?: string;
   action: BatchActionDto;
-  before: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
-  after: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
+  before: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string; partyId?: string }[] };
+  after: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string; partyId?: string }[] };
   categoriesBefore: Record<string, string>;
   categoriesAfter: Record<string, string>;
   reversal?: { id: string; number: number };
@@ -345,6 +412,7 @@ export interface FiscalYearDto {
 export interface LedgerIssueDto {
   code: string;
   message: string;
+  params?: Record<string, string>;
   line?: number;
 }
 export type PreviewDto = { ok: true; value: PreparedDto } | { ok: false; issues: LedgerIssueDto[] };
@@ -354,6 +422,11 @@ export function ledgerApi(companyId: string) {
   return {
     accounts: (q = "") => api<Account[]>(c(`/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
     moneyAccounts: () => api<Account[]>(c("/money-accounts")),
+    personalBalances: (from: string, to: string) =>
+      api<{ rows: { kind: "debitor" | "kreditor"; partyId: string | null; number?: string; closing: string }[] }>(
+        c(`/personal-balances?from=${from}&to=${to}`),
+      ),
+    collectiveAccounts: () => api<{ debitor: Account | null; kreditor: Account | null }>(c("/collective-accounts")),
     taxCodes: () => api<TaxCode[]>(c("/tax-codes")),
     config: () => api<CompanyConfig>(c("/config")),
     preview: (d: DraftDto) => api<PreviewDto>(c("/preview"), { method: "POST", body: d }),
@@ -382,6 +455,8 @@ export function ledgerApi(companyId: string) {
       api<Record<string, string>>(c(`/entries/${id}/categories`), { method: "PUT", body: { values } }),
     setCategoryDefinitions: (categories: unknown[]) =>
       api<unknown[]>(c("/category-definitions"), { method: "PUT", body: { categories } }),
+    entry: (id: string) => api<EntryDetailDto>(c(`/entries/${id}`)),
+    updateEntry: (d: DraftDto) => api<PostedDto>(c(`/entries/${d.id}`), { method: "PUT", body: d }),
     reverse: (id: string, date: string, text?: string) =>
       api<PostedDto>(c(`/entries/${id}/reverse`), { method: "POST", body: { date, ...(text ? { text } : {}) } }),
   };

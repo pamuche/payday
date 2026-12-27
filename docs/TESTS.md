@@ -104,6 +104,7 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | Test | Protects |
 |---|---|
 | new account | number must be free and have the chart's length; name, known tax code and report position required; automatic only with a tax code |
+| number ranges | an account whose number the chart's ranges cover (SKR04) can be activated and changed without a position of its own |
 | account in use | only the name can change: type, tax code, report position, number and active stay |
 | unused / role account | an unused account can change freely; an account with a system role can't be deactivated |
 
@@ -114,6 +115,14 @@ Also checked at compile time: passing a decimal number instead of whole cents do
 | new rate | a period after the last posting date is allowed; before any posting everything can change |
 | locked rates | rates in force on posted dates can't change or be removed, and no new period may start on or before the last posting |
 | format | periods in date order; valid dates; rate as percent with a dot, 0–100 |
+
+**[party.test.ts](../tests/ledger/party.test.ts)** — contacts as Personenkonten (C18)
+
+| Test | Protects |
+|---|---|
+| next number | the first free number of the range, one above the highest used; none when the range is full |
+| change in use | a contact with bookings can be renamed (bookings store only its id), but its numbers can't change |
+| lazy Personenkonten | only contacts on a Sammelkonto (by role) need a number: Verbindlichkeiten → Kreditor, Forderungen → Debitor, both for both; bank lines and lines without contact need none; a chart without the roles needs none |
 
 **[config-schema.test.ts](../packages/core/test/config-schema.test.ts)** — the settings schema (PLAN 3.13) matches the config parser
 
@@ -151,11 +160,17 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 
 | Test | Protects |
 |---|---|
-| charts load | the invented test frame (and SKR04 with 400 accounts, if installed) are valid |
-| report positions | every SKR04 account lands in a Bilanz/GuV position; sample accounts checked by hand |
+| charts load | the invented test frame (and every installed SKR04 year: the whole DATEV list, 400 accounts active) are valid |
+| report positions | every SKR04 account lands in a Bilanz/GuV position and an EÜR line; sample accounts checked by hand |
+| SKR04 tax codes | automatic accounts get the right tax code; those de-ust has no code for (Dreiecksgeschäft, Umsatzsteuerlager, 16 %) get none |
+| SKR04 2027 | new and reserved accounts match DATEV's change list 2026/2027 (only if `skr04-2027` is installed) |
+| `skr04-scripts.test.ts` | the PDF parser reads numbers, names, functions and footnotes from word positions (invented page, needs `python3`) |
 | roles | every system role points to an active account; the test frame has the same roles as SKR04 |
 | export → import | the chart comes back identical; exporting twice gives the same files |
 | invalid files (one test per kind) | missing file, bad date, unknown or wrong layout, unknown column, duplicate/wrong/non-digit numbers, unknown type or tax code, auto without tax code, bad flags, wrong field count, unknown or missing position, roles to missing/inactive accounts, unquoted role numbers, missing tax roles, overlapping ranges: each is refused with file and line |
+| euer-map | the EÜR assignment (euer-map.yaml) is read and exported; overlapping ranges, unknown EÜR lines and a chart without `layouts.euer` are refused |
+| EÜR layout sides | every EÜR position is on the einnahmen or ausgaben side |
+| personal account ranges | Debitor and Kreditor ranges (Personenkonten, C18) are read and exported; wrong lengths or overlapping ranges are refused; the section is optional |
 | all issues at once | the import lists every problem, not just the first |
 
 **[bundle.test.ts](../packages/data/test/bundle.test.ts)** — the data folder as a whole
@@ -237,18 +252,23 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | catalog | the setup wizard gets legal forms (with names), size classes, charts and tax code files |
 | invalid configuration | a company with a broken config is refused with the config issues, nothing is created |
 | account search | search by number prefix and by name |
+| Personenkonto (C18) | the Kontoblatt route accepts a Debitor/Kreditor number and returns that contact's Sammelkonto lines; `personal-balances` per contact adds up to the Sammelkonto |
 | money accounts | the simple dialog gets bank and cash accounts with names, found by role |
 | preview | the booking dialog sees the VAT split from the core; nothing is written; an unbalanced draft is reported |
 | drafts | save, update, list and discard; amounts round-trip as cents |
 | posting, Storno, search, SuSa, Kontoblatt | numbers 1, 2, 3 without gaps; an unbalanced entry is refused (422); a second Storno is refused; text/date/account/amount search; SuSa opening/debit/credit/closing and Σ = 0; Kontoblatt running balance; a period across two fiscal years is refused |
 | tenant isolation | another tenant gets 404 on every company route and cannot post |
 | booking categories (C14) | definitions are saved (invalid ones give 422 with the config path); values sent with a posting are checked before anything is posted; values can be changed on posted entries; the journal, SuSa and Kontoblatt filter by `cat.<id>=<value>`; another tenant gets 404; non-text values give 400 |
+| edit in place (C20) | relaxed: journal and Kontoblatt mark bookings `editable`, `GET /entries/:id` gives the booking as a draft (gross, as on the Beleg) with Storno links, `PUT /entries/:id` changes it with the same number and the tax split again; strict: no `editable`, PUT refused; a reversed booking and its Storno can't be changed; an unbalanced change is refused; another tenant gets 404 |
+| batch partner (C18) | a partner set on the Verbindlichkeiten lines of two posted bookings in strict mode gives Storno + new entry each, only those lines carry it, the contact gets its Kreditor number; removing it works; a contact of another company stops the batch and nothing changes; a malformed change gives 400 |
 | batch editing (C15) | preview saves nothing; apply posts Storno + corrected entry with the numbers shown; undo preview saves nothing, undo works once; a refused batch changes nothing; another tenant gets 404; empty selections, unknown changes and bad dates give 400 |
 | bad input | wrong ids, decimal amounts, wrong dates and missing parameters give 400, never 500 |
+| contacts (C18) | a new contact has no Personenkonto number and numbers sent are ignored; a booking paid at once assigns none; the first posting on Verbindlichkeiten assigns Kreditor 70000, on Forderungen Debitor 10000 (next free per range); input can't change a number; the journal filters by `party`; Kontoblatt lines carry the entry's partners; Kreditor 70000 / Debitor 10000 numbers assigned; IBAN normalised; invalid contact 422; a contact of another company can't be put on a booking; the list counts a contact's bookings, not their lines; renaming lists the changes and every booking shows the new name; numbers fixed once in use; a contact in use can't be deleted but can be deactivated; an unused one is deleted; other tenants 404 |
 | fiscal years | the header list runs from the first booking (or today) to the next year, newest first, with closed flag; missing date is a 400; other tenants 404 |
 | tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
 | company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
+| correction from the drawer | a whole booking replaced through `/batches` gives Storno + new in strict mode; an unbalanced correction is refused (422); `replace` is for one booking only (400) |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
 
@@ -259,13 +279,34 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | Test | What it protects |
 |---|---|
 | load once | Monat GmbH is created with its 30 bookings through the API; a second run leaves it unchanged (no duplicate company) |
+| Vermögen GmbH | the no-VAT fixture (relaxed GoBD mode, short first year from 1 March 2023) loads 399 bookings over 2023–2026; numbers restart at 1 in every fiscal year; no tax lines |
 | missing chart | a company on SKR04 is skipped with a reason when SKR04 isn't installed, and loaded when it is |
+| partners in fixtures | Monat GmbH loads 13 partners; partners booked on Forderungen/Verbindlichkeiten get Debitor/Kreditor numbers in posting order, partners paid at once none; Vermögen GmbH loads 12 partners |
+| Debitoren and Kreditoren | for Monat GmbH (January 2026) and every year of Vermögen GmbH, the balance per Personenkonto and the SuSa equal `tests/fixtures/expected/<company>/personenkonten-*.csv` and `susa-*.csv` (calculated outside PayDay, awaiting the owner's review); every Sammelkonto line has a contact, and the Personenkonten add up to the Sammelkonto |
+| SKR04 copies | where SKR04 2027 is installed: "Monat GmbH SKR04" and "Vermögen GmbH SKR04" (the same bookings, accounts renumbered by `account-map.csv`) load and give the renumbered expected SuSa and Personenkonten of `tests/fixtures/expected/*-skr04/`; skipped in CI |
+| load again as a copy | with `--new` (`make fixtures … NEW=1`) a company that is already there is loaded as "… (2)", then "… (3)"; without it, it is left unchanged |
 
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
 
 | Test | What it protects |
 |---|---|
 | January fixture | the 30 bookings of Monat GmbH (`tests/fixtures/tenants/demo/companies/monat-gmbh/bookings-2026-01.csv`) are posted through the API with numbers 1–30, and the January SuSa equals `tests/fixtures/expected/monat-gmbh/susa-2026-01.csv` (calculated outside PayDay, awaiting the owner's review) |
+
+**[issues.test.ts](../packages/ui/test/issues.test.ts)** — core error messages in the app language
+
+| Test | What it protects |
+|---|---|
+| finds the codes | every `code` the core reports (ledger, settings, accounts, tax rates) is collected from the core sources |
+| de / en | every code has a German and an English text (`issue.<code>`), so no English core message shows in the German app |
+
+**[dates.test.ts](../packages/ui/test/dates.test.ts)** — date text in the app language
+
+| Test | What it protects |
+|---|---|
+| reads German and ISO | 15.01.2026, 1.2.26 and 2026-03-09 become ISO dates |
+| refuses wrong dates | 31.02., month 13, partial or empty text give no date |
+| shows by language | TT.MM.JJJJ in German, ISO in English |
+| round trip | every day of a leap year survives format → parse |
 
 **[i18n.test.ts](../packages/ui/test/i18n.test.ts)** — translations
 
@@ -284,6 +325,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | every token | each palette defines every theme token in light and dark as `#RRGGBB` |
 | readable (WCAG) | text, muted text, links, buttons, menu, error and success colours reach 4.5:1 (second accent 3:1) on their backgrounds, for every palette and mode |
 | contrast() | the contrast formula gives the known WCAG values |
+| account colours | core colour names and theme marks are the same set; text and muted text are readable on every colour tint in every palette, light and dark |
 
 **[settings.test.tsx](../packages/ui/test/settings.test.tsx)** — settings screen (jsdom)
 
@@ -359,6 +401,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | entry values | number "2026/1", main debit/credit accounts, total, tax codes and tax amount |
 | Storno marks | the original is "reversed" with a link to its Storno, the Storno is "reversal"; neither can be reversed again |
 | number sort | booking numbers sort as numbers (9 before 10) |
+| Geschäftspartner | a row lists its partners once; the column sorts by partner name; entries without partner have no sort value (C18) |
 
 **[expert.test.ts](../packages/ui/test/expert.test.ts)** — expert grid logic (C2)
 
@@ -368,6 +411,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | row problems | missing account, missing amount and amounts on both sides are reported per row; empty rows are ignored |
 | difference and Ausgleichen | difference = Soll − Haben; Ausgleichen puts it into an empty row on the other side |
 | VAT | without VAT no row gets a tax code; with VAT an automatic account keeps its own code |
+| partner per row | a row's Geschäftspartner goes onto that line only (C18) |
 
 **[booking-format.test.ts](../packages/ui/test/booking-format.test.ts)** — booking dialog helpers
 
@@ -424,6 +468,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | automatic account | without a tax code the account's automatic code applies |
 | property | every simple booking balances after tax expansion and the money account always gets the gross amount |
 | money accounts | configured banks first, then bank and cash by role; no inactive accounts, no duplicates |
+| Geschäftspartner | the partner is set on both lines and kept on the main lines after tax expansion; no partner → no `partyId` (C18) |
 
 **[batch.test.ts](../tests/ledger/batch.test.ts)** — batch editing in the core (C15)
 
@@ -431,9 +476,12 @@ These tests use the real charts and tax code files from `packages/data`, so they
 |---|---|
 | round trip (property) | a posted entry turned back into a draft posts to exactly the same lines again: every tax code, gross and net, any amount (400 random entries) |
 | rounding edge cases | amounts where gross and net round differently (e.g. 0,03 € at 19 %) keep their exact split |
+| regressions | a §13b line whose tax rounds to 0 stays net; an ordinary taxed line comes back gross (as on the Beleg, for editing) |
 | changes | date, text, account replacement and tax code; a category-only change is not a record change |
+| partner | the Geschäftspartner is set on the lines of one account or on every line, and removed again; it counts as a record change |
 | category changes | only values that differ are changed |
 | decision | from GobdPolicy: strict or a chained entry → Storno + new entry; relaxed → in place; a locked period → Storno + new; drafts in place; categories only; unchanged |
+| whole booking replaced | the drawer correction replaces date, text and lines; other changes apply on top |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/batch.test.ts`
 
@@ -458,6 +506,9 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Storno | after a reversal every SuSa balance equals the balance before the wrong entry |
 | property | for random bookings and periods: Σ debit = Σ credit, Σ opening = Σ closing = 0, and each Kontoblatt ends at the SuSa balance |
 | journal search | text (entry and line texts, case-insensitive), booking number, date range, account and amount range; all criteria must match |
+| free search | one search text matches date (ISO and German), account number and name, amounts in German and English form, line texts and category values; every word must match |
+| one search field | every word must appear somewhere (case ignored), empty text matches everything; dates also as DD.MM.YYYY |
+| Personenkonten | a Kreditor's Kontoblatt holds only its lines on the Sammelkonto, with running balance; the Saldenliste per contact (plus "without partner") adds up to the Sammelkonto's SuSa balance (Abstimmung, also for random bookings) |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledger/reports.test.ts`
 
@@ -486,6 +537,11 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
 
+| Test | What it protects |
+|---|---|
+| new company | the wizard creates a company with the test chart and selects it |
+| VAT step | one heading only (no second "Umsatzsteuer" frame); the checkbox "Umsatzsteuerpflichtig" explains Kleinunternehmer and tax-exempt sales; Versteuerung and Voranmeldungszeitraum appear only when switched on, prefilled with Soll and monthly; "Gültig ab" is prefilled |
+
 **[reports.spec.ts](../tests/e2e/reports.spec.ts)** — SuSa and Kontoblatt; also the plan's end-to-end case (PLAN 7.2: set up a company, book, see it in the SuSa)
 
 | Test | What it protects |
@@ -493,12 +549,27 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | setup → SuSa → Kontoblatt | two bookings (one with VSt19) show in the SuSa with S/H balances; Σ Soll = Σ Haben and the balances add up to 0; for February the January booking is in the EB-Wert; a click opens the account's Kontoblatt for the same period (readable URL); running balance per line; another account via the picker |
 | empty period, quarter | an empty company shows "no entries"; in Q2 a March booking appears only as opening balance; "only accounts with a balance" keeps it |
 
+**[booking-rows.spec.ts](../tests/e2e/booking-rows.spec.ts)** — booking lists: rows, drawer, editing in the row, display settings (C20)
+
+| Test | What it protects |
+|---|---|
+| strict | checkboxes and row icons appear only on mouse-over (and stay once something is selected); no edit icon; the drawer shows the booking with details and Storno and closes with Escape |
+| relaxed | in one-line mode a click unfolds and folds the booking's accounts (the drawer opens from the row icon); date, text, amount and counter-account edited in the journal row keep the number; Escape cancels; the drawer opens the booking in the expert grid and saves it; the Kontoblatt edits its amount in the row (Enter saves) |
+| display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt keeps the Gegenkonto in the first line and shows every account of the booking below with a coloured mark on its own account, the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
+| strict: correct, account links | "Korrigieren" in the drawer opens the grid; saving posts a Storno and the corrected entry (message with both numbers); a middle click on an account name opens its Kontoblatt in a background tab, a click in this tab; account names in the main rows of journal and Kontoblatt link too, without unfolding the booking |
+| relaxed: account lines | with the accounts unfolded, the row edit puts inputs on every account line (account, amount, line text) instead of the booking row; the account dropdown floats on top (not cut off by the table); the change is saved in place; an unbalanced change is refused and Escape restores the booking |
+| selection | ticking one booking keeps the other checkboxes hover-only; the batch bar above the table appears from two ticked bookings, opens the batch editor and clears the selection |
+
+Run: `make e2e-test F=booking-rows`
+
 **[batch.spec.ts](../tests/e2e/batch.spec.ts)** — batch editing in the journal (C15)
 
 | Test | What it protects |
 |---|---|
 | replace account + undo | two selected posted bookings get the Barkasse instead of the Girokonto; the preview shows "Storno + Neubuchung" with the numbers and changes nothing; applying adds Storno and corrected entry for each, the unselected booking stays; undo from the history restores the Girokonto by the same rules |
 | refused batch | a selection with a reversed booking is shown as not possible, can't be applied, and nothing changes |
+| set partner | a Geschäftspartner set on the Girokonto lines of two posted bookings: the preview shows "Storno + Neubuchung" and the partner, applying fills the Geschäftspartner column, and the partner filter finds only the two corrected entries |
+| batch in the Kontoblatt | lines selected in a Kontoblatt go to the same batch editor; moving two bookings from 590 to 530 leaves originals and Stornos on 590 and the new entries on 530 |
 
 **[company-settings.spec.ts](../tests/e2e/company-settings.spec.ts)** — company settings screen (A11)
 
@@ -530,6 +601,109 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | Test | What it protects |
 |---|---|
 | pill and dropdown | the pill shows the year in use; the dropdown lists the years; choosing 2027 empties journal and SuSa, Escape closes the list, the choice survives a reload, and choosing 2026 brings the booking back |
+| 'Alle Jahre' | the GJ list offers 'Alle Jahre': the journal shows every booking, the SuSa sums over all years and can still pick one year; the choice survives a reload |
+
+**[susa-tree.spec.ts](../tests/e2e/susa-tree.spec.ts)** — SuSa tree, accounts from the SuSa, account colours (J1, B2b)
+
+| Test | What it protects |
+|---|---|
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart / inactive too, marked "inaktiv") and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate icon dropdowns in the header, kept per tab; "+" adds an account; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart and SuSa rows; in the journal only its own account line (unfolded), not the booking row; the Kontoblatt shows the account as its title with the header in its colour |
+
+**[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
+
+| Test | What it protects |
+|---|---|
+| groups | accounts go to the group with the longest prefix; groups nest and carry the sums; accounts without a group go to "Sonstige" with zeros |
+| no groups | a chart without groups is grouped by first digit; inactive unused accounts are hidden unless asked for |
+| by report layout | Bilanz/GuV: headings from the layout files, positions in layout order with sub-positions nested, accounts sorted inside, sums; accounts without a position go last. EÜR: the same by EÜR line, with the account filter applied |
+
+**[account-actions.spec.ts](../tests/e2e/account-actions.spec.ts)** — account actions on Kontoblatt and SuSa (J1, J2)
+
+| Test | What it protects |
+|---|---|
+| book from the Kontoblatt | "+" right after the account name in the header opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; the bold sum line shows the period's Soll; ⇄ (Konto wechseln) and ✎ (Konto bearbeiten) next to the name appear only on mouse-over; ✎ renames the account |
+| edit from the SuSa | ✎ on a SuSa row opens the account form with the stored values; name and colour are saved and shown in the row |
+
+**[search-period.spec.ts](../tests/e2e/search-period.spec.ts)** — period picker in the journal, one search field in Kontoblatt and SuSa (C16b)
+
+| Test | What it protects |
+|---|---|
+| journal period, Kontoblatt and SuSa search | the journal's period picker narrows to a quarter and works with the search field; the Kontoblatt search finds lines by text and amount; its "Filter" (next to search and period) narrows by amount, shows the count and resets; the SuSa search finds accounts by name and number, in the list and the tree |
+
+**[tabs.spec.ts](../tests/e2e/tabs.spec.ts)** — work-area tabs and the standard / personal menu (C19)
+
+| Test | What it protects |
+|---|---|
+| Kontoblätter in tabs | "↗" on a SuSa row opens the Kontoblatt in a new tab next to the active one; each tab keeps its URL and its journal filter; rename by double-click, move with Alt+←; tabs, names, order, active tab and filters survive a reload; closing activates the neighbour; the last tab can't be closed |
+| personal menu | add a screen and the current view, reorder, use, remove; the menu choice survives a reload; switching back shows the full standard menu |
+
+**[inline.test.ts](../packages/ui/test/inline.test.ts)** — editing a booking in its table row (C20)
+
+| Test | What it protects |
+|---|---|
+| fields | two-line bookings offer amount and both accounts; split bookings only date and text |
+| gross | a line kept as net shows the gross amount; unchanged amounts leave the lines exactly as they were |
+| changes | a new amount becomes the gross on both lines (the core splits the tax again); accounts and date change |
+| bad amounts | unreadable or zero amounts are refused |
+| account lines | every draft line can change account, amount and line text; untouched lines keep their exact cents; an unreadable amount is refused; a line changed below is not undone by the booking row |
+
+Run: `make test-file F=packages/ui/test/inline.test.ts`
+
+**[overview.test.ts](../packages/ui/test/overview.test.ts)** — figures of the overview page (L3, L5)
+
+| Test | What it protects |
+|---|---|
+| result of a period | Umsatz counts revenue accounts, Kosten expense accounts (a refund lowers them), tax and money accounts don't count; Ergebnis = Umsatz − Kosten |
+| months | one bucket per month of the fiscal year, also for a short first year and a year starting in July |
+| month arithmetic | next month across the year end; last day of February in a leap year |
+
+Run: `make test-file F=packages/ui/test/overview.test.ts`
+
+**[tabs.test.ts](../packages/ui/test/tabs.test.ts)** — tab and personal-menu model (C19)
+
+| Test | What it protects |
+|---|---|
+| open, close, follow, rename, move, state, limit | new tabs open after the active one (or in the background); closing picks the right neighbour and keeps the last tab; navigation moves only the active tab; per-tab state; at most 20 tabs |
+| restore | stored tabs and menu are read back; malformed data, unknown active tabs and links outside the app ("https://…", "//host") are dropped |
+| titles | a Kontoblatt tab is named after its account |
+| duplicate | a copy of a tab keeps view, name and settings, and changes independently |
+| personal menu | no duplicates or empty names; order, rename, remove |
+
+**[dashboard.spec.ts](../tests/e2e/dashboard.spec.ts)** — overview page (L2, L3, L5 first version)
+
+| Test | What it protects |
+|---|---|
+| balances, result, drafts, latest | after a sale of 238,00 and costs of 38,00 the overview shows Umsatz, Kosten and Ergebnis 200,00 for the year and the month, liquidity 200,00 with the Girokonto, one waiting draft and both bookings in "Letzte Buchungen" |
+
+**[language.spec.ts](../tests/e2e/language.spec.ts)** — date fields in the app language (M2.5)
+
+| Test | What it protects |
+|---|---|
+| German and English date field | German shows TT.MM.JJJJ (3.2.26 becomes 03.02.2026), ISO is accepted, an impossible date is marked invalid, a booking posts with the date; English shows ISO |
+
+German core error texts in the screens are checked in chart.spec.ts ("3 Stellen", "muss aktiv bleiben") and tax-codes.spec.ts (locked rates, date shown as 01.03.2026).
+
+**[ui-checklist.spec.ts](../tests/e2e/ui-checklist.spec.ts)** — the UI checklist of [UI.md](UI.md) on every screen (M2.5)
+
+| Test | What it protects |
+|---|---|
+| every screen, light and dark, 800 px | each screen has a heading; no translation keys, "undefined" or "NaN" on screen; the page never scrolls sideways (wide tables scroll in their own box); Tab reaches a control; the same again in dark mode |
+
+**[partners.spec.ts](../tests/e2e/partners.spec.ts)** — Geschäftspartner screen (C18)
+
+| Test | What it protects |
+|---|---|
+| numbers, filter, rename, delete | an empty list says what to do; a supplier gets Kreditor 70000, a customer Debitor 10000; filter Kreditoren and search by number; an empty name is refused; renaming is previewed and saved; an unused contact is deleted after a second click |
+| booking with a partner | the simple dialog finds a partner by name and posts it; the journal details show "70000 name"; after renaming the partner the booking shows the new name; the field is empty for the next booking |
+| partner column and filter | journal and Kontoblatt show a "Geschäftspartner" column with "number name" and a Kreditor badge; the journal's partner filter shows only that partner's bookings and clearing it shows all again |
+| on account | "Auf Rechnung" shows the Verbindlichkeiten account, refuses to post without a partner, and posts against it with one |
+| Personenkonto | the partner list shows the Kreditor's Saldo for the fiscal year; its number links to the Kontoblatt 70000, which lists the invoice with the counter-account and ends at the same Saldo |
+
+**[no-vat.spec.ts](../tests/e2e/no-vat.spec.ts)** — a company without VAT sees no tax anywhere (C17)
+
+| Test | What it protects |
+|---|---|
+| no tax field, column or screen | booking dialog (simple and expert) and account search show no tax code; journal, Kontoblatt and chart have no tax columns; batch editing has no tax option; the chart form has no tax field; the tax codes link is gone and the page explains why |
 
 **[categories.spec.ts](../tests/e2e/categories.spec.ts)** — booking categories (C14)
 
@@ -545,6 +719,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | drafts and search | a draft saved in the booking dialog is listed, posted from the journal (no. 2026/2) and leaves the draft list; the text and minimum-amount filters narrow the list |
 | Storno | the details show the lines; Storno posts a new numbered entry with a prefilled text; the original shows "storniert", the reversal "Storno", and neither offers Storno again |
 | columns (C16) | hide, show and move columns, sort by amount both ways, save a named view; the layout survives a reload; reset restores the default and the view brings the saved layout back |
+| one search field | the search box finds by amount and account name; detailed filters are hidden until "Filter" is opened, show their count and can be reset |
 
 **[expert.spec.ts](../tests/e2e/expert.spec.ts)** — booking dialog, expert mode (C2)
 
@@ -568,7 +743,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | logo | a PNG is uploaded, shown in the list and in the menu, and removed again |
 | SVG refused | an SVG logo is refused with a message; nothing is stored |
-| menu logos | ticked companies appear as logos in the menu (no dropdown); a click switches the company in use; an unticked company disappears; the company in use cannot be unticked; "Verwenden" in the settings also switches; all remembered after reload |
+| company switch | the logo of the company in use sits top left next to "PayDay", with the name below; a click on it lists the other ticked companies and choosing one switches; an unticked company is not offered; the company in use cannot be unticked; "Verwenden" in the settings also switches; all remembered after reload |
 
 Browser tests run against their own server with a fresh SQLite database (`e2e-server`, `e2e-ui` in compose.dev.yml), so they never change the dev data. The database is fresh each time the `e2e-server` container starts; to empty it between local runs: `docker compose -f compose.dev.yml --profile e2e up -d --force-recreate e2e-server`.
 | dark mode | switched in Settings › Darstellung (no button in the top bar any more) and remembered after reload |

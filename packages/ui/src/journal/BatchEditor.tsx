@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -5,6 +7,7 @@ import type { CategorySetting } from "@payday/core";
 import { ledgerApi, type Account, type BatchItemDto, type BatchResultDto } from "../api/client";
 import { AccountPicker } from "../booking/AccountPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
+import { PartnerPicker, usePartners } from "../booking/PartnerPicker";
 import { formatCents } from "../booking/format";
 import { Button, Notice, Panel } from "../components/ui";
 import { accountLabel } from "./rows";
@@ -55,7 +58,7 @@ export function BatchEditor(p: {
           <label className="flex items-center gap-2">
             <input type="checkbox" data-testid="batch-date-on" checked={form.dateOn} onChange={(e) => set({ dateOn: e.target.checked })} />
             <span className="w-28">{t("batch.date")}</span>
-            <input type="date" data-testid="batch-date" className={INPUT} disabled={!form.dateOn} value={form.date} onChange={(e) => set({ date: e.target.value })} />
+            <DateInput data-testid="batch-date" className={INPUT} disabled={!form.dateOn} value={form.date} onChange={(e) => set({ date: e.target.value })} />
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" data-testid="batch-text-on" checked={form.textOn} onChange={(e) => set({ textOn: e.target.checked })} />
@@ -107,6 +110,22 @@ export function BatchEditor(p: {
           </fieldset>
         )}
 
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-medium">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" data-testid="batch-party-on" checked={form.partyOn} onChange={(e) => set({ partyOn: e.target.checked })} />
+              {t("batch.party")}
+            </label>
+          </legend>
+          {form.partyOn && (
+            <div className="grid items-end gap-2 sm:grid-cols-2">
+              <PartnerPicker companyId={p.companyId} label={t("batch.partyValue")} value={form.partyId} testId="batch-party" onChange={(id) => set({ partyId: id })} />
+              <AccountPicker label={t("batch.partyAccount")} accounts={p.accounts} value={form.partyAccount} testId="batch-party-account" onChange={(a) => set({ partyAccount: a })} />
+              <p className="text-xs text-muted sm:col-span-2">{t("batch.partyHint")}</p>
+            </div>
+          )}
+        </fieldset>
+
         {p.categories.length > 0 && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 font-medium">{t("batch.categories")}</legend>
@@ -136,16 +155,20 @@ export function BatchEditor(p: {
           </Button>
         </div>
         {(runPreview.error || apply.error) && <Notice tone="error">{((runPreview.error ?? apply.error) as Error).message}</Notice>}
-        {preview && <BatchPreview result={preview} byNo={p.byNo} lang={lang} />}
+        {preview && <BatchPreview companyId={p.companyId} result={preview} byNo={p.byNo} lang={lang} />}
       </div>
     </Panel>
   );
 }
 
-export function BatchPreview({ result, byNo, lang }: { result: BatchResultDto; byNo: Map<string, Account>; lang: "de" | "en" }) {
+export function BatchPreview({ companyId, result, byNo, lang }: { companyId: string; result: BatchResultDto; byNo: Map<string, Account>; lang: "de" | "en" }) {
   const { t } = useTranslation();
+  const partners = usePartners(companyId);
+  const partnerName = (id: string) => partners.data?.find((x) => x.id === id)?.name ?? "?";
   const summary = (lines: BatchItemDto["after"]["lines"]) =>
-    lines.map((l) => `${l.side === "debit" ? t("book.debit") : t("book.credit")} ${accountLabel(l.account, byNo)} ${formatCents(l.amount, lang)}`).join(" · ");
+    lines
+      .map((l) => `${l.side === "debit" ? t("book.debit") : t("book.credit")} ${accountLabel(l.account, byNo)} ${formatCents(l.amount, lang)}${l.partyId ? ` (${partnerName(l.partyId)})` : ""}`)
+      .join(" · ");
   return (
     <div data-testid="batch-result" className="overflow-x-auto">
       {!result.ok && <Notice tone="error">{t("batch.refused")}</Notice>}
@@ -164,7 +187,7 @@ export function BatchPreview({ result, byNo, lang }: { result: BatchResultDto; b
               <td className="num py-1.5 pr-3 text-left">{i.number ? `${i.fiscalYear}/${i.number}` : t("batch.draft")}</td>
               <td className="py-1.5 pr-3" data-testid="batch-action">
                 {i.issues.length ? (
-                  <span className="text-danger">{i.issues.map((x) => x.message).join(" · ")}</span>
+                  <span className="text-danger">{i.issues.map((x) => issueText(t, x)).join(" · ")}</span>
                 ) : (
                   <>
                     {t(`batch.actions.${i.action}`)}
@@ -228,7 +251,7 @@ export function BatchHistory({ companyId, byNo, onUndone }: { companyId: string;
       {error && <Notice tone="error">{error}</Notice>}
       {undo && (
         <div className="mt-3 flex flex-col gap-2">
-          <BatchPreview result={undo.preview} byNo={byNo} lang={lang} />
+          <BatchPreview companyId={companyId} result={undo.preview} byNo={byNo} lang={lang} />
           <div className="flex gap-2">
             <Button
               variant="danger"

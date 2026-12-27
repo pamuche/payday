@@ -1,0 +1,11 @@
+account;name;opening;debit;credit;closing
+100;Girokonto;0;2241450;561080;1680370
+105;Barkasse;0;20000;8990;11010
+110;Forderungen;0;2251450;2251450;0
+200;Lieferantenschulden;0;529200;529200;0
+220;Rückstellung Abschluss;0;150000;150000;0
+402;Umsatz ohne Steuer;0;10000;2220000;-2210000
+410;Sonstige Erträge;0;0;31450;-31450
+531;Bürokosten;0;538190;0;538190
+590;Zinsen;0;11880;0;11880
+total;;0;5752170;5752170;0

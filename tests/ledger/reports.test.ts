@@ -4,7 +4,11 @@ import {
   GENESIS_HASH,
   Money,
   accountLedger,
+  personalBalances,
+  personalLedger,
   matchEntry,
+  matchesWords,
+  dateForms,
   postEntry,
   prepareEntry,
   reverseEntry,
@@ -128,6 +132,62 @@ describe.each(charts)("read models (%s)", (_id, chart) => {
   });
 });
 
+describe.each(charts)("Personenkonten (%s)", (_id, chart) => {
+  const ctx = ctxFor(chart);
+  const bank = role(chart, "bank_default");
+  const payables = role(chart, "verbindlichkeiten_ll");
+  const equity = role(chart, "gezeichnetes_kapital");
+
+  it("a Kreditor's Kontoblatt: its lines on the Sammelkonto, running balance, Gegenkonto without the Sammelkonto", () => {
+    const list: PostedEntry[] = [];
+    book(ctx, list, draft("2026-01-05", [debit(equity, "100,00", { taxCode: null }), credit(payables, "100,00", { taxCode: null, partyId: "nord" })]));
+    book(ctx, list, draft("2026-02-05", [debit(equity, "50,00", { taxCode: null }), credit(payables, "50,00", { taxCode: null, partyId: "sued" })]));
+    book(ctx, list, draft("2026-02-10", [debit(payables, "40,00", { taxCode: null, partyId: "nord" }), credit(bank, "40,00", { taxCode: null })]));
+    const kb = personalLedger(list, { number: "70000", partyId: "nord", collective: [payables] }, { from: "2026-02-01", to: "2026-12-31" });
+    expect(kb.account).toBe("70000");
+    expect(kb.opening.cents).toBe(-10_000n); // Haben: owed to Nord
+    expect(kb.lines.map((l) => [l.date, l.debit.cents, l.balance.cents])).toEqual([["2026-02-10", 4_000n, -6_000n]]);
+    expect(kb.lines[0]!.counterAccounts).toEqual([bank]);
+    expect(kb.closing.cents).toBe(-6_000n);
+  });
+
+  it("property: Personenkonten plus the lines without a contact add up to the Sammelkonto (Abstimmung)", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            month: fc.integer({ min: 1, max: 12 }),
+            party: fc.constantFrom("a", "b", "c", undefined),
+            pay: fc.boolean(),
+            cents: fc.bigInt({ min: 1n, max: 1_000_000n }),
+          }),
+          { maxLength: 30 },
+        ),
+        fc.integer({ min: 1, max: 12 }),
+        (rows, m) => {
+          const list: PostedEntry[] = [];
+          for (const r of rows) {
+            const amt = Money.fromCents(r.cents).format();
+            const date = `2026-${String(r.month).padStart(2, "0")}-15`;
+            const p = r.party ? { partyId: r.party } : {};
+            book(ctx, list, r.pay
+              ? draft(date, [debit(payables, amt, { taxCode: null, ...p }), credit(bank, amt, { taxCode: null })])
+              : draft(date, [debit(equity, amt, { taxCode: null }), credit(payables, amt, { taxCode: null, ...p })]));
+          }
+          const period = { from: `2026-${String(m).padStart(2, "0")}-01`, to: "2026-12-31" };
+          const bal = personalBalances(list, [payables], period);
+          const sammel = accountLedger(list, payables, period);
+          expect(bal.reduce((a, b) => a + b.closing.cents, 0n)).toBe(sammel.closing.cents);
+          expect(bal.reduce((a, b) => a + b.opening.cents, 0n)).toBe(sammel.opening.cents);
+          for (const b of bal.filter((x) => x.partyId))
+            expect(personalLedger(list, { number: "x", partyId: b.partyId!, collective: [payables] }, period).closing.cents).toBe(b.closing.cents);
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+});
+
 describe.each(charts)("journal search (%s)", (_id, chart) => {
   const ctx = ctxFor(chart);
   const bank = role(chart, "bank_default");
@@ -141,6 +201,18 @@ describe.each(charts)("journal search (%s)", (_id, chart) => {
     expect(numbers({ text: "stammkapital" })).toEqual([1]);
     expect(numbers({ text: "ZINS" })).toEqual([2]);
   });
+  it("free search over every column: date, account number and name, amount, partner, category; all words must match", () => {
+    const names = { account: (n: string) => (n === bank ? "Girokonto" : undefined), party: () => undefined };
+    const hit = (text: string) => list.filter((e) => matchEntry(e, { text }, names)).map((e) => e.number);
+    expect(hit("10.02.2026")).toEqual([2]);
+    expect(hit("2026-01-02")).toEqual([1]);
+    expect(hit(bank)).toEqual([1, 2]);
+    expect(hit("girokonto zins")).toEqual([2]);
+    expect(hit("25.000,00")).toEqual([1]);
+    expect(hit("25000.00")).toEqual([1]);
+    expect(hit("12,34")).toEqual([2]);
+    expect(matchEntry(list[0]!, { text: "projekt-a" }, { categories: ["Projekt-A"] })).toBe(true);
+  });
   it("matches by number, date range, account and amount range", () => {
     expect(numbers({ text: `${list[1]!.fiscalYear.label}/2` })).toEqual([2]);
     expect(numbers({ from: "2026-02-01" })).toEqual([2]);
@@ -148,5 +220,14 @@ describe.each(charts)("journal search (%s)", (_id, chart) => {
     expect(numbers({ account: bank })).toEqual([1, 2]);
     expect(numbers({ minCents: 1_000n, maxCents: 2_000n })).toEqual([2]);
     expect(numbers({ text: "bank", minCents: 2_500_000n })).toEqual([]);
+  });
+});
+
+describe("one search field for lists (journal, Kontoblatt, SuSa)", () => {
+  it("every word must appear somewhere, case ignored; empty text matches", () => {
+    expect(matchesWords(["590", "Zinsen", "40,00"], "zins 40,00")).toBe(true);
+    expect(matchesWords(["590", "Zinsen"], "zins miete")).toBe(false);
+    expect(matchesWords(["x"], "  ")).toBe(true);
+    expect(dateForms("2026-04-10")).toEqual(["2026-04-10", "10.04.2026"]);
   });
 });

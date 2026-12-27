@@ -25,6 +25,13 @@ describe("chart account changes (B2, A11)", () => {
     expect(paths({ ...acc, auto: true }, facts())).toEqual(["auto"]);
   });
 
+  it("an account covered by the chart's number ranges needs no position of its own (SKR04)", () => {
+    const existing = { ...acc, number: "500", reportPosition: null, active: false };
+    const f = facts({ existing, rangePosition: "guv.3" });
+    expect(paths({ ...existing, active: true }, f)).toEqual([]);
+    expect(paths({ ...existing, reportPosition: "guv.99" }, f)).toEqual(["report_position"]);
+  });
+
   it("an account in use can only be renamed", () => {
     const existing = { ...acc, number: "500", taxCode: "VSt19", auto: true };
     const f = facts({ existing, used: true });

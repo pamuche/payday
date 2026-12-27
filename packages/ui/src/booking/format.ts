@@ -14,6 +14,7 @@ export function toLineDto(l: DraftLine): DraftLineDto {
   if (l.taxCode !== undefined) out.taxCode = l.taxCode;
   if (l.amountIs) out.amountIs = l.amountIs;
   if (l.text) out.text = l.text;
+  if (l.partyId) out.partyId = l.partyId;
   return out;
 }
 
@@ -52,3 +53,9 @@ export const KINDS_FOR = {
   out: ["input", "reverse_charge", "ig_acquisition", "not_taxable", "exempt"],
   in: ["output", "exempt", "not_taxable"],
 } as const;
+
+/** Amount with sign: + for Soll (positive), − for Haben (negative), nothing for 0. */
+export function signed(cents: bigint, lang: "de" | "en"): string {
+  if (cents === 0n) return formatCents(0n, lang);
+  return `${cents > 0n ? "+" : "−"}${formatCents(cents > 0n ? cents : -cents, lang)}`;
+}

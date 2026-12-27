@@ -5,6 +5,10 @@ import {
   Money,
   Rate,
   checkParty,
+  checkPartyChange,
+  nextPersonalNumber,
+  personalAccountsNeeded,
+  type PersonalAccountRanges,
   parseCompanyConfig,
   postEntry,
   prepareEntry,
@@ -106,6 +110,11 @@ export interface StoredEntry extends PostedEntry {
 }
 
 type Row = Record<string, unknown>;
+/** Account number → position from the chart's report_map (number ranges); null outside every range. */
+const rangePositions = (reportMap: unknown) => {
+  const ranges = (json(reportMap) ?? []) as { from: string; to: string; position: string }[];
+  return (n: string) => ranges.find((r) => n.length === r.from.length && n >= r.from && n <= r.to)?.position ?? null;
+};
 const json = (v: unknown): unknown =>
   typeof v === "string" ? JSON.parse(v) : v;
 const bool = (v: unknown): boolean =>
@@ -119,6 +128,25 @@ const opt = <T>(v: T | null | undefined): T | undefined =>
  * decisions are made by the core (prepareEntry, reverseEntry, GobdPolicy); this class only
  * persists them, numbers entries and keeps the hash chain head, inside one transaction.
  */
+export type PartyRow = Party & { uses: number };
+
+function partyOf(r: Row): Party {
+  const p: Party = { id: String(r.id), name: String(r.name), roles: json(r.roles) as Party["roles"], active: Number(r.active ?? 1) === 1 };
+  if (r.iban != null) p.iban = String(r.iban);
+  if (r.vat_id != null) p.vatId = String(r.vat_id);
+  if (r.email != null) p.email = String(r.email);
+  if (r.address != null) p.address = String(r.address);
+  if (r.debitor_no != null) p.debitorNo = String(r.debitor_no);
+  if (r.kreditor_no != null) p.kreditorNo = String(r.kreditor_no);
+  return p;
+}
+
+function stripId<T extends { id?: string }>(p: T): Omit<T, "id"> {
+  const rest: Partial<T> = { ...p };
+  delete rest.id;
+  return rest as Omit<T, "id">;
+}
+
 export interface TaxCodeRow {
   id: string;
   kind: string;
@@ -135,7 +163,10 @@ export interface ChartTable {
   numberLength: number;
   /** Layout ids by statement (bilanz, guv), for the report positions. */
   layouts: Record<string, string>;
-  accounts: (AccountRecord & { used: boolean; roles: string[] })[];
+  /** Account groups of the chart (tree view); empty for charts without them. */
+  groups: { prefix: string; name: Record<string, string> }[];
+  /** `position`: the report position in effect (own, else from the chart's number ranges). */
+  accounts: (AccountRecord & { used: boolean; roles: string[]; position: string | null })[];
 }
 
 export class LedgerService {
@@ -260,34 +291,128 @@ export class LedgerService {
     });
   }
 
-  async createParty(
-    companyId: string,
-    party: Omit<Party, "id">,
-  ): Promise<string> {
+  // ---------------------------------------------------------------- contacts (C18)
+
+  /** Contacts with their number of bookings (posted and drafts), not lines. */
+  parties(companyId: string): Promise<PartyRow[]> {
+    return this.tx(companyId, async (db) => {
+      const uses = new Map(
+        (
+          await db.all<Row>("SELECT party_id, count(DISTINCT entry_id) AS n FROM journal_line WHERE company_id = ? AND party_id IS NOT NULL GROUP BY party_id", [
+            companyId,
+          ])
+        ).map((r) => [String(r.party_id), Number(r.n)]),
+      );
+      const rows = await db.all<Row>("SELECT * FROM party WHERE company_id = ? AND tenant_id = ? ORDER BY name", [companyId, this.ctx.tenantId]);
+      return rows.map((r) => ({ ...partyOf(r), uses: uses.get(String(r.id)) ?? 0 }));
+    });
+  }
+
+  /**
+   * A new contact: only a master-data record. Its Personenkonto numbers are assigned when it is
+   * first posted on a collective account (see assignPersonalAccounts); numbers sent are ignored.
+   */
+  async createParty(companyId: string, party: Omit<Party, "id">): Promise<string> {
     const id = newId(this.env);
     const problems = checkParty({ ...party, id });
-    if (problems.length)
-      throw new LedgerError(`invalid contact: ${problems.join(", ")}`);
+    if (problems.length) throw new LedgerError(`invalid contact: ${problems.join(", ")}`);
     return this.tx(companyId, async (db) => {
+      const nums: { debitorNo?: string; kreditorNo?: string } = {};
       await db.run(
-        `INSERT INTO party (id, tenant_id, company_id, name, roles, iban, vat_id, email, address, created_at, updated_at, origin_device)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO party (id, tenant_id, company_id, name, roles, iban, vat_id, email, address, debitor_no, kreditor_no, active, created_at, updated_at, origin_device)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id,
           this.ctx.tenantId,
           companyId,
-          party.name,
+          party.name.trim(),
           JSON.stringify(party.roles),
           party.iban ?? null,
           party.vatId ?? null,
           party.email ?? null,
           party.address ?? null,
+          nums.debitorNo ?? null,
+          nums.kreditorNo ?? null,
+          party.active === false ? 0 : 1,
           ...this.meta(),
         ],
       );
       await this.repo.logChange(db, companyId, "party", id, 1, "insert");
+      await this.repo.appendAuditIn(db, { companyId, action: "create_party", entity: "party", entityId: id, data: { name: party.name, ...nums } });
       return id;
     });
+  }
+
+  /**
+   * Change a contact's master data. Names, address, IBAN and roles can change at any time (the
+   * bookings show the new name: they store only the contact's id); the Personenkonto numbers are
+   * fixed once the contact has bookings. Preview writes nothing.
+   */
+  updateParty(
+    companyId: string,
+    id: string,
+    next: Omit<Party, "id">,
+    opts: { preview?: boolean } = {},
+  ): Promise<{ ok: boolean; issues: string[]; changes: ConfigChange[] }> {
+    return this.tx(companyId, async (db) => {
+      const [row] = await db.all<Row>("SELECT * FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [id, companyId, this.ctx.tenantId]);
+      if (!row) throw new LedgerError("contact not found");
+      const before = partyOf(row);
+      const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
+      const inUse = Number(u?.n ?? 0) > 0;
+      // The Personenkonto numbers are the system's (assigned at posting); input can't change them.
+      const wanted: Party = { ...next, id, name: next.name.trim() };
+      delete wanted.debitorNo;
+      delete wanted.kreditorNo;
+      if (before.debitorNo) wanted.debitorNo = before.debitorNo;
+      if (before.kreditorNo) wanted.kreditorNo = before.kreditorNo;
+      const issues = checkPartyChange(before, wanted, inUse);
+      const changes = diffConfig(stripId(before), stripId(wanted));
+      if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
+      const r = await db.all<Row>(
+        `UPDATE party SET name = ?, roles = ?, iban = ?, vat_id = ?, email = ?, address = ?, debitor_no = ?, kreditor_no = ?, active = ?,
+           updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? RETURNING version`,
+        [
+          wanted.name,
+          JSON.stringify(wanted.roles),
+          wanted.iban ?? null,
+          wanted.vatId ?? null,
+          wanted.email ?? null,
+          wanted.address ?? null,
+          wanted.debitorNo ?? null,
+          wanted.kreditorNo ?? null,
+          wanted.active === false ? 0 : 1,
+          this.now(),
+          this.ctx.deviceId,
+          id,
+        ],
+      );
+      await this.repo.logChange(db, companyId, "party", id, Number(r[0]!.version), "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "update_party", entity: "party", entityId: id, data: { changes } });
+      return { ok: true, issues: [], changes };
+    });
+  }
+
+  /** Delete a contact that has no booking lines; otherwise deactivate it instead. */
+  deleteParty(companyId: string, id: string): Promise<void> {
+    return this.tx(companyId, async (db) => {
+      const [row] = await db.all<Row>("SELECT name FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [id, companyId, this.ctx.tenantId]);
+      if (!row) throw new LedgerError("contact not found");
+      const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
+      if (Number(u?.n ?? 0) > 0) throw new LedgerError("the contact has bookings and can't be deleted; deactivate it instead");
+      await db.run("DELETE FROM party WHERE id = ?", [id]);
+      await this.repo.logChange(db, companyId, "party", id, 2, "delete");
+      await this.repo.appendAuditIn(db, { companyId, action: "delete_party", entity: "party", entityId: id, data: { name: row.name } });
+    });
+  }
+
+  private async usedPersonalNumbers(db: Db, companyId: string, except?: string): Promise<{ debitor: string[]; kreditor: string[] }> {
+    const rows = await db.all<Row>("SELECT id, debitor_no, kreditor_no FROM party WHERE company_id = ?", [companyId]);
+    const others = rows.filter((r) => String(r.id) !== except);
+    return {
+      debitor: others.map((r) => r.debitor_no).filter((x) => x != null).map(String),
+      kreditor: others.map((r) => r.kreditor_no).filter((x) => x != null).map(String),
+    };
   }
 
   /** Period lock: no postings or changes on or before `date`. */
@@ -438,11 +563,23 @@ export class LedgerService {
     });
   }
 
+  /** Every contact on the lines must belong to this company (C18). */
+  private async checkPartiesIn(db: Db, companyId: string, d: EntryDraft): Promise<void> {
+    const ids = [...new Set(d.lines.map((l) => l.partyId).filter((x): x is string => !!x))];
+    if (!ids.length) return;
+    const found = await db.all<Row>(
+      `SELECT id FROM party WHERE company_id = ? AND tenant_id = ? AND id IN (${ids.map(() => "?").join(", ")})`,
+      [companyId, this.ctx.tenantId, ...ids],
+    );
+    if (found.length !== ids.length) throw new LedgerError("unknown contact on a booking line", [{ code: "party", message: "unknown contact" }]);
+  }
+
   private async upsertDraftRow(
     db: Db,
     companyId: string,
     d: EntryDraft,
   ): Promise<void> {
+    await this.checkPartiesIn(db, companyId, d);
     const [existing] = await db.all<Row>(
       "SELECT status FROM journal_entry WHERE id = ? AND company_id = ?",
       [d.id, companyId],
@@ -652,7 +789,48 @@ export class LedgerService {
       entityId: p.id,
       data: { number, fiscalYear: fy.label, reverses: p.reverses ?? null },
     });
+    await this.assignPersonalAccounts(db, companyId, p.lines, ctx.chart.roles);
     return { ...posted, status: "posted" };
+  }
+
+  /**
+   * Lazy Personenkonten (C18): a contact gets its Debitor or Kreditor number the first time it is
+   * posted on a collective account (Forderungen / Verbindlichkeiten, by role). The next free number
+   * of the chart's range; fixed from then on. Contacts on other lines (paid at once) get none.
+   */
+  private async assignPersonalAccounts(
+    db: Db,
+    companyId: string,
+    lines: readonly { account: string; partyId?: string | undefined }[],
+    roles: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    const need = personalAccountsNeeded(lines, roles);
+    if (need.size === 0) return;
+    const [c] = await db.all<Row>("SELECT manifest FROM company_chart WHERE company_id = ?", [companyId]);
+    const ranges = (json(c?.manifest) as { personalAccounts?: PersonalAccountRanges } | null)?.personalAccounts;
+    if (!ranges) return;
+    const used = await this.usedPersonalNumbers(db, companyId);
+    for (const [partyId, kinds] of need) {
+      const [row] = await db.all<Row>("SELECT debitor_no, kreditor_no FROM party WHERE id = ? AND company_id = ?", [partyId, companyId]);
+      if (!row) continue;
+      const set: Partial<Record<"debitor_no" | "kreditor_no", string>> = {};
+      for (const kind of kinds) {
+        const col = kind === "debitor" ? "debitor_no" : "kreditor_no";
+        if (row[col] != null) continue;
+        const n = nextPersonalNumber(ranges[kind], used[kind]);
+        if (!n) throw new LedgerError(`no free ${kind} number left in ${ranges[kind].from}–${ranges[kind].to}`);
+        used[kind].push(n);
+        set[col] = n;
+      }
+      const cols = Object.keys(set) as ("debitor_no" | "kreditor_no")[];
+      if (cols.length === 0) continue;
+      const r = await db.all<Row>(
+        `UPDATE party SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? RETURNING version`,
+        [...cols.map((k) => set[k]!), this.now(), this.ctx.deviceId, partyId],
+      );
+      await this.repo.logChange(db, companyId, "party", partyId, Number(r[0]!.version), "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "assign_personal_account", entity: "party", entityId: partyId, data: set });
+    }
   }
 
   private async insertLines(
@@ -692,6 +870,44 @@ export class LedgerService {
 
   // ---------------------------------------------------------------- relaxed mode changes
 
+  /** Ids of entries that have been reversed (a posted Storno points to them). */
+  private async reversedIn(db: Db, companyId: string): Promise<Set<string>> {
+    const rows = await db.all<Row>("SELECT reverses FROM journal_entry WHERE company_id = ? AND status = 'posted' AND reverses IS NOT NULL", [companyId]);
+    return new Set(rows.map((r) => String(r.reverses)));
+  }
+
+  /** The posted Storno of an entry, if it has one. */
+  reversalOf(companyId: string, id: string): Promise<{ id: string; number: number; fiscalYear: string } | undefined> {
+    return this.tx(companyId, async (db) => {
+      const [r] = await db.all<Row>(
+        `SELECT e.id, e.number, f.label FROM journal_entry e JOIN fiscal_year f ON f.company_id = e.company_id AND f.start_date = e.fiscal_year_start
+         WHERE e.company_id = ? AND e.reverses = ? AND e.status = 'posted'`,
+        [companyId, id],
+      );
+      return r ? { id: String(r.id), number: Number(r.number), fiscalYear: String(r.label) } : undefined;
+    });
+  }
+
+  /**
+   * Which of these posted entries may be changed in place now. GobdPolicy decides (strict mode,
+   * closed years, locked periods); reversed entries and Stornos are never changed. The screens
+   * only show what this returns: they never check the mode themselves.
+   */
+  editableIds(companyId: string, entries: readonly StoredEntry[]): Promise<Set<string>> {
+    return this.tx(companyId, async (db) => {
+      const ctx = await this.loadContext(db, companyId);
+      const policy = {
+        mode: ctx.config.gobdMode,
+        ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
+        ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
+      };
+      const reversed = await this.reversedIn(db, companyId);
+      return new Set(
+        entries.filter((e) => e.status === "posted" && !e.reverses && !reversed.has(e.id) && GobdPolicy.canChange(e, policy).allowed).map((e) => e.id),
+      );
+    });
+  }
+
   /** GoBD relaxed: change a posted entry. The number stays; double entry is checked again. */
   updatePosted(companyId: string, draft: EntryDraft): Promise<StoredEntry> {
     return this.tx(companyId, async (db) => {
@@ -707,6 +923,7 @@ export class LedgerService {
       if (!old || old.status !== "posted")
         throw new LedgerError("entry not found");
       this.allowChange(old, ctx);
+      await this.checkPartiesIn(db, companyId, draft);
       const r = prepareEntry(draft, ctx);
       if (!r.ok)
         throw new LedgerError(
@@ -717,8 +934,13 @@ export class LedgerService {
         throw new LedgerError(
           "an entry can't move to another fiscal year; reverse it and post a new one",
         );
+      if (old.reverses || (await this.reversedIn(db, companyId)).has(old.id))
+        throw new LedgerError(`booking ${old.fiscalYear.label}/${old.number} is reversed or a Storno and can't be changed`, [
+          { code: "already_reversed", message: `booking ${old.fiscalYear.label}/${old.number} is reversed or a Storno and can't be changed` },
+        ]);
       await db.run("DELETE FROM journal_line WHERE entry_id = ?", [old.id]);
       await this.insertLines(db, companyId, old.id, r.value.lines);
+      await this.assignPersonalAccounts(db, companyId, r.value.lines, ctx.chart.roles);
       await db.run(
         "UPDATE journal_entry SET entry_date = ?, text = ?, updated_at = ?, version = version + 1 WHERE id = ?",
         [r.value.date, r.value.text, this.now(), old.id],
@@ -820,13 +1042,14 @@ export class LedgerService {
   }
 
   private async chartTableIn(db: Db, companyId: string): Promise<ChartTable> {
-    const [c] = await db.all<Row>("SELECT chart_id, manifest, roles FROM company_chart WHERE company_id = ? AND tenant_id = ?", [
+    const [c] = await db.all<Row>("SELECT chart_id, manifest, roles, report_map FROM company_chart WHERE company_id = ? AND tenant_id = ?", [
       companyId,
       this.ctx.tenantId,
     ]);
     if (!c) throw new LedgerError("company has no chart");
-    const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string> };
+    const manifest = json(c.manifest) as { number_length?: number; numberLength?: number; layouts?: Record<string, string>; groups?: { prefix: string; name: Record<string, string> }[] };
     const roles = json(c.roles) as Record<string, string>;
+    const rangeOf = rangePositions(c.report_map);
     const used = new Set(
       (
         await db.all<Row>(
@@ -837,7 +1060,7 @@ export class LedgerService {
       ).map((r) => String(r.account)),
     );
     const rows = await db.all<Row>(
-      "SELECT number, name, type, tax_code, auto, report_position, active FROM account WHERE company_id = ? AND tenant_id = ?",
+      "SELECT number, name, type, tax_code, auto, report_position, active, color FROM account WHERE company_id = ? AND tenant_id = ?",
       [companyId, this.ctx.tenantId],
     );
     const accounts = rows
@@ -849,7 +1072,9 @@ export class LedgerService {
         auto: Number(a.auto) === 1,
         reportPosition: a.report_position == null ? null : String(a.report_position),
         active: Number(a.active) === 1,
+        color: a.color == null ? null : String(a.color),
         used: used.has(String(a.number)),
+        position: a.report_position == null ? rangeOf(String(a.number)) : String(a.report_position),
         roles: Object.entries(roles)
           .filter(([, n]) => n === String(a.number))
           .map(([r]) => r)
@@ -860,6 +1085,7 @@ export class LedgerService {
       chartId: String(c.chart_id),
       numberLength: Number(manifest.number_length ?? manifest.numberLength ?? 0),
       layouts: manifest.layouts ?? {},
+      groups: manifest.groups ?? [],
       accounts,
     };
   }
@@ -879,6 +1105,7 @@ export class LedgerService {
       const stored = table.accounts.find((a) => a.number === input.number);
       if (!opts.create && !stored) throw new LedgerError(`unknown account ${input.number}`);
       const ctx = await this.loadContext(db, companyId);
+      const [chart] = await db.all<Row>("SELECT report_map FROM company_chart WHERE company_id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
       const taxCodes = new Set<string>();
       for (const f of ctx.taxFiles.values()) for (const code of f.codes.keys()) taxCodes.add(code);
       const existing: AccountRecord | undefined =
@@ -892,6 +1119,7 @@ export class LedgerService {
               auto: stored.auto,
               reportPosition: stored.reportPosition,
               active: stored.active,
+              color: stored.color ?? null,
             };
       const issues = checkAccount(input, {
         ...(existing ? { existing } : {}),
@@ -901,23 +1129,24 @@ export class LedgerService {
         roles: stored?.roles ?? [],
         taxCodes,
         positions: opts.positions,
+        rangePosition: rangePositions(chart!.report_map)(input.number),
       });
-      const changes = diffConfig(existing ?? {}, input);
+      const changes = diffConfig(existing ?? {}, { ...input, color: input.color ?? null });
       if (issues.length || opts.preview || changes.length === 0) return { ok: issues.length === 0, issues, changes };
-      const vals = [input.name, input.type, input.taxCode, input.auto ? 1 : 0, input.reportPosition, input.active ? 1 : 0];
+      const vals = [input.name, input.type, input.taxCode, input.auto ? 1 : 0, input.reportPosition, input.active ? 1 : 0, input.color ?? null];
       let id: string;
       let version: number;
       if (opts.create) {
         id = newId(this.env);
         version = 1;
         await db.run(
-          `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, created_at, updated_at, origin_device)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, color, created_at, updated_at, origin_device)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [id, this.ctx.tenantId, companyId, input.number, ...vals, ...this.meta()],
         );
       } else {
         const r = await db.all<Row>(
-          `UPDATE account SET name = ?, type = ?, tax_code = ?, auto = ?, report_position = ?, active = ?, updated_at = ?,
+          `UPDATE account SET name = ?, type = ?, tax_code = ?, auto = ?, report_position = ?, active = ?, color = ?, updated_at = ?,
              version = version + 1, origin_device = ? WHERE company_id = ? AND tenant_id = ? AND number = ? RETURNING id, version`,
           [...vals, this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId, input.number],
         );

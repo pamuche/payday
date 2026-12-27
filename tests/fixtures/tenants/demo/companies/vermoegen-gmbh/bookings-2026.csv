@@ -1,0 +1,103 @@
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2026-01-01;Miete 01/2026 Wohnung 1 Keller;110;402;690,00;;keller
+2;2026-01-01;Miete 01/2026 Wohnung 2 Demir;110;402;590,00;;demir
+3;2026-01-01;Miete 01/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+4;2026-01-03;Mieteingang 01/2026 Keller;100;110;690,00;;keller
+5;2026-01-03;Mieteingang 01/2026 Demir;100;110;590,00;;demir
+6;2026-01-03;Mieteingang 01/2026 Petrov;100;110;620,00;;petrov
+7;2026-01-28;Kontoführung 01/2026;590;100;9,90;;bank
+8;2026-02-01;Miete 02/2026 Wohnung 1 Keller;110;402;690,00;;keller
+9;2026-02-01;Miete 02/2026 Wohnung 2 Demir;110;402;590,00;;demir
+10;2026-02-01;Miete 02/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+11;2026-02-03;Mieteingang 02/2026 Keller;100;110;690,00;;keller
+12;2026-02-03;Mieteingang 02/2026 Demir;100;110;590,00;;demir
+13;2026-02-03;Mieteingang 02/2026 Petrov;100;110;620,00;;petrov
+14;2026-02-15;Rechnung Steuerberater Jahresabschluss 2025;220;200;1.500,00;;stb
+15;2026-02-28;Kontoführung 02/2026;590;100;9,90;;bank
+16;2026-03-01;Miete 03/2026 Wohnung 1 Keller;110;402;690,00;;keller
+17;2026-03-01;Miete 03/2026 Wohnung 2 Demir;110;402;590,00;;demir
+18;2026-03-01;Miete 03/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+19;2026-03-01;Zahlung Steuerberater Jahresabschluss 2025;200;100;1.500,00;;stb
+20;2026-03-03;Mieteingang 03/2026 Keller;100;110;690,00;;keller
+21;2026-03-03;Mieteingang 03/2026 Demir;100;110;590,00;;demir
+22;2026-03-03;Mieteingang 03/2026 Petrov;100;110;620,00;;petrov
+23;2026-03-15;Rechnung Hausverwaltung Quartal 1;531;200;450,00;;hv
+24;2026-03-25;Zahlung Hausverwaltung Quartal 1;200;100;450,00;;hv
+25;2026-03-28;Kontoführung 03/2026;590;100;9,90;;bank
+26;2026-04-01;Miete 04/2026 Wohnung 1 Keller;110;402;690,00;;keller
+27;2026-04-01;Miete 04/2026 Wohnung 2 Demir;110;402;590,00;;demir
+28;2026-04-01;Miete 04/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+29;2026-04-03;Mieteingang 04/2026 Keller;100;110;690,00;;keller
+30;2026-04-03;Mieteingang 04/2026 Demir;100;110;590,00;;demir
+31;2026-04-03;Mieteingang 04/2026 Petrov;100;110;620,00;;petrov
+32;2026-04-28;Kontoführung 04/2026;590;100;9,90;;bank
+33;2026-05-01;Miete 05/2026 Wohnung 1 Keller;110;402;690,00;;keller
+34;2026-05-01;Miete 05/2026 Wohnung 2 Demir;110;402;590,00;;demir
+35;2026-05-01;Miete 05/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+36;2026-05-03;Mieteingang 05/2026 Keller;100;110;690,00;;keller
+37;2026-05-03;Mieteingang 05/2026 Demir;100;110;590,00;;demir
+38;2026-05-03;Mieteingang 05/2026 Petrov;100;110;620,00;;petrov
+39;2026-05-20;Rechnung Gebäudeversicherung 2026;531;200;612,00;;versicherung
+40;2026-05-28;Kontoführung 05/2026;590;100;9,90;;bank
+41;2026-06-01;Miete 06/2026 Wohnung 1 Keller;110;402;690,00;;keller
+42;2026-06-01;Miete 06/2026 Wohnung 2 Demir;110;402;590,00;;demir
+43;2026-06-01;Miete 06/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+44;2026-06-03;Mieteingang 06/2026 Keller;100;110;690,00;;keller
+45;2026-06-03;Mieteingang 06/2026 Demir;100;110;590,00;;demir
+46;2026-06-03;Mieteingang 06/2026 Petrov;100;110;620,00;;petrov
+47;2026-06-04;Zahlung Gebäudeversicherung 2026;200;100;612,00;;versicherung
+48;2026-06-15;Rechnung Hausverwaltung Quartal 2;531;200;450,00;;hv
+49;2026-06-25;Zahlung Hausverwaltung Quartal 2;200;100;450,00;;hv
+50;2026-06-28;Kontoführung 06/2026;590;100;9,90;;bank
+51;2026-07-01;Miete 07/2026 Wohnung 1 Keller;110;402;690,00;;keller
+52;2026-07-01;Miete 07/2026 Wohnung 2 Demir;110;402;590,00;;demir
+53;2026-07-01;Miete 07/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+54;2026-07-03;Mieteingang 07/2026 Keller;100;110;690,00;;keller
+55;2026-07-03;Mieteingang 07/2026 Demir;100;110;590,00;;demir
+56;2026-07-03;Mieteingang 07/2026 Petrov;100;110;620,00;;petrov
+57;2026-07-10;Abrechnung Hausverwaltung: Erstattung Nebenkosten Vorjahr;110;410;314,50;;hv
+58;2026-07-24;Eingang Erstattung Nebenkosten Hausverwaltung;100;110;314,50;;hv
+59;2026-07-28;Kontoführung 07/2026;590;100;9,90;;bank
+60;2026-08-01;Miete 08/2026 Wohnung 1 Keller;110;402;690,00;;keller
+61;2026-08-01;Miete 08/2026 Wohnung 2 Demir;110;402;590,00;;demir
+62;2026-08-01;Miete 08/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+63;2026-08-03;Mieteingang 08/2026 Keller;100;110;690,00;;keller
+64;2026-08-03;Mieteingang 08/2026 Demir;100;110;590,00;;demir
+65;2026-08-03;Mieteingang 08/2026 Petrov;100;110;620,00;;petrov
+66;2026-08-11;Rechnung Malerarbeiten Treppenhaus;531;200;925,00;;maler
+67;2026-08-28;Kontoführung 08/2026;590;100;9,90;;bank
+68;2026-08-30;Zahlung Malerbetrieb;200;100;925,00;;maler
+69;2026-09-01;Miete 09/2026 Wohnung 1 Keller;110;402;690,00;;keller
+70;2026-09-01;Miete 09/2026 Wohnung 2 Demir;110;402;590,00;;demir
+71;2026-09-01;Miete 09/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+72;2026-09-03;Mieteingang 09/2026 Keller;100;110;690,00;;keller
+73;2026-09-03;Mieteingang 09/2026 Demir;100;110;590,00;;demir
+74;2026-09-03;Mieteingang 09/2026 Petrov;100;110;620,00;;petrov
+75;2026-09-15;Rechnung Hausverwaltung Quartal 3;531;200;450,00;;hv
+76;2026-09-25;Zahlung Hausverwaltung Quartal 3;200;100;450,00;;hv
+77;2026-09-28;Kontoführung 09/2026;590;100;9,90;;bank
+78;2026-10-01;Miete 10/2026 Wohnung 1 Keller;110;402;690,00;;keller
+79;2026-10-01;Miete 10/2026 Wohnung 2 Demir;110;402;590,00;;demir
+80;2026-10-01;Miete 10/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+81;2026-10-03;Mieteingang 10/2026 Keller;100;110;690,00;;keller
+82;2026-10-03;Mieteingang 10/2026 Demir;100;110;590,00;;demir
+83;2026-10-03;Mieteingang 10/2026 Petrov;100;110;620,00;;petrov
+84;2026-10-28;Kontoführung 10/2026;590;100;9,90;;bank
+85;2026-11-01;Miete 11/2026 Wohnung 1 Keller;110;402;690,00;;keller
+86;2026-11-01;Miete 11/2026 Wohnung 2 Demir;110;402;590,00;;demir
+87;2026-11-01;Miete 11/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+88;2026-11-02;Barentnahme für Kleinteile;105;100;200,00;;
+89;2026-11-03;Mieteingang 11/2026 Keller;100;110;690,00;;keller
+90;2026-11-03;Mieteingang 11/2026 Demir;100;110;590,00;;demir
+91;2026-11-05;Teilzahlung Miete 11/2026 Petrov;100;110;300,00;;petrov
+92;2026-11-05;Kleinteile Baumarkt (bar);531;105;90,90;;baumarkt
+93;2026-11-28;Kontoführung 11/2026;590;100;9,90;;bank
+94;2026-12-01;Miete 12/2026 Wohnung 1 Keller;110;402;690,00;;keller
+95;2026-12-01;Miete 12/2026 Wohnung 2 Demir;110;402;590,00;;demir
+96;2026-12-01;Miete 12/2026 Wohnung 3 Petrov;110;402;620,00;;petrov
+97;2026-12-03;Mieteingang 12/2026 Keller;100;110;690,00;;keller
+98;2026-12-03;Mieteingang 12/2026 Demir;100;110;590,00;;demir
+99;2026-12-15;Rechnung Hausverwaltung Quartal 4;531;200;450,00;;hv
+100;2026-12-18;Rechnung Wartung Heizung;531;200;238,00;;heizung
+101;2026-12-28;Kontoführung 12/2026;590;100;9,90;;bank
+102;2026-12-31;Rückstellung Jahresabschluss 2026;531;220;1.500,00;;

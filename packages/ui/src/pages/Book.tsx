@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -6,6 +8,7 @@ import { simpleLines, vatAt } from "@payday/core";
 import { ApiError, ledgerApi, type DraftDto, type LedgerIssueDto, type PostedDto, type TaxCode } from "../api/client";
 import { useCompany } from "../company";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
+import { PartnerPicker } from "../booking/PartnerPicker";
 import { AccountPicker } from "../booking/AccountPicker";
 import { KINDS_FOR, formatRate, newEntryId, parseAmount, rateOn, toLineDto } from "../booking/format";
 import { Preview } from "../booking/Preview";
@@ -75,12 +78,16 @@ function SimpleBooking({ companyId }: { companyId: string }) {
 
   const [id, setId] = useState(newEntryId);
   const [direction, setDirection] = useState<"out" | "in">("out");
+  /** paid: against bank/cash, no Personenkonto. account: on Rechnung, against the Sammelkonto (C18). */
+  const [settle, setSettle] = useState<"paid" | "account">("paid");
+  const collective = useQuery({ queryKey: ["collective", companyId], queryFn: () => api.collectiveAccounts() });
   const [date, setDate] = useState(today);
   const [moneyAccount, setMoneyAccount] = useState<string>();
   const [amountText, setAmountText] = useState("");
   const [counter, setCounter] = useState<string>();
   const [tax, setTax] = useState("auto"); // "auto" | "none" | code id
   const [text, setText] = useState("");
+  const [partyId, setPartyId] = useState<string>();
   const [cats, setCats] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ kind: "posted"; entry: PostedDto } | { kind: "draft" }>();
 
@@ -101,13 +108,16 @@ function SimpleBooking({ companyId }: { companyId: string }) {
   }, [counter]);
   const taxCode: string | null | undefined = !vatOn ? null : counterAcc?.auto ? undefined : tax === "auto" || tax === "none" ? null : tax;
 
+  const onAccount = settle === "account" ? (direction === "out" ? collective.data?.kreditor : collective.data?.debitor) ?? undefined : undefined;
+  const settleAccount = settle === "account" ? onAccount?.number : moneyAccount;
+  const needsPartner = settle === "account" && !partyId;
   const draft: DraftDto | undefined =
-    moneyAccount && counter && amount && amount.cents > 0n
+    settleAccount && !needsPartner && counter && amount && amount.cents > 0n
       ? {
           id,
           date,
           text,
-          lines: simpleLines({ direction, moneyAccount, counterAccount: counter, amount, text, ...(taxCode !== undefined ? { taxCode } : {}) }).map(toLineDto),
+          lines: simpleLines({ direction, moneyAccount: settleAccount, counterAccount: counter, amount, text, ...(partyId ? { partyId } : {}), ...(taxCode !== undefined ? { taxCode } : {}) }).map(toLineDto),
         }
       : undefined;
   const deferred = useDeferredValue(draft);
@@ -122,6 +132,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
     setCats({});
     setAmountText("");
     setCounter(undefined);
+    setPartyId(undefined);
     setText("");
   }
   const post = useMutation({
@@ -175,7 +186,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-sm text-muted">
               {t("book.date")}
-              <input data-testid="book-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
+              <DateInput data-testid="book-date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
             </label>
             <label className="flex flex-col gap-1 text-sm text-muted">
               {t("book.amount")}
@@ -193,6 +204,30 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           </div>
           {amountInvalid && <p className="-mt-2 text-sm text-danger">{t("book.amountInvalid")}</p>}
 
+          <div role="radiogroup" aria-label={t("book.settle")} className="grid grid-cols-2 gap-1 rounded-sm border border-border-strong p-0.5">
+            {(["paid", "account"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={settle === s}
+                data-testid={`settle-${s}`}
+                onClick={() => setSettle(s)}
+                className={`min-h-8 rounded-sm text-sm ${settle === s ? "bg-accent font-semibold text-on-accent" : "text-text hover:bg-subtle"}`}
+              >
+                {t(`book.settle_${s}`)}
+              </button>
+            ))}
+          </div>
+
+          {settle === "account" ? (
+            <div className="flex flex-col gap-1 text-sm text-muted">
+              {t(direction === "out" ? "book.onAccountOut" : "book.onAccountIn")}
+              <span data-testid="book-collective" className={`${INPUT} content-center bg-subtle text-text`}>
+                {onAccount ? `${onAccount.number} ${onAccount.name}` : t("book.noCollective")}
+              </span>
+            </div>
+          ) : (
           <label className="flex flex-col gap-1 text-sm text-muted">
             {t(direction === "out" ? "book.paidFrom" : "book.receivedOn")}
             <select data-testid="book-money" value={moneyAccount ?? ""} onChange={(e) => setMoneyAccount(e.target.value)} className={INPUT}>
@@ -201,6 +236,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
               ))}
             </select>
           </label>
+          )}
 
           <AccountPicker
             label={t(direction === "out" ? "book.counterOut" : "book.counterIn")}
@@ -209,6 +245,9 @@ function SimpleBooking({ companyId }: { companyId: string }) {
             onChange={setCounter}
             testId="book-counter"
           />
+
+          <PartnerPicker companyId={companyId} label={t("book.partner")} value={partyId} onChange={setPartyId} testId="book-partner" />
+          {needsPartner && <p data-testid="book-needs-partner" className="-mt-2 text-sm text-muted">{t("book.needsPartner")}</p>}
 
           {vatOn && (
             <label className="flex flex-col gap-1 text-sm text-muted">
@@ -256,7 +295,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           </p>
         )}
         {done?.kind === "draft" && <p role="status" data-testid="book-draft-done" className="rounded-sm border border-border bg-subtle px-3 py-2 text-sm">{t("book.draftSaved")}</p>}
-        {failure && <Notice tone="error">{failureIssues?.map((i) => i.message).join(" · ") ?? failure.message}</Notice>}
+        {failure && <Notice tone="error">{failureIssues?.map((i) => issueText(t, i)).join(" · ") ?? failure.message}</Notice>}
       </div>
     </div>
   );

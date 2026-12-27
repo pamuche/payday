@@ -2,6 +2,7 @@ id: hgb-275-5
 name: "Gewinn- und Verlustrechnung Kleinstkapitalgesellschaft (§ 275 Abs. 5 HGB)"
 statement: guv
 source: "§ 275 Abs. 5 HGB"
+title: { de: "Gewinn- und Verlustrechnung", en: "Profit and loss" }
 positions:
   - {
       id: guv.1,

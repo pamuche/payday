@@ -1,17 +1,24 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   type AccountRecord,
+  type Party,
   BUILTIN_MODULES,
   Money,
   UUID_V7_PATTERN,
   accountLedger,
+  personalBalances,
+  personalLedger,
+  draftFromPosted,
   checkCategoryValues,
   addDays,
   fiscalYearOf,
   fiscalYearsBetween,
   isIsoDate,
   matchEntry,
+  type SearchNames,
   moneyAccounts,
+  COLLECTIVE_ROLES,
+  type PersonalKind,
   parseCompanyConfig,
   trialBalance,
   type BatchChange,
@@ -157,6 +164,14 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return moneyAccounts({ accounts: byNo, roles }, config).map((n) => byNo.get(n)!);
   });
 
+  /** Sammelkonten for bookings on account (C18): Forderungen (Debitoren), Verbindlichkeiten (Kreditoren), by role. */
+  app.get("/api/companies/:companyId/collective-accounts", async (req) => {
+    const { accounts, roles } = await ledger(req).chart(company(req));
+    const byNo = new Map(accounts.map((a) => [a.number, a]));
+    const pick = (rs: readonly string[]) => rs.map((r) => roles[r]).map((n) => (n ? byNo.get(n) : undefined)).find((a) => a?.active);
+    return { debitor: pick(COLLECTIVE_ROLES.debitor) ?? null, kreditor: pick(COLLECTIVE_ROLES.kreditor) ?? null };
+  });
+
   app.get("/api/companies/:companyId/tax-codes", async (req) =>
     (await ledger(req).taxCodes(company(req))).map((c) => ({
       ...c,
@@ -248,13 +263,32 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   const positionsOf = (layouts: Record<string, string>) =>
     Object.values(layouts).flatMap((id) => {
       const l = opts.data.layouts.get(id);
-      return l ? l.positions.map((p) => ({ id: p.id, label: p.label, statement: l.statement })) : [];
+      return l ? l.positions.map((p) => ({ id: p.id, label: p.label, statement: l.statement, ...(p.side ? { side: p.side } : {}) })) : [];
     });
 
   /** Every account with whether it is in use and its system roles, plus the report positions to choose from. */
   app.get("/api/companies/:companyId/chart", async (req) => {
     const t = await ledger(req).chartTable(company(req));
-    return { ...t, positions: positionsOf(t.layouts) };
+    // Groups only shape the tree view: take them from the current chart file, so a company
+    // installed before the groups were extended sees them too.
+    // The same for the EÜR assignment (euer-map.yaml): it only feeds the EÜR view for now.
+    const file = opts.data.charts.get(t.chartId);
+    const groups = file?.manifest.groups ?? t.groups;
+    const layouts: Record<string, string> = { ...t.layouts, ...(file?.manifest.layouts.euer ? { euer: file.manifest.layouts.euer } : {}) };
+    const euerMap = file?.euerMap ?? [];
+    const euerOf = (n: string) => euerMap.find((r) => n.length === r.from.length && n >= r.from && n <= r.to)?.position ?? null;
+    const statements = Object.values(layouts).flatMap((id) => {
+      const l = opts.data.layouts.get(id);
+      return l ? [{ statement: l.statement, name: l.name, title: l.title ?? null, sides: l.sides ?? {}, review: l.review ?? null }] : [];
+    });
+    return {
+      ...t,
+      layouts,
+      groups,
+      statements,
+      accounts: t.accounts.map((a) => ({ ...a, euer: euerMap.length ? euerOf(a.number) : null })),
+      positions: positionsOf(layouts),
+    };
   });
 
   /** The company's chart as accounts.csv (B1b), in the chart file format (PLAN 3.1). */
@@ -291,6 +325,7 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       auto: b.auto === true,
       reportPosition: opt("reportPosition"),
       active: b.active !== false,
+      color: opt("color"),
     };
     const svc = ledger(req);
     const id = company(req);
@@ -319,6 +354,52 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       preview: b.preview === true,
     });
     return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
+  // ------------------------------------------------------------ contacts (C18)
+
+  const partyBody = (body: unknown): Omit<Party, "id"> => {
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (typeof b.name !== "string") throw new BadRequest("name must be text");
+    if (!Array.isArray(b.roles) || !b.roles.every((r) => typeof r === "string")) throw new BadRequest("roles must be a list");
+    const p: Omit<Party, "id"> = { name: b.name, roles: b.roles as Party["roles"], active: b.active !== false };
+    // Debitor/Kreditor numbers are never taken from input: they are assigned at posting.
+    for (const k of ["iban", "vatId", "email", "address"] as const) {
+      const v = b[k];
+      if (v === undefined || v === null || v === "") continue;
+      if (typeof v !== "string") throw new BadRequest(`${k} must be text`);
+      p[k] = k === "iban" || k === "vatId" ? v.replace(/\s+/g, "").toUpperCase() : v.trim();
+    }
+    return p;
+  };
+
+  app.get("/api/companies/:companyId/parties", async (req) => ledger(req).parties(company(req)));
+
+  app.post("/api/companies/:companyId/parties", async (req, reply) => {
+    try {
+      const id = await ledger(req).createParty(company(req), partyBody(req.body));
+      const created = (await ledger(req).parties(company(req))).find((p) => p.id === id);
+      return reply.code(201).send(created);
+    } catch (e) {
+      if (e instanceof LedgerError && /invalid contact/.test(e.message)) return reply.code(422).send({ ok: false, issues: [e.message.replace("invalid contact: ", "")], changes: [] });
+      throw e;
+    }
+  });
+
+  app.put("/api/companies/:companyId/parties/:id", async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid contact id");
+    const r = await ledger(req).updateParty(company(req), id, partyBody(req.body), {
+      preview: (req.body as { preview?: unknown } | null)?.preview === true,
+    });
+    return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
+  app.delete("/api/companies/:companyId/parties/:id", async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid contact id");
+    await ledger(req).deleteParty(company(req), id);
+    return reply.code(204).send();
   });
 
   // ------------------------------------------------------------ batch editing (C15)
@@ -374,12 +455,40 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   // ------------------------------------------------------------ journal and reports
 
+  /**
+   * One booking with its categories, whether it may be changed in place (`editable`, from
+   * GobdPolicy) and, for posted bookings, the draft that posts it again (for editing).
+   */
   app.get("/api/companies/:companyId/entries/:id", async (req, reply) => {
-    const e = await ledger(req).getEntry(company(req), (req.params as { id: string }).id);
-    return e ?? reply.code(404).send({ error: "entry not found" });
+    const svc = ledger(req);
+    const id = company(req);
+    const e = await svc.getEntry(id, (req.params as { id: string }).id);
+    if (!e) return reply.code(404).send({ error: "entry not found" });
+    const editable = (await svc.editableIds(id, [e])).has(e.id);
+    const cats = await svc.categories(id, [e.id]);
+    const d = e.status === "posted" ? draftFromPosted(e) : undefined;
+    const reversal = await svc.reversalOf(id, e.id);
+    const original = e.reverses ? await svc.getEntry(id, e.reverses) : undefined;
+    return {
+      ...withCategories(e, cats),
+      ...(reversal ? { reversedBy: { id: reversal.id, no: `${reversal.fiscalYear}/${reversal.number}` } } : {}),
+      ...(original ? { reversesNo: `${original.fiscalYear.label}/${original.number}` } : {}),
+      ...(editable ? { editable: true } : {}),
+      ...(d ? { draft: { ...d, lines: d.lines.map((l) => ({ ...l, amount: l.amount.cents.toString() })) } } : {}),
+    };
   });
 
-  /** Journal with search: fy (fiscal year start), text, from, to, account, min, max (cents). */
+  /** Change a posted booking in place, where GobdPolicy allows it (relaxed mode); else 422. */
+  app.put("/api/companies/:companyId/entries/:id", async (req) => {
+    const d = draftFromBody(req.body, (req.params as { id: string }).id);
+    const cats = await checkedCategories(req, d.date);
+    const svc = ledger(req);
+    const e = await svc.updatePosted(company(req), d);
+    const categories = cats ? await svc.setCategories(company(req), e.id, cats) : undefined;
+    return categories && Object.keys(categories).length ? { ...e, categories } : e;
+  });
+
+  /** Journal with search: fy (fiscal year start), text, from, to, account, party, min, max (cents). */
   app.get("/api/companies/:companyId/entries", async (req) => {
     const p = req.query as Record<string, string | undefined>;
     const fy = p.fy ? dateParam(req, "fy", true) : undefined;
@@ -388,27 +497,78 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     if (p.from) q.from = dateParam(req, "from", true);
     if (p.to) q.to = dateParam(req, "to", true);
     if (p.account) q.account = p.account;
+    if (p.party) q.partyId = p.party;
     if (p.min) q.minCents = centsParam(p.min, "min");
     if (p.max) q.maxCents = centsParam(p.max, "max");
     const svc = ledger(req);
     const entries = await svc.listEntries(company(req), fy);
     const cats = await svc.categories(company(req));
     const want = categoryFilter(p);
-    return entries
-      .filter((e) => matchEntry(e, q) && matchCategories(cats.get(e.id), want))
-      .map((e) => withCategories(e, cats));
+    let names: SearchNames = {};
+    if (q.text) {
+      const [{ accounts }, parties] = await Promise.all([svc.chart(company(req)), svc.parties(company(req))]);
+      const acc = new Map(accounts.map((a) => [a.number, a.name]));
+      const par = new Map(parties.map((x) => [x.id, [x.name, x.debitorNo, x.kreditorNo].filter(Boolean).join(" ")]));
+      names = { account: (n) => acc.get(n), party: (id) => par.get(id) };
+    }
+    const shown = entries.filter((e) => matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want));
+    const editable = await svc.editableIds(company(req), shown);
+    return shown.map((e) => ({ ...withCategories(e, cats), ...(editable.has(e.id) ? { editable: true } : {}) }));
   });
 
-  /** Summen- und Saldenliste for [from, to] within one fiscal year. */
+  /** Summen- und Saldenliste for [from, to] (one fiscal year, or several). */
   app.get("/api/companies/:companyId/susa", async (req) => {
     const { entries, period } = await periodEntries(req);
     return trialBalance(entries, period);
   });
 
-  /** Kontoblatt of one account for [from, to] within one fiscal year. */
+  /** Kontoblatt of one account for [from, to] (one fiscal year, or several). */
   app.get("/api/companies/:companyId/accounts/:account/ledger", async (req) => {
     const { entries, period } = await periodEntries(req);
-    return accountLedger(entries, (req.params as { account: string }).account, period);
+    const number = (req.params as { account: string }).account;
+    // a Debitor or Kreditor number is a Personenkonto: its contact's lines on the Sammelkonten
+    const personal = await personalAccount(req, number);
+    const kb = personal ? personalLedger(entries, { number, ...personal }, period) : accountLedger(entries, number, period);
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    const editable = await ledger(req).editableIds(company(req), entries.filter((e) => kb.lines.some((l) => l.entryId === e.id)));
+    // every line of the booking, for the multi-line view (all accounts, the current one marked)
+    return { ...kb, lines: kb.lines.map((l) => ({ ...l, entryLines: byId.get(l.entryId)?.lines ?? [], ...(editable.has(l.entryId) ? { editable: true } : {}) })) };
+  });
+
+  /** Sammelkonten (Forderungen or Verbindlichkeiten) of a kind, by role. */
+  async function collectiveAccounts(req: FastifyRequest, kind: PersonalKind): Promise<string[]> {
+    const { roles } = await ledger(req).chart(company(req));
+    return COLLECTIVE_ROLES[kind].flatMap((r) => (roles[r] ? [roles[r]] : []));
+  }
+
+  /** The contact and Sammelkonten behind a Personenkonto number, unless the number is a chart account. */
+  async function personalAccount(req: FastifyRequest, number: string): Promise<{ partyId: string; collective: string[] } | undefined> {
+    const svc = ledger(req);
+    const { accounts } = await svc.chart(company(req));
+    if (accounts.some((a) => a.number === number)) return undefined;
+    const party = (await svc.parties(company(req))).find((x) => x.debitorNo === number || x.kreditorNo === number);
+    if (!party) return undefined;
+    const kind: PersonalKind = party.debitorNo === number ? "debitor" : "kreditor";
+    return { partyId: party.id, collective: await collectiveAccounts(req, kind) };
+  }
+
+  /**
+   * Saldenliste of the Personenkonten (Debitoren and Kreditoren) for [from, to]: per contact with
+   * a number, plus the Sammelkonto lines without a contact, so the Abstimmung is visible.
+   */
+  app.get("/api/companies/:companyId/personal-balances", async (req) => {
+    const { entries, period } = await periodEntries(req);
+    const parties = await ledger(req).parties(company(req));
+    const out = [];
+    for (const kind of ["debitor", "kreditor"] as const) {
+      const rows = personalBalances(entries, await collectiveAccounts(req, kind), period);
+      for (const r of rows) {
+        const p = r.partyId ? parties.find((x) => x.id === r.partyId) : undefined;
+        const number = kind === "debitor" ? p?.debitorNo : p?.kreditorNo;
+        out.push({ kind, partyId: r.partyId, ...(number ? { number } : {}), opening: r.opening, debit: r.debit, credit: r.credit, closing: r.closing });
+      }
+    }
+    return { period, rows: out };
   });
 
   async function periodEntries(req: FastifyRequest) {
@@ -417,13 +577,13 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     if (to < from) throw new BadRequest("to is before from");
     const id = company(req);
     const svc = ledger(req);
+    // The opening balance counts from the start of the fiscal year `from` is in. A period may
+    // run over several years ("Alle Jahre"); without a closing (M4) the years then add up.
     const fy = fiscalYearOf((await svc.config(id)).fiscalYear, from);
-    if (to > fy.end) throw new BadRequest(`the period must end within the fiscal year ${fy.label} (${fy.end})`);
     const want = categoryFilter(req.query as Record<string, string | undefined>);
     const cats = want.length ? await svc.categories(id) : undefined;
-    const entries = (await svc.listEntries(id, fy.start)).filter(
-      (e) => e.status === "posted" && (!cats || matchCategories(cats.get(e.id), want)),
-    );
+    const all = to > fy.end ? (await svc.listEntries(id)).filter((e) => e.date >= fy.start) : await svc.listEntries(id, fy.start);
+    const entries = all.filter((e) => e.status === "posted" && (!cats || matchCategories(cats.get(e.id), want)));
     return { entries, period: { from, to } };
   }
 }
@@ -453,7 +613,13 @@ function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
   if (typeof c !== "object" || Array.isArray(c)) throw new BadRequest("change must be an object");
   const change: BatchChange = {};
   for (const k of Object.keys(c))
-    if (!["date", "text", "replaceAccounts", "setTaxCode", "categories"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+    if (!["date", "text", "replaceAccounts", "setTaxCode", "setParty", "categories", "replace"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+  if (c.replace !== undefined) {
+    // one booking corrected as a whole (drawer): same checks as any draft
+    if (b.entryIds.length !== 1) throw new BadRequest("replace corrects exactly one booking");
+    const d = draftFromBody(c.replace, b.entryIds[0] as string);
+    change.replace = { date: d.date, text: d.text, lines: d.lines };
+  }
   if (c.date !== undefined) {
     if (!isIsoDate(c.date)) throw new BadRequest("date must be YYYY-MM-DD");
     change.date = c.date;
@@ -473,6 +639,12 @@ function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
     if (typeof t?.account !== "string" || !(typeof t.code === "string" || t.code === null))
       throw new BadRequest("setTaxCode must be {account, code (text or null)}");
     change.setTaxCode = { account: t.account, code: t.code };
+  }
+  if (c.setParty !== undefined) {
+    const s = c.setParty as { account?: unknown; partyId?: unknown };
+    if (!(typeof s?.account === "string" || s?.account === null) || !(typeof s.partyId === "string" || s.partyId === null))
+      throw new BadRequest("setParty must be {account (text or null), partyId (text or null)}");
+    change.setParty = { account: s.account, partyId: s.partyId };
   }
   if (c.categories !== undefined) change.categories = categoryValues(c.categories);
   return { entryIds: b.entryIds as string[], change };

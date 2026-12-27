@@ -14,17 +14,18 @@ export interface RatePeriod {
 
 export function checkRatePeriods(before: readonly RatePeriod[], after: readonly RatePeriod[], postedUntil: string | null): ConfigIssue[] {
   const issues: ConfigIssue[] = [];
-  const bad = (path: string, message: string) => issues.push({ path, message });
-  if (after.length === 0) bad("rates", "at least one rate period is required");
+  const bad = (path: string, message: string, code?: string, params?: Record<string, string>) =>
+    issues.push({ path, message, ...(code ? { code } : {}), ...(params ? { params } : {}) });
+  if (after.length === 0) bad("rates", "at least one rate period is required", "rate_required");
   after.forEach((p, i) => {
-    if (!isIsoDate(p.from)) bad(`rates[${i}].from`, `invalid date ${p.from}`);
-    if (!/^\d{1,3}(\.\d{1,4})?$/.test(p.rate) || Number(p.rate) > 100) bad(`rates[${i}].rate`, `invalid rate ${p.rate} (percent, e.g. 19 or 5.5)`);
-    if (i > 0 && p.from <= after[i - 1]!.from) bad(`rates[${i}].from`, "periods must be in date order, each with its own start date");
+    if (!isIsoDate(p.from)) bad(`rates[${i}].from`, `invalid date ${p.from}`, "date", { date: p.from });
+    if (!/^\d{1,3}(\.\d{1,4})?$/.test(p.rate) || Number(p.rate) > 100) bad(`rates[${i}].rate`, `invalid rate ${p.rate} (percent, e.g. 19 or 5.5)`, "rate_invalid", { value: p.rate });
+    if (i > 0 && p.from <= after[i - 1]!.from) bad(`rates[${i}].from`, "periods must be in date order, each with its own start date", "rate_order");
   });
   if (postedUntil) {
     const fixed = (list: readonly RatePeriod[]) => JSON.stringify(list.filter((p) => p.from <= postedUntil));
     if (fixed(before) !== fixed(after))
-      bad("rates", `bookings are posted up to ${postedUntil}; rates in force until then can't change; add a new rate from a later date`);
+      bad("rates", `bookings are posted up to ${postedUntil}; rates in force until then can't change; add a new rate from a later date`, "rate_locked", { date: postedUntil });
   }
   return issues;
 }

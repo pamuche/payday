@@ -127,7 +127,8 @@ function Wizard({ catalog }: { catalog: Catalog }) {
 
       <Panel title={t(`setup.step.${current.id}`)}>
         {current.id !== "review" ? (
-          <SchemaFields fields={fields} values={values} onChange={onChange} issues={shownIssues} options={options} />
+          // a step showing one group (Umsatzsteuer) needs no second heading inside the panel
+          <SchemaFields fields={fields} values={values} onChange={onChange} issues={shownIssues} options={options} flat={fields.length === 1} />
         ) : (
           <Review raw={raw} options={options} />
         )}

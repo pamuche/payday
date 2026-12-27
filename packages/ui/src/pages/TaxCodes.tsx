@@ -1,8 +1,12 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
+import { ChangeTable, ErrorNotice, SaveActions } from "../components/SaveFlow";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { taxCodesApi, type AccountSaveDto } from "../api/client";
 import { useCompany } from "../company";
+import { useHasVat } from "../vat";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 
 // Tax codes (PLAN 3.6, A11): each code's rate periods as a timeline, "neuer Satz ab …".
@@ -14,10 +18,17 @@ type Period = { from: string; rate: string };
 export function TaxCodesPage() {
   const { t } = useTranslation();
   const { current } = useCompany();
+  const vat = useHasVat();
   return (
     <>
       <PageHeader title={t("taxCodes.title")} subtitle={current?.name} />
-      {current ? <TaxCodes key={current.id} companyId={current.id} /> : <Notice>{t("chart.noCompany")}</Notice>}
+      {!current ? (
+        <Notice>{t("chart.noCompany")}</Notice>
+      ) : vat ? (
+        <TaxCodes key={current.id} companyId={current.id} />
+      ) : (
+        <div data-testid="tax-codes-no-vat"><Notice>{t("taxCodes.noVat")}</Notice></div>
+      )}
     </>
   );
 }
@@ -114,7 +125,7 @@ function RateEditor(p: { companyId: string; file: string; code: string; rates: P
         return (
           <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted">{t("taxCodes.from")}</span>
-            <input type="date" data-testid={`rate-${i}-from`} value={r.from} disabled={lock} onChange={(e) => set((o) => o.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className={INPUT} />
+            <DateInput data-testid={`rate-${i}-from`} value={r.from} disabled={lock} onChange={(e) => set((o) => o.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className={INPUT} />
             <input
               data-testid={`rate-${i}-rate`}
               aria-label={t("taxCodes.rate")}
@@ -136,26 +147,12 @@ function RateEditor(p: { companyId: string; file: string; code: string; rates: P
       <div>
         <Button data-testid="rate-add" onClick={() => set((o) => [...o, { from: "", rate: o[o.length - 1]?.rate ?? "" }])}>{t("taxCodes.addPeriod")}</Button>
       </div>
-      {result && result.issues.length > 0 && <Notice tone="error">{result.issues.map((i) => `${i.path}: ${i.message}`).join(" · ")}</Notice>}
+      {result && result.issues.length > 0 && <Notice tone="error">{result.issues.map((i) => issueText(t, i)).join(" · ")}</Notice>}
       {ready && (
-        <table data-testid="rate-changes" className="w-full text-sm">
-          <tbody>
-            {result.changes.map((c) => (
-              <tr key={c.path} className="border-t border-border">
-                <td className="py-1 pr-3 font-mono text-xs">{c.path}</td>
-                <td className="py-1 pr-3 text-muted line-through">{c.before === undefined ? "" : String(c.before)}</td>
-                <td className="py-1">{c.after === undefined ? "" : String(c.after)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ChangeTable testId="rate-changes" changes={result.changes} />
       )}
-      {run.isError && <Notice tone="error">{(run.error as Error).message}</Notice>}
-      <div className="flex gap-2">
-        <Button data-testid="rate-check" onClick={() => run.mutate(true)} disabled={run.isPending}>{t("taxCodes.check")}</Button>
-        {ready && <Button variant="primary" data-testid="rate-save" onClick={() => run.mutate(false)} disabled={run.isPending}>{t("taxCodes.save")}</Button>}
-        <Button variant="ghost" onClick={p.onCancel}>{t("taxCodes.cancel")}</Button>
-      </div>
+      <ErrorNotice error={run.error} />
+      <SaveActions prefix="rate" ready={!!ready} busy={run.isPending} onCheck={() => run.mutate(true)} onSave={() => run.mutate(false)} onCancel={p.onCancel} />
     </div>
   );
 }

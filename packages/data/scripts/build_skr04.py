@@ -1,21 +1,23 @@
 """Build the SKR04 chart folder from the parsed DATEV SKR04 list.
 
-Usage: python3 -I build_skr04.py skr04-parsed.json <out_dir>
+Usage: python3 -I build_skr04.py skr04-parsed.json <charts_dir>
 (skr04-parsed.json comes from parse_datev_pdf.py; normally run via install_skr04.sh)
 
-Writes accounts.csv and copies manifest, roles and report map from scripts/skr04/.
-The output contains DATEV account names and goes to the git-ignored kontenrahmen/ folder.
+Writes <charts_dir>/skr04-<year>/ with all accounts of the list, plus manifest, roles and
+maps from scripts/skr04/. The output contains DATEV account names and goes to the
+git-ignored kontenrahmen/ folder.
 
-The selection is a curated set of accounts a GmbH commonly uses. Account names
-come from the DATEV PDF; names the PDF layout splits badly are fixed in NAME_FIXES.
+The accounts in SELECTION (those a GmbH commonly uses) are active. All others are in the
+chart too, but inactive: they stay out of the booking forms until the company switches
+them on in the Kontenplan. Account names come from the DATEV PDF; NAME_FIXES corrects a few.
 """
 import csv
 import os
-import shutil
 import json
 import re
 import sys
 
+# Active accounts; the rest of the list is installed inactive.
 SELECTION = """
     0135 0140 0143 0150 0200 0215 0240 0280 0400 0420 0440 0500 0520 0540 0560 0620 0640 0650
     0670 0675 0680 0700 0800 0820 0880 0900 0960 1000 1040 1080 1100 1140 1180 1186 1200 1210
@@ -43,44 +45,20 @@ SELECTION = """
 """.split()
 
 NAME_FIXES = {
-    "0700": "Geleistete Anzahlungen und Anlagen im Bau",
     "0800": "Anteile an verbundenen Unternehmen",
-    "1210": "Forderungen aus Lieferungen und Leistungen ohne Kontokorrent",
-    "1420": "Forderungen aus Umsatzsteuer-Vorauszahlungen",
-    "1600": "Kasse",
     "1700": "Bank (Postbank)",
-    "1800": "Bank",
-    "1810": "Bank 1",
-    "1820": "Bank 2",
-    "1890": "Finanzmittelanlagen im Rahmen der kurzfristigen Finanzdisposition (nicht im Finanzmittelfonds enthalten)",
-    "2970": "Gewinnvortrag vor Verwendung",
-    "3085": "Rückstellungen für Abraum- und Abfallbeseitigung",
-    "3160": "Verbindlichkeiten gegenüber Kreditinstituten – Restlaufzeit 1 bis 5 Jahre",
-    "3170": "Verbindlichkeiten gegenüber Kreditinstituten – Restlaufzeit größer 5 Jahre",
-    "3310": "Verbindlichkeiten aus Lieferungen und Leistungen ohne Kontokorrent",
-    "3730": "Verbindlichkeiten aus Lohn- und Kirchensteuer",
-    "3740": "Verbindlichkeiten im Rahmen der sozialen Sicherheit",
-    "4000": "Umsatzerlöse",
-    "4320": "Erlöse aus im anderen EU-Land steuerpflichtigen Lieferungen, im Inland nicht steuerbar",
-    "4925": "Erträge aus abgeschriebenen Forderungen",
-    "5000": "Aufwendungen für Roh-, Hilfs- und Betriebsstoffe und für bezogene Waren",
-    "5960": "Leistungen nach § 13b UStG mit Vorsteuerabzug",
-    "6090": "Fahrtkostenerstattung Wohnung/Arbeitsstätte",
-    "6171": "Soziale Abgaben für Minijobber",
-    "6200": "Abschreibungen auf immaterielle Vermögensgegenstände",
-    "6201": "Abschreibungen auf selbst geschaffene immaterielle Vermögensgegenstände",
-    "7141": "Zinserträge aus der Abzinsung von auf Rentenverpflichtungen beruhenden Verbindlichkeiten",
+    # The 2027 list prints the Dreiecksgeschäft name of 5189 here, but DATEV's change list
+    # 2026/2027 reports no change of name or function for 5162: the name of 2026 stays.
+    "5162": "Einkauf Roh-, Hilfs- und Betriebsstoffe, innergemeinschaftlicher Erwerb "
+            "19 % Vorsteuer und 19 % Umsatzsteuer",
 }
+
+# Numbers DATEV reserves or leaves without a meaning of their own are not installed.
+PLACEHOLDER = re.compile(r"^\((zur freien Verfügung|reserviertes Konto)\)$", re.IGNORECASE)
 
 
 def clean(name):
-    name = name.replace("(Zur freien Verfügung)", "").strip()
-    words = name.split()
-    for size in range(len(words) // 2, 0, -1):  # "Bank 1 Bank 1" → "Bank 1"
-        if words[-size:] == words[-2 * size:-size]:
-            words = words[:-size]
-            break
-    return " ".join(words)
+    return re.sub(r",? ?\(Zur freien Verfügung\)", "", name).strip()
 
 
 def account_type(n):
@@ -91,11 +69,11 @@ def account_type(n):
         return "equity"
     if v < 4000:
         return "liability"
-    if v < 5000 or 7000 <= v < 7300:
+    if v < 5000 or 7000 <= v < 7200 or 7400 <= v < 7500:
         return "revenue"
-    if v < 9000:
+    if v < 7700:
         return "expense"
-    return "closing"
+    return "closing"  # Ergebnisverwendung, Vortrags- und statistische Konten
 
 
 def tax_code(n, name, flags):
@@ -104,6 +82,10 @@ def tax_code(n, name, flags):
     if "Vorsteuer und" in name and "Umsatzsteuer" in name:
         rate = "19" if "19 %" in name else "7" if "7 %" in name else None
         if rate is None or "ohne Vorsteuer" in name:
+            return ""
+        # Dreiecksgeschäft, Umsatzsteuerlager and Neufahrzeuge have their own tax accounts and
+        # Kennzahlen; de-ust has no codes for them, so these accounts get none.
+        if re.search("Dreiecksgeschäft|lager|Neufahrzeuge", name):
             return ""
         if "innergemeinschaftlich" in name.lower():
             return "IGE" + rate
@@ -116,7 +98,7 @@ def tax_code(n, name, flags):
         return "STF"
     if n == "4336":
         return "EUSL"
-    if n == "4337":
+    if n in ("4335", "4337"):
         return "RC13bOUT"
     if n in ("4338", "4339"):
         return "NSTB"
@@ -129,15 +111,21 @@ def tax_code(n, name, flags):
 TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "skr04")
 
 
-def main(src, out_dir):
-    os.makedirs(out_dir, exist_ok=True)
-    for name in sorted(os.listdir(TEMPLATE_DIR)):
-        shutil.copyfile(os.path.join(TEMPLATE_DIR, name), os.path.join(out_dir, name))
-    parsed = {a["number"]: a for a in json.load(open(src, encoding="utf-8"))}
+def main(src, charts_dir):
+    with open(src, encoding="utf-8") as f:
+        parsed = json.load(f)
+    year, accounts = parsed["year"], parsed["accounts"]
+    out_dir = os.path.join(charts_dir, f"skr04-{year}")
+    missing = sorted(set(SELECTION) - {a["number"] for a in accounts})
+    if missing:
+        raise SystemExit(f"SKR04 {year} no longer has {', '.join(missing)}: update SELECTION and roles.yaml")
+    selected = set(SELECTION)
     rows = []
-    for n in SELECTION:
-        a = parsed[n]
+    for a in accounts:
+        n = a["number"]
         name = NAME_FIXES.get(n) or clean(a["name"])
+        if n not in selected and ("R" in a["flags"] or not name or PLACEHOLDER.match(a["name"])):
+            continue
         if name.endswith("-") or "  " in name:
             raise SystemExit(f"suspicious name for {n}: {name!r} – add a NAME_FIXES entry")
         code = tax_code(n, name, a["flags"])
@@ -148,14 +136,54 @@ def main(src, out_dir):
             "tax_code": code,
             "auto": "true" if code else "",
             "group": "",
-            "active": "true",
+            "active": "true" if n in selected else "false",
         })
+    os.makedirs(out_dir, exist_ok=True)
+    for name in sorted(os.listdir(TEMPLATE_DIR)):
+        with open(os.path.join(TEMPLATE_DIR, name), encoding="utf-8") as f:
+            text = f.read()
+        with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
+            f.write(text.replace("{year}", str(year)))
     with open(f"{out_dir}/accounts.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter=";", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    print(len(rows), "accounts written")
+    print(f"{len(rows)} accounts written to {out_dir} ({len(selected)} active)")
+    add_subgroups(out_dir, rows)
+
+
+def add_subgroups(out_dir, rows):
+    """Append the Untergruppen (3-digit prefixes) to the local manifest's groups.
+
+    Their names come from the installed DATEV account list, so they stay in the git-ignored
+    kontenrahmen/ folder: the name of the group's head account (e.g. 1400 for 140), else of
+    its first account. Only prefixes with two or more accounts get a level of their own.
+    """
+    by = {}
+    for r in rows:
+        by.setdefault(r["number"][:3], []).append(r)
+    path = f"{out_dir}/manifest.yaml"
+    text = open(path, encoding="utf-8").read()
+    if "# Untergruppen" in text:
+        text = text[: text.index("# Untergruppen")]
+    lines = ["# Untergruppen (3 digits), generated by build_skr04.py from the installed account list."]
+    for prefix in sorted(by):
+        accounts = by[prefix]
+        if len(accounts) < 2:
+            continue
+        head = next((a for a in accounts if a["number"] == prefix + "0"), accounts[0])
+        name = head["name"].replace('"', "'")
+        lines.append(f'  - {{ prefix: "{prefix}", name: {{ de: "{name}" }} }}')
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text.rstrip("\n") + "\n" + "\n".join(lines) + "\n")
+    print(len(lines) - 1, "Untergruppen written")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if sys.argv[1] == "--subgroups":
+        # Re-generate the Untergruppen of an installed chart: build_skr04.py --subgroups <dir>
+        d = sys.argv[2]
+        with open(f"{d}/accounts.csv", encoding="utf-8") as f:
+            add_subgroups(d, list(csv.DictReader(f, delimiter=";")))
+    else:
+        main(sys.argv[1], sys.argv[2])

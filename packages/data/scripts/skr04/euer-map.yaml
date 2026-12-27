@@ -1,0 +1,53 @@
+# SKR04 accounts → EÜR lines (layouts/euer-anlage.yaml), by number range. Ranges must not overlap. "none": not part of the EÜR (money accounts,
+# receivables and payables, capital, provisions, carry-forwards); in an EÜR only what flows
+# in or out counts, fixed assets enter as AfA.
+# Review: assignment in our own words, not yet checked by a Steuerberater.
+ranges:
+  # Klasse 0: Anlagevermögen (AfA instead of the purchase)
+  - { from: "0000", to: "0999", position: none }
+  # Klasse 1: Vorsteuer is a business expense when paid; everything else is money or receivables
+  - { from: "1000", to: "1399", position: none }
+  - { from: "1400", to: "1439", position: euer.a.vst }
+  - { from: "1440", to: "1999", position: none }
+  # Klasse 2 und 3: capital, provisions, liabilities
+  - { from: "2000", to: "3799", position: none }
+  # 382x: Umsatzsteuer-Vorauszahlungen paid to the tax office; other 38xx: VAT received
+  - { from: "3800", to: "3819", position: euer.e.ust }
+  - { from: "3820", to: "3829", position: euer.a.ust }
+  - { from: "3830", to: "3899", position: euer.e.ust }
+  - { from: "3900", to: "3999", position: none }
+  # Klasse 4: Erträge
+  - { from: "4000", to: "4099", position: euer.e.ustpflichtig }
+  - { from: "4100", to: "4199", position: euer.e.ustfrei }
+  - { from: "4200", to: "4599", position: euer.e.ustpflichtig }
+  - { from: "4600", to: "4699", position: euer.e.entnahmen }
+  - { from: "4700", to: "4799", position: euer.e.ustpflichtig }
+  - { from: "4800", to: "4899", position: none }
+  - { from: "4900", to: "4909", position: euer.e.anlagen }
+  - { from: "4910", to: "4999", position: euer.e.sonstige }
+  # Klasse 5: Material und Fremdleistungen
+  - { from: "5000", to: "5899", position: euer.a.waren }
+  - { from: "5900", to: "5999", position: euer.a.fremdleistungen }
+  # Klasse 6: betriebliche Aufwendungen
+  - { from: "6000", to: "6199", position: euer.a.personal }
+  - { from: "6200", to: "6249", position: euer.a.afa }
+  - { from: "6250", to: "6269", position: euer.a.gwg }
+  - { from: "6270", to: "6299", position: euer.a.afa }
+  - { from: "6300", to: "6349", position: euer.a.raum }
+  - { from: "6350", to: "6499", position: euer.a.sonstige }
+  - { from: "6500", to: "6599", position: euer.a.kfz }
+  - { from: "6600", to: "6609", position: euer.a.werbung }
+  - { from: "6610", to: "6629", position: euer.a.geschenke }
+  - { from: "6630", to: "6639", position: euer.a.werbung }
+  - { from: "6640", to: "6649", position: euer.a.bewirtung }
+  - { from: "6650", to: "6699", position: euer.a.werbung }
+  - { from: "6700", to: "6999", position: euer.a.sonstige }
+  # Klasse 7: Zinsen; Steuern vom Einkommen und Ertrag are not business expenses
+  - { from: "7000", to: "7199", position: euer.e.ustfrei }
+  - { from: "7200", to: "7299", position: euer.a.sonstige }
+  - { from: "7300", to: "7399", position: euer.a.zinsen }
+  - { from: "7400", to: "7499", position: euer.e.sonstige }
+  - { from: "7500", to: "7599", position: euer.a.sonstige }
+  - { from: "7600", to: "7999", position: none }
+  # Klasse 9: Vortrags- und statistische Konten
+  - { from: "9000", to: "9999", position: none }

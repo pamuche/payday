@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, choose } from "./helpers.js";
 
 // SuSa and Kontoblatt (M2). Also the plan's end-to-end case (PLAN 7.2):
 // set up a company, book, and see the result in the SuSa.
@@ -46,8 +46,13 @@ test("setup → bookings → SuSa → Kontoblatt", async ({ page }) => {
   // click → Kontoblatt of 590 for the same period
   await page.getByTestId("susa-590").click();
   await expect(page).toHaveURL(/accounts\?account=590/);
-  await expect(page.getByTestId("ledger-opening")).toContainText("100,00S");
+  // no opening text; the running balance starts from it (100,00 S + 50,00) and the bold sum line ends there
+  await expect(page.getByText("Anfangssaldo")).toHaveCount(0);
   await expect(page.getByTestId("ledger-table").locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByTestId("ledger-table").locator('tbody td[data-col="balance"]')).toHaveText("150,00S");
+  await expect(page.getByTestId("ledger-sum")).toContainText("Summe");
+  await expect(page.getByTestId("ledger-sum").locator('td[data-col="debit"]')).toHaveText("50,00");
+  await expect(page.getByTestId("ledger-sum")).toHaveClass(/font-semibold/);
   await expect(page.getByTestId("ledger-closing")).toHaveText("150,00S");
 
   // whole year: running balance per line
@@ -58,7 +63,9 @@ test("setup → bookings → SuSa → Kontoblatt", async ({ page }) => {
   await expect(lines.nth(0).locator('td[data-col="balance"]')).toHaveText("100,00S");
   await expect(lines.nth(1).locator('td[data-col="balance"]')).toHaveText("150,00S");
 
-  // another account via the picker
+  // another account: the small icon in the title opens the picker there
+  await expect(page.getByTestId("ledger-title")).toContainText("590");
+  await page.getByTestId("ledger-account-change").click();
   await page.getByTestId("ledger-account").fill("giro");
   await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
   await expect(page.getByTestId("ledger-closing")).toHaveText("169,00H");
@@ -75,6 +82,6 @@ test("an empty period and 'only accounts with a balance'", async ({ page }) => {
   await page.getByTestId("period").selectOption({ label: "2. Quartal" });
   // Q2: no movement, but the March booking is in the opening balance
   await expect(page.getByTestId("susa-590").locator("td").nth(2)).toHaveText("10,00S");
-  await page.getByTestId("only-balance").check();
+  await choose(page, "susa-accounts", "balance");
   await expect(page.getByTestId("susa-590")).toBeVisible();
 });

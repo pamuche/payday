@@ -1,5 +1,7 @@
+import { useFloating } from "../components/floating";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useHasVat } from "../vat";
 import type { Account } from "../api/client";
 
 // Account search (combobox): by number prefix or any part of the name.
@@ -29,11 +31,13 @@ export function AccountPicker({
   /** In a grid: the label is for screen readers only. */
   hideLabel?: boolean;
 }) {
+  const vat = useHasVat();
   const { t } = useTranslation();
   const id = useId();
   const selected = accounts.find((a) => a.number === value);
   const [text, setText] = useState<string | undefined>(undefined);
   const [open, setOpen] = useState(false);
+  const floating = useFloating<HTMLInputElement>(open);
   const [active, setActive] = useState(0);
   const shown = text ?? (selected ? `${selected.number} ${selected.name}` : "");
   const hits = useMemo(
@@ -51,6 +55,7 @@ export function AccountPicker({
     <div className="relative flex flex-col gap-1">
       <label htmlFor={id} className={hideLabel ? "sr-only" : "text-sm text-muted"}>{label}</label>
       <input
+        ref={floating.ref}
         id={id}
         data-testid={testId}
         role="combobox"
@@ -82,7 +87,7 @@ export function AccountPicker({
         className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text aria-[invalid=true]:border-danger"
       />
       {open && (
-        <ul id={`${id}-list`} role="listbox" className="absolute top-full z-10 mt-0.5 max-h-72 w-full overflow-auto rounded-sm border border-border-strong bg-surface py-0.5 shadow-lg">
+        <ul id={`${id}-list`} role="listbox" style={floating.style} className="z-40 max-h-72 overflow-auto rounded-sm border border-border-strong bg-surface py-0.5 shadow-lg">
           {hits.length === 0 && <li className="px-2 py-1 text-sm text-muted">{t("book.noAccount")}</li>}
           {hits.map((a, i) => (
             <li
@@ -96,7 +101,7 @@ export function AccountPicker({
             >
               <span className="num w-14 text-left text-muted">{a.number}</span>
               <span className="flex-1">{a.name}</span>
-              {a.auto && a.taxCode && <span className="text-xs text-muted">{a.taxCode}</span>}
+              {vat && a.auto && a.taxCode && <span className="text-xs text-muted">{a.taxCode}</span>}
             </li>
           ))}
         </ul>

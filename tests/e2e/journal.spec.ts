@@ -39,17 +39,28 @@ test("a draft is posted from the journal; search finds entries by text and amoun
   await page.getByTestId("filter-text").fill("januar");
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("Kontoführung Januar");
+  // one search field over every column: amount, account name, date
+  await page.getByTestId("filter-text").fill("75,00");
+  await expect(rows(page)).toHaveCount(1);
+  await page.getByTestId("filter-text").fill("zinsen");
+  await expect(rows(page)).toHaveCount(2);
   await page.getByTestId("filter-text").fill("");
+  // detailed filters only on demand
+  await expect(page.getByTestId("filter-details")).toHaveCount(0);
+  await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-min").fill("60");
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("75,00");
+  await expect(page.getByTestId("filter-more")).toContainText("1");
+  await page.getByTestId("filter-reset").click();
+  await expect(rows(page)).toHaveCount(2);
 });
 
 test("Storno: the entry is reversed by a new numbered entry and both are marked", async ({ page }) => {
   await createCompany(page, "Storno GmbH");
   await book(page, { date: "2026-01-15", amount: "50,00", text: "Falsch gebucht" });
   await journal(page);
-  await rows(page).first().click();
+  await rows(page).first().getByTestId("row-open").click(); // a click on the row unfolds its accounts
   await expect(page.getByTestId("entry-detail")).toContainText("590 Zinsen");
   await page.getByTestId("entry-storno").click();
   await expect(page.getByTestId("storno-text")).toHaveValue("Storno zu Nr. 2026/1: Falsch gebucht");
@@ -74,7 +85,7 @@ test("columns can be hidden, moved, sorted and saved as a view; the layout survi
   await page.getByTestId("col-toggle-status").uncheck();
   await page.getByTestId("col-toggle-tax").check();
   await page.getByTestId("col-left-amount").click(); // amount before credit
-  await expect(headers).toHaveText(["Nr.", "Datum", "Buchungstext", "Soll", "Betrag", "Haben", "Steuer", "Steuerbetrag"]);
+  await expect(headers).toHaveText(["Nr.", "Datum", "Buchungstext", "Soll", "Betrag", "Haben", "Geschäftspartner", "Steuer", "Steuerbetrag"]);
 
   await page.getByTestId("sort-amount").click();
   await expect(rows(page).first()).toContainText("Zweite");
@@ -84,11 +95,11 @@ test("columns can be hidden, moved, sorted and saved as a view; the layout survi
   await page.getByTestId("view-name").fill("Prüfung");
   await page.getByTestId("view-save").click();
   await page.reload();
-  await expect(headers).toHaveText(["Nr.", "Datum", "Buchungstext", "Soll", "Betrag ▼", "Haben", "Steuer", "Steuerbetrag"]);
+  await expect(headers).toHaveText(["Nr.", "Datum", "Buchungstext", "Soll", "Betrag ▼", "Haben", "Geschäftspartner", "Steuer", "Steuerbetrag"]);
 
   await page.getByTestId("journal-columns").click();
   await page.getByTestId("journal-columns-reset").click();
-  await expect(headers).toHaveText(["Nr.", "Datum", "Buchungstext", "Soll", "Haben", "Betrag", "Steuer", "Status"]);
+  await expect(headers).toHaveText(["Nr.", "Datum", "Buchungstext", "Soll", "Haben", "Betrag", "Geschäftspartner", "Steuer", "Status"]);
   await page.getByTestId("view-select").selectOption("Prüfung");
   await expect(headers).toContainText(["Steuerbetrag"]);
 });

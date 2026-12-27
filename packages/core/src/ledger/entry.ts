@@ -40,7 +40,7 @@ function checkDate(
   issues: LedgerIssue[],
 ): PreparedEntry["fiscalYear"] | undefined {
   if (!isIsoDate(date)) {
-    issues.push({ code: "date", message: `invalid date ${String(date)}` });
+    issues.push({ code: "date", params: { date: String(date) }, message: `invalid date ${String(date)}` });
     return undefined;
   }
   let fy;
@@ -49,6 +49,7 @@ function checkDate(
   } catch {
     issues.push({
       code: "before_first_year",
+      params: { date },
       message: `${date} is before the company's first fiscal year`,
     });
     return undefined;
@@ -56,11 +57,13 @@ function checkDate(
   if (ctx.closedYears?.has(fy.start))
     issues.push({
       code: "closed_year",
+      params: { year: fy.label },
       message: `fiscal year ${fy.label} is closed`,
     });
   if (ctx.lockedUntil && date <= ctx.lockedUntil)
     issues.push({
       code: "locked_period",
+      params: { date: ctx.lockedUntil },
       message: `the period up to ${ctx.lockedUntil} is locked`,
     });
   return { start: fy.start, end: fy.end, label: fy.label };
@@ -82,11 +85,13 @@ function checkLines(
     if (!acc)
       issues.push({
         code: "unknown_account",
+        params: { account: l.account },
         message: `account ${l.account} does not exist`,
       });
     else if (!acc.active)
       issues.push({
         code: "inactive_account",
+        params: { account: l.account },
         message: `account ${l.account} is inactive`,
       });
   }
@@ -95,6 +100,7 @@ function checkLines(
   if (!debit.equals(credit))
     issues.push({
       code: "unbalanced",
+      params: { debit: debit.format("de-DE"), credit: credit.format("de-DE"), debitEn: debit.format("en"), creditEn: credit.format("en") },
       message: `debit ${debit.format()} ≠ credit ${credit.format()}`,
     });
 }
@@ -112,6 +118,7 @@ export function prepareEntry(
   )
     issues.push({
       code: "module_disabled",
+      params: { module: draft.source.module, date: draft.date },
       message: `module ${draft.source.module} is not enabled on ${draft.date}`,
     });
 
@@ -167,6 +174,7 @@ export function reverseEntry(
   if (opts.alreadyReversed)
     issues.push({
       code: "already_reversed",
+      params: { number: String(original.number) },
       message: `entry ${original.number} has already been reversed`,
     });
   const fiscalYear = checkDate(opts.date, ctx, issues);

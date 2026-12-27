@@ -66,6 +66,7 @@ export function expandLine(
       issues.push({
         code: "vat_disabled",
         line: index,
+        params: { date, taxCode: String(line.taxCode) },
         message: `VAT is disabled on ${date}: tax code ${line.taxCode} is not allowed`,
       });
     return [main];
@@ -77,6 +78,7 @@ export function expandLine(
     issues.push({
       code: "unknown_tax_code",
       line: index,
+      params: { taxCode: id },
       message: `unknown tax code ${id}`,
     });
     return [main];
@@ -89,6 +91,7 @@ export function expandLine(
     issues.push({
       code: "no_rate",
       line: index,
+      params: { taxCode: id, date },
       message: `tax code ${id} has no rate on ${date}`,
     });
     return [main];
@@ -100,6 +103,7 @@ export function expandLine(
       issues.push({
         code: "tax_role_missing",
         line: index,
+        params: { taxCode: id, role: String(role) },
         message: `tax code ${id}: role ${role} has no account in the chart`,
       });
     return acc;
@@ -137,6 +141,7 @@ export function expandLine(
     issues.push({
       code: "net_only",
       line: index,
+      params: { taxCode: id },
       message: `tax code ${id}: enter the net amount (the supplier charges no VAT)`,
     });
     return [main];

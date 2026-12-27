@@ -70,6 +70,25 @@ describe("a posted entry as a draft", () => {
   });
 });
 
+describe("draft from a posted entry: regressions", () => {
+  it("a §13b line whose tax rounds to 0 stays net (found by the property test)", () => {
+    const first = prepared([
+      { account: interest, side: "debit", amount: Money.fromCents(1n), taxCode: "RC13b19", amountIs: "net" },
+      { account: bank, side: "credit", amount: Money.fromCents(1n), taxCode: null },
+    ]);
+    const d = draftFromPosted(first);
+    expect(d.lines[0]!.amountIs).toBe("net");
+    const again = prepareEntry(d, ctx);
+    expect(again.ok && again.value.lines).toEqual(first.lines);
+  });
+
+  it("an ordinary taxed line comes back gross, as on the Beleg", () => {
+    const d = draftFromPosted(prepared([{ account: interest, side: "debit", amount: Money.parse("119,00"), taxCode: "VSt19" }, { account: bank, side: "credit", amount: Money.parse("119,00"), taxCode: null }]));
+    expect(d.lines[0]).toMatchObject({ amountIs: "gross" });
+    expect(d.lines[0]!.amount.cents).toBe(11900n);
+  });
+});
+
 describe("batch changes", () => {
   const base = draftFromPosted(prepared([{ account: interest, side: "debit", amount: Money.parse("119,00"), taxCode: "VSt19" }, { account: bank, side: "credit", amount: Money.parse("119,00"), taxCode: null }]));
 
@@ -83,6 +102,30 @@ describe("batch changes", () => {
     expect(sameRecord(base, d)).toBe(false);
     expect(sameRecord(base, applyBatchChange(base, {}))).toBe(true);
     expect(sameRecord(base, applyBatchChange(base, { categories: { projekt: "A" } }))).toBe(true);
+  });
+
+  it("partner on the lines of one account, on all lines, or removed", () => {
+    const one = applyBatchChange(base, { setParty: { account: bank, partyId: "p1" } });
+    expect(one.lines.map((l) => l.partyId)).toEqual([undefined, "p1"]);
+    expect(sameRecord(base, one)).toBe(false);
+    const all = applyBatchChange(base, { setParty: { account: null, partyId: "p2" } });
+    expect(all.lines.map((l) => l.partyId)).toEqual(["p2", "p2"]);
+    const removed = applyBatchChange(all, { setParty: { account: null, partyId: null } });
+    expect(removed.lines.every((l) => !("partyId" in l))).toBe(true);
+    expect(sameRecord(base, removed)).toBe(true);
+  });
+
+  it("the whole booking replaced (drawer correction), other changes applied on top", () => {
+    const lines = [
+      { account: interest, side: "debit" as const, amount: Money.parse("50,00"), taxCode: null },
+      { account: bank, side: "credit" as const, amount: Money.parse("50,00"), taxCode: null },
+    ];
+    const d = applyBatchChange(base, { replace: { date: "2026-02-02", text: "Korrigiert", lines } });
+    expect(d.id).toBe(base.id);
+    expect([d.date, d.text]).toEqual(["2026-02-02", "Korrigiert"]);
+    expect(d.lines.map((l) => l.amount.format("de-DE"))).toEqual(["50,00", "50,00"]);
+    expect(sameRecord(base, d)).toBe(false);
+    expect(applyBatchChange(base, { replace: { date: base.date, text: "X", lines }, text: "Y" }).text).toBe("Y");
   });
 
   it("category changes list only what differs", () => {

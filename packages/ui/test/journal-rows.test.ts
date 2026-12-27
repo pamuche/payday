@@ -25,6 +25,18 @@ describe("journal rows", () => {
     expect(canReverse(r!)).toBe(true);
   });
 
+  it("Geschäftspartner (C18): ids without duplicates; sorted by partner name", () => {
+    const withParty = (id: string, n: number, party: string) =>
+      entry(id, n, { lines: [{ account: "500", side: "debit", amount: "100", kind: "main", partyId: party }, { account: "100", side: "credit", amount: "100", kind: "main", partyId: party }] });
+    const [a, b, c] = journalRows([withParty("a", 1, "p1"), withParty("b", 2, "p2"), entry("c", 3)]);
+    expect(a!.partners).toEqual(["p1"]);
+    expect(c!.partners).toEqual([]);
+    const names: Record<string, string> = { p1: "Zeta GmbH", p2: "Alpha AG" };
+    expect(sortValue(a!, "partner", (id) => names[id])).toBe("zeta gmbh");
+    expect(sortValue(b!, "partner", (id) => names[id])).toBe("alpha ag");
+    expect(sortValue(c!, "partner")).toBeUndefined();
+  });
+
   it("a reversed entry and its Storno are marked and cannot be reversed again", () => {
     const [orig, rev] = journalRows([entry("a", 1), entry("b", 2, { reverses: "a" })]);
     expect(orig).toMatchObject({ status: "reversed", reversedBy: "b" });

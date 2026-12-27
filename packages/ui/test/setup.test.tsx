@@ -80,7 +80,7 @@ describe("setup wizard", () => {
     renderAt("/setup");
     await screen.findByLabelText(new RegExp(`^${label("name")}`));
     next();
-    expect((await screen.findAllByText(/required text/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/^Required\./)).length).toBeGreaterThan(0);
     expect(screen.getByRole("listitem", { current: "step" }).textContent).toContain("Company");
   });
 

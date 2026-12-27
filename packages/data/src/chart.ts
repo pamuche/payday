@@ -55,12 +55,27 @@ export interface ChartManifest {
   version: string;
   validFrom: string;
   numberLength?: number;
-  layouts: { bilanz: string; guv: string };
+  /** Report layouts; `euer` is optional (Einnahmen-Überschuss-Rechnung, e.g. for a Verein). */
+  layouts: { bilanz: string; guv: string; euer?: string };
   /** Tax code file the accounts' tax_code column refers to (default "de-ust"). */
   taxCodes: string;
   source?: string;
   licenceNote?: string;
   review?: string;
+  /** Number ranges for Personenkonten (contacts as Debitoren/Kreditoren), e.g. 10000–69999. */
+  personalAccounts?: { debitor: DigitRange; kreditor: DigitRange };
+  /** Account groups for the tree view (Kontenklassen …): an account belongs to the group with the longest matching number prefix. */
+  groups?: AccountGroup[];
+}
+
+export interface AccountGroup {
+  prefix: string;
+  name: Record<string, string>;
+}
+
+export interface DigitRange {
+  from: string;
+  to: string;
 }
 
 export interface NumberRange {
@@ -75,6 +90,8 @@ export interface Chart {
   roles: Record<string, string>;
   reportMap: NumberRange[];
   taxonomyMap: NumberRange[];
+  /** Number ranges → lines of the EÜR layout (euer-map.yaml); empty when the chart has none. */
+  euerMap: NumberRange[];
 }
 
 /** File name → file text, as found in a chart folder or zip. */
@@ -170,6 +187,19 @@ function parseChartInner(
           positions,
           issues,
         );
+  const euerLayout = manifest?.layouts.euer ? ctx.layouts.get(manifest.layouts.euer) : undefined;
+  const euerMap =
+    files["euer-map.yaml"] === undefined
+      ? []
+      : !euerLayout
+        ? (issues.push({ file: "euer-map.yaml", message: "needs layouts.euer in manifest.yaml" }), [])
+        : readRanges(
+            files["euer-map.yaml"],
+            "euer-map.yaml",
+            manifest?.numberLength,
+            new Set([NO_POSITION, ...euerLayout.positions.map((p) => p.id)]),
+            issues,
+          );
   const taxonomyMap =
     files["taxonomy-map.yaml"] === undefined
       ? []
@@ -194,7 +224,7 @@ function parseChartInner(
   if (issues.length || !manifest) return { ok: false, issues };
   return {
     ok: true,
-    value: { manifest, accounts, roles, reportMap, taxonomyMap },
+    value: { manifest, accounts, roles, reportMap, taxonomyMap, euerMap },
   };
 }
 
@@ -230,19 +260,70 @@ function readManifest(
     else if (layout.statement !== kind)
       bad(`layouts.${kind}: layout ${id} is a ${layout.statement} layout`);
   }
+  if (layouts.euer !== undefined) {
+    const l = typeof layouts.euer === "string" ? ctx.layouts.get(layouts.euer) : undefined;
+    if (!l) bad(`layouts.euer: unknown layout ${String(layouts.euer)}`);
+    else if (l.statement !== "euer") bad(`layouts.euer: layout ${String(layouts.euer)} is a ${l.statement} layout`);
+  }
+  let personal: ChartManifest["personalAccounts"];
+  if (doc.personal_accounts !== undefined) {
+    const pa = doc.personal_accounts;
+    const range = (k: string): DigitRange | undefined => {
+      const r = isRecord(pa) ? pa[k] : undefined;
+      const from = isRecord(r) ? String(r.from ?? "") : "";
+      const to = isRecord(r) ? String(r.to ?? "") : "";
+      if (!/^\d+$/.test(from) || !/^\d+$/.test(to) || from.length !== to.length || from > to) {
+        bad(`personal_accounts.${k}: from and to must be numbers of the same length, from ≤ to`);
+        return undefined;
+      }
+      return { from, to };
+    };
+    const debitor = range("debitor");
+    const kreditor = range("kreditor");
+    if (debitor && kreditor) {
+      if (debitor.from.length === kreditor.from.length && !(debitor.to < kreditor.from || kreditor.to < debitor.from))
+        bad("personal_accounts: debitor and kreditor ranges overlap");
+      else personal = { debitor, kreditor };
+    }
+  }
+  let groups: AccountGroup[] | undefined;
+  if (doc.groups !== undefined) {
+    if (!Array.isArray(doc.groups)) bad("groups must be a list");
+    else {
+      groups = [];
+      const seen = new Set<string>();
+      for (const [i, g] of doc.groups.entries()) {
+        const prefix = isRecord(g) ? String(g.prefix ?? "") : "";
+        const name = isRecord(g) && isRecord(g.name) ? Object.fromEntries(Object.entries(g.name).map(([k, v]) => [k, String(v)])) : undefined;
+        if (!/^\d+$/.test(prefix)) bad(`groups[${i}]: prefix must be digits`);
+        else if (seen.has(prefix)) bad(`groups[${i}]: prefix ${prefix} appears twice`);
+        else if (!name?.de) bad(`groups[${i}]: name.de is required`);
+        else {
+          seen.add(prefix);
+          groups.push({ prefix, name });
+        }
+      }
+    }
+  }
   if (issues.length > before) return undefined;
   const m: ChartManifest = {
     id: doc.id as string,
     name: doc.name as string,
     version: doc.version as string,
     validFrom: doc.valid_from as string,
-    layouts: { bilanz: layouts.bilanz as string, guv: layouts.guv as string },
+    layouts: {
+      bilanz: layouts.bilanz as string,
+      guv: layouts.guv as string,
+      ...(typeof layouts.euer === "string" ? { euer: layouts.euer } : {}),
+    },
     taxCodes: taxCodes as string,
   };
   if (typeof doc.number_length === "number") m.numberLength = doc.number_length;
   if (typeof doc.source === "string") m.source = doc.source;
   if (typeof doc.licence_note === "string") m.licenceNote = doc.licence_note;
   if (typeof doc.review === "string") m.review = doc.review;
+  if (personal) m.personalAccounts = personal;
+  if (groups) m.groups = groups;
   return m;
 }
 
@@ -435,11 +516,13 @@ export function exportChart(chart: Chart): ChartFiles {
     valid_from: m.validFrom,
   };
   if (m.numberLength !== undefined) manifest.number_length = m.numberLength;
-  manifest.layouts = { bilanz: m.layouts.bilanz, guv: m.layouts.guv };
+  manifest.layouts = { bilanz: m.layouts.bilanz, guv: m.layouts.guv, ...(m.layouts.euer ? { euer: m.layouts.euer } : {}) };
   manifest.tax_codes = m.taxCodes;
   if (m.source !== undefined) manifest.source = m.source;
   if (m.licenceNote !== undefined) manifest.licence_note = m.licenceNote;
   if (m.review !== undefined) manifest.review = m.review;
+  if (m.personalAccounts) manifest.personal_accounts = m.personalAccounts;
+  if (m.groups) manifest.groups = m.groups;
   const rows = chart.accounts.map((a) => [
     a.number,
     a.name,
@@ -457,6 +540,7 @@ export function exportChart(chart: Chart): ChartFiles {
     "roles.yaml": toYaml(chart.roles),
     "report-map.yaml": toYaml({ ranges: chart.reportMap }),
   };
+  if (chart.euerMap.length) files["euer-map.yaml"] = toYaml({ ranges: chart.euerMap });
   if (chart.taxonomyMap.length)
     files["taxonomy-map.yaml"] = toYaml({ ranges: chart.taxonomyMap });
   return files;

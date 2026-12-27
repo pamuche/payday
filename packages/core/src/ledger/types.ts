@@ -112,6 +112,7 @@ export interface PostedEntry extends PreparedEntry {
 
 export interface LedgerIssue {
   code:
+    | "party"
     | "category"
     | "batch"
     | "empty"
@@ -130,7 +131,10 @@ export interface LedgerIssue {
     | "net_only"
     | "module_disabled"
     | "already_reversed";
+  /** English text, for logs and API clients; screens translate `code` with `params`. */
   message: string;
+  /** Values for the translated text (account, date, amounts …). */
+  params?: Record<string, string>;
   /** Index of the draft line, where it applies. */
   line?: number;
 }

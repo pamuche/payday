@@ -26,8 +26,8 @@ install: ## install dependencies (after changing package.json or switching branc
 	$(RUN) pnpm install
 skr04: ## install the SKR04 chart into kontenrahmen/ (git-ignored, DATEV names)
 	$(RUN) pnpm data:skr04
-fixtures: ## load fixture companies into the dev database; one only: make fixtures NAME=monat-gmbh
-	$(RUN) pnpm fixtures:load $(NAME)
+fixtures: ## load fixture companies into the dev database; one only: make fixtures NAME=monat-gmbh; again as a copy: NEW=1
+	$(RUN) pnpm fixtures:load $(if $(NEW),--new) $(NAME)
 shell: ## a shell in the dev toolbox container
 	$(RUN) sh
 db-shell: ## psql on the dev database

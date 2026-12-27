@@ -9,6 +9,7 @@ import { BookPage } from "./pages/Book";
 import { CompanySettingsPage } from "./pages/CompanySettings";
 import { ChartPage } from "./pages/Chart";
 import { TaxCodesPage } from "./pages/TaxCodes";
+import { PartnersPage } from "./pages/Partners";
 import { SetupPage } from "./pages/Setup";
 
 const root = createRootRoute({
@@ -33,6 +34,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/settings", component: SettingsPage }),
   createRoute({ getParentRoute: () => root, path: "/setup", component: SetupPage }),
   createRoute({ getParentRoute: () => root, path: "/chart", component: ChartPage }),
+  createRoute({ getParentRoute: () => root, path: "/partners", component: PartnersPage }),
   createRoute({ getParentRoute: () => root, path: "/tax-codes", component: TaxCodesPage }),
   createRoute({
     getParentRoute: () => root,

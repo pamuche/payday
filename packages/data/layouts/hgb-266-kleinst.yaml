@@ -2,6 +2,9 @@ id: hgb-266-kleinst
 name: "Bilanz Kleinstkapitalgesellschaft (§ 266 Abs. 1 Satz 4 HGB)"
 statement: bilanz
 source: "§ 266 Abs. 1 Satz 4 HGB, § 267a HGB"
+sides:
+  aktiva: { de: "Bilanz – Aktiva", en: "Balance sheet – assets" }
+  passiva: { de: "Bilanz – Passiva", en: "Balance sheet – equity and liabilities" }
 positions:
   - {
       id: aktiva.A,

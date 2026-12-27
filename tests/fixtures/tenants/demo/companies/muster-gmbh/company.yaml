@@ -2,7 +2,7 @@
 name: "Muster GmbH"
 legal_form: gmbh
 size_class: kleinst
-chart: skr04-2026
+chart: skr04-2027
 gobd_mode: strict
 locale: de-DE
 report_locale: de-DE

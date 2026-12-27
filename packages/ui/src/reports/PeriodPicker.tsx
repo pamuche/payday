@@ -1,3 +1,4 @@
+import { DateInput } from "../components/DateInput";
 import { useTranslation } from "react-i18next";
 import { useFiscalYear } from "../fiscal-year";
 import { periodsOf } from "./period";
@@ -14,12 +15,20 @@ const INPUT = "min-h-9 rounded-sm border border-border-strong bg-surface px-2 te
 export function PeriodPicker({ value, onChange }: { value: Range | undefined; onChange: (r: Range) => void }) {
   const { t, i18n } = useTranslation();
   // The fiscal year is chosen in the top bar (pill); here only the period inside it.
-  const { current: fy } = useFiscalYear();
-  const periods = fy ? periodsOf(fy) : [];
+  const { current: fy, years } = useFiscalYear();
+  // "Alle Jahre": the whole period, or one fiscal year of it.
+  const periods: (ReturnType<typeof periodsOf>[number] & { label?: string })[] = !fy
+    ? []
+    : fy.all
+      ? [
+          { id: "year", kind: "year", from: fy.start, to: fy.end },
+          ...[...years].sort((a, b) => (a.start < b.start ? -1 : 1)).map((y) => ({ id: `fy${y.start}`, kind: "year" as const, from: y.start, to: y.end, label: y.label })),
+        ]
+      : periodsOf(fy);
   const current = periods.find((p) => value && p.from === value.from && p.to === value.to);
   const monthName = (n: number) => new Date(Date.UTC(2000, n - 1, 1)).toLocaleString(i18n.language === "en" ? "en" : "de", { month: "long", timeZone: "UTC" });
   const label = (p: (typeof periods)[number]) =>
-    p.kind === "year" ? t("reports.wholeYear") : p.kind === "quarter" ? t("reports.quarter", { n: p.n }) : `${monthName(p.n!)} ${p.from.slice(0, 4)}`;
+    p.label ? t("journal.fiscalYear", { label: p.label }) : p.kind === "year" ? (fy?.all ? t("reports.allYears") : t("reports.wholeYear")) : p.kind === "quarter" ? t("reports.quarter", { n: p.n }) : `${monthName(p.n!)} ${p.from.slice(0, 4)}`;
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -44,9 +53,8 @@ export function PeriodPicker({ value, onChange }: { value: Range | undefined; on
       </select>
       {fy && value && (
         <>
-          <input
+          <DateInput
             data-testid="period-from"
-            type="date"
             aria-label={t("journal.filter.from")}
             className={INPUT}
             min={fy.start}
@@ -55,9 +63,8 @@ export function PeriodPicker({ value, onChange }: { value: Range | undefined; on
             onChange={(e) => e.target.value && onChange({ from: e.target.value, to: value.to < e.target.value ? e.target.value : value.to })}
           />
           <span className="text-muted">–</span>
-          <input
+          <DateInput
             data-testid="period-to"
-            type="date"
             aria-label={t("journal.filter.to")}
             className={INPUT}
             min={value.from}

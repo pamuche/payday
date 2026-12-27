@@ -19,11 +19,11 @@ test("tax codes: locked rates after posting, new rate from a later date is used"
   await page.getByTestId("tax-edit-VSt19").click();
   await expect(page.getByTestId("rate-0-rate")).toBeDisabled();
   await page.getByTestId("rate-add").click();
-  const last = page.getByTestId("rate-editor").locator("input[type=date]").last();
+  const last = page.getByTestId("rate-editor").locator("[data-testid^=rate-][data-testid$=-from]").last();
   await last.fill("2026-02-01");
   await page.getByTestId("rate-editor").getByLabel("Satz %").last().fill("21");
   await page.getByTestId("rate-check").click();
-  await expect(page.getByTestId("rate-editor")).toContainText("2026-03-01");
+  await expect(page.getByTestId("rate-editor")).toContainText("01.03.2026");
   await last.fill("2027-01-01");
   await page.getByTestId("rate-check").click();
   await expect(page.getByTestId("rate-changes")).toContainText("2027-01-01");

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openFilters } from "./helpers.js";
 
 // Booking categories (C14): define in the settings, set when booking, change after posting,
 // filter the journal and the SuSa.
@@ -49,13 +49,14 @@ test("categories: define, book with them, change after posting, filter journal a
   await expect(rows).toHaveCount(2);
   await expect(rows.first().locator('td[data-col="cat.projekt"]')).toHaveText("Neubau");
   await expect(rows.first().locator('td[data-col="cat.bereich"]')).toHaveText("Vertrieb");
+  await page.getByTestId("filter-more").click();
   await page.getByTestId("filter-cat-projekt").selectOption("Neubau");
   await expect(rows).toHaveCount(1);
   await page.getByTestId("filter-cat-projekt").selectOption("");
   await expect(rows).toHaveCount(2);
 
   // change the categories of the posted second booking
-  await rows.nth(1).click();
+  await rows.nth(1).getByTestId("row-open").click();
   await page.getByTestId("entry-cat-projekt").selectOption("Sanierung");
   await page.getByTestId("entry-categories-save").click();
   await expect(page.getByTestId("journal-message")).toContainText("Kategorien von Nr. 2026/2 gespeichert.");
@@ -67,6 +68,7 @@ test("categories: define, book with them, change after posting, filter journal a
   // SuSa per project
   await page.getByRole("link", { name: "SuSa" }).click();
   await expect(page.getByTestId("susa-590")).toContainText("140,00");
+  await openFilters(page);
   await page.getByTestId("filter-cat-projekt").selectOption("Sanierung");
   await expect(page.getByTestId("susa-590").locator("td").nth(3)).toHaveText("40,00");
 });

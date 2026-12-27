@@ -1,0 +1,20 @@
+# Test frame accounts → EÜR lines (layouts/euer-anlage.yaml). First matching range wins;
+# "none": not part of the EÜR (money, receivables, capital, provisions).
+ranges:
+  - { from: "100", to: "119", position: none }
+  - { from: "120", to: "125", position: euer.a.vst }
+  - { from: "126", to: "199", position: none }
+  - { from: "200", to: "200", position: none }
+  - { from: "210", to: "215", position: euer.e.ust }
+  - { from: "216", to: "399", position: none }
+  - { from: "400", to: "401", position: euer.e.ustpflichtig }
+  - { from: "402", to: "402", position: euer.e.ustfrei }
+  - { from: "410", to: "419", position: euer.e.sonstige }
+  - { from: "500", to: "502", position: euer.a.waren }
+  - { from: "503", to: "509", position: euer.a.fremdleistungen }
+  - { from: "510", to: "519", position: euer.a.personal }
+  - { from: "520", to: "529", position: euer.a.afa }
+  - { from: "530", to: "530", position: euer.a.raum }
+  - { from: "531", to: "589", position: euer.a.sonstige }
+  - { from: "590", to: "599", position: euer.a.zinsen }
+  - { from: "600", to: "999", position: none }

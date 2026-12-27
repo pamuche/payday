@@ -1,3 +1,4 @@
+import { useDisplay, type DisplaySetting } from "../display";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES, setLanguage, type Language } from "../i18n";
 import {
@@ -39,6 +40,7 @@ export function SettingsPage() {
 export function AppearancePanel() {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useThemeSetting();
+  const [display, setDisplay] = useDisplay();
   const lang = (i18n.language === "en" ? "en" : "de") as Language;
   const mode = resolveMode(theme.mode);
   return (
@@ -95,6 +97,30 @@ export function AppearancePanel() {
             <option value="system">{t("settings.modeSystem")}</option>
             <option value="light">{t("settings.lightMode")}</option>
             <option value="dark">{t("settings.darkMode")}</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-muted">
+          {t("settings.rows")}
+          <select
+            data-testid="display-rows"
+            value={display.rows}
+            onChange={(e) => setDisplay({ ...display, rows: e.target.value as DisplaySetting["rows"] })}
+            className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text"
+          >
+            <option value="one">{t("settings.rowsOne")}</option>
+            <option value="two">{t("settings.rowsTwo")}</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-muted">
+          {t("settings.amounts")}
+          <select
+            data-testid="display-amounts"
+            value={display.amounts}
+            onChange={(e) => setDisplay({ ...display, amounts: e.target.value as DisplaySetting["amounts"] })}
+            className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text"
+          >
+            <option value="columns">{t("settings.amountsColumns")}</option>
+            <option value="signed">{t("settings.amountsSigned")}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm text-muted">

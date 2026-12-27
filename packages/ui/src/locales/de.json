@@ -10,7 +10,11 @@
     "accounts": "Kontenblätter",
     "trialBalance": "SuSa",
     "settings": "Einstellungen",
-    "setup": "Einrichtung"
+    "setup": "Einrichtung",
+    "partners": "Geschäftspartner",
+    "chart": "Kontenrahmen",
+    "taxCodes": "Steuerschlüssel",
+    "companySettings": "Firmeneinstellungen"
   },
   "company": {
     "noneYet": "Noch keine Firma angelegt.",
@@ -26,7 +30,13 @@
     "palette": "Farbpalette",
     "mode": "Hell / Dunkel",
     "modeSystem": "Wie das System",
-    "storedLocally": "Wird in diesem Browser gespeichert."
+    "storedLocally": "Wird in diesem Browser gespeichert.",
+    "rows": "Zeilen in Buchungslisten",
+    "rowsOne": "Einzeilig",
+    "rowsTwo": "Mehrzeilig (ein Konto pro Zeile)",
+    "amounts": "Soll und Haben",
+    "amountsColumns": "Spalten Soll und Haben (Saldo mit S/H)",
+    "amountsSigned": "Eine Spalte Betrag mit + (Soll) und − (Haben)"
   },
   "status": {
     "server": "Server",
@@ -36,13 +46,31 @@
   },
   "dashboard": {
     "welcome": "Willkommen bei PayDay",
-    "empty": "Hier erscheinen bald Kontostände, Ergebnis und offene Buchungen."
+    "banks": "Bank und Kasse",
+    "liquidity": "Liquidität gesamt",
+    "asOf": "Stand {{date}}",
+    "resultTitle": "Ergebnis {{year}} bis heute",
+    "thisMonth": "Monat {{month}}",
+    "revenue": "Umsatz",
+    "expense": "Kosten",
+    "result": "Ergebnis",
+    "lastYear": "Vorjahr",
+    "monthsTitle": "Umsatz und Kosten je Monat ({{year}})",
+    "drafts": "Entwürfe",
+    "noDrafts": "Keine offenen Entwürfe.",
+    "draftsWaiting_one": "1 Entwurf wartet aufs Buchen",
+    "draftsWaiting_other": "{{count}} Entwürfe warten aufs Buchen",
+    "latest": "Letzte Buchungen",
+    "noBookings": "Noch keine Buchungen in diesem Geschäftsjahr.",
+    "noYear": "Noch kein Geschäftsjahr.",
+    "newBooking": "Neue Buchung"
   },
   "common": {
     "comingSoon": "Diese Ansicht entsteht in den nächsten Schritten von M2.",
     "yes": "ja",
     "no": "nein",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "calendar": "Kalender"
   },
   "setup": {
     "title": "Neue Firma einrichten",
@@ -125,7 +153,20 @@
     "balanced": "ausgeglichen",
     "difference": "Differenz {{amount}}",
     "addRow": "+ Zeile",
-    "balance": "Ausgleichen"
+    "balance": "Ausgleichen",
+    "partner": "Geschäftspartner",
+    "searchPartner": "Name oder Nummer suchen …",
+    "noPartner": "Kein Geschäftspartner gefunden",
+    "rowPartner": "Geschäftspartner Zeile {{n}}",
+    "settle": "Zahlung",
+    "settle_paid": "Sofort bezahlt",
+    "settle_account": "Auf Rechnung",
+    "onAccountOut": "Gegen Verbindlichkeiten (Kreditor)",
+    "onAccountIn": "Gegen Forderungen (Debitor)",
+    "noCollective": "Kein Sammelkonto im Kontenrahmen",
+    "needsPartner": "Auf Rechnung braucht einen Geschäftspartner: er bekommt sein Personenkonto bei dieser Buchung.",
+    "debitShort": "S",
+    "creditShort": "H"
   },
   "companies": {
     "title": "Firmen",
@@ -186,7 +227,11 @@
       "to": "Datum bis",
       "min": "Betrag ab",
       "max": "Betrag bis",
-      "badAmount": "Ungültiger Betrag im Filter."
+      "badAmount": "Ungültiger Betrag im Filter.",
+      "partner": "Geschäftspartner …",
+      "all": "Suchen in allen Spalten: Text, Nr., Datum, Konto, Betrag, Partner …",
+      "more": "Filter",
+      "reset": "Filter zurücksetzen"
     },
     "col": {
       "no": "Nr.",
@@ -202,14 +247,17 @@
       "lines": "Zeilen",
       "postedAt": "Gebucht am",
       "postedBy": "Gebucht von",
-      "id": "ID"
-    }
+      "id": "ID",
+      "partner": "Geschäftspartner"
+    },
+    "newBooking": "Neue Buchung"
   },
   "reports": {
     "period": "Zeitraum",
     "wholeYear": "Ganzes Geschäftsjahr",
     "quarter": "{{n}}. Quartal",
-    "custom": "Benutzerdefiniert"
+    "custom": "Benutzerdefiniert",
+    "allYears": "Gesamter Zeitraum"
   },
   "susa": {
     "title": "Summen- und Saldenliste",
@@ -219,7 +267,19 @@
     "closing": "Saldo",
     "total": "Summe",
     "empty": "Keine Buchungen im Zeitraum.",
-    "onlyBalance": "Nur Konten mit Saldo"
+    "addAccount": "Konto anlegen",
+    "structure": "Gliederung",
+    "byNumbers": "Kontenklassen (Klasse › Gruppe › Untergruppe)",
+    "byPositions": "Bilanz / GuV",
+    "shown": "Konten",
+    "shownBooked": "mit Buchungen",
+    "shownBalance": "mit Saldo",
+    "shownAll": "alle Konten des Kontenrahmens ({{chart}})",
+    "flat": "Liste",
+    "byEuer": "EÜR (Einnahmen-Überschuss-Rechnung)",
+    "editAccount": "Konto bearbeiten",
+    "search": "Konto, Name oder Betrag suchen",
+    "shownInactive": "alle Konten, auch inaktive"
   },
   "ledger": {
     "title": "Kontoblatt",
@@ -236,8 +296,16 @@
       "taxCode": "Steuer",
       "debit": "Soll",
       "credit": "Haben",
-      "balance": "Saldo"
-    }
+      "balance": "Saldo",
+      "partner": "Geschäftspartner",
+      "amount": "Betrag"
+    },
+    "features": "Funktionen",
+    "bookHere": "Buchen auf diesem Konto",
+    "editAccount": "Konto bearbeiten",
+    "close": "Schließen",
+    "changeAccount": "Konto wechseln",
+    "sum": "Summe"
   },
   "categories": {
     "title": "Kategorien",
@@ -301,7 +369,14 @@
     "undo": "Rückgängig …",
     "undoConfirm": "Rückgängig machen",
     "undoneMsg_one": "Stapel rückgängig gemacht ({{count}} Buchung).",
-    "undoneMsg_other": "Stapel rückgängig gemacht ({{count}} Buchungen)."
+    "undoneMsg_other": "Stapel rückgängig gemacht ({{count}} Buchungen).",
+    "party": "Geschäftspartner",
+    "partyValue": "Geschäftspartner (leer = entfernen)",
+    "partyAccount": "Nur auf Zeilen dieses Kontos (leer = alle Zeilen)",
+    "partyHint": "Der Geschäftspartner gehört zur Buchung: gebuchte Buchungen im strengen GoBD-Modus werden storniert und neu gebucht.",
+    "selected_one": "{{count}} Buchung ausgewählt",
+    "selected_other": "{{count}} Buchungen ausgewählt",
+    "edit": "Stapel bearbeiten"
   },
   "companySettings": {
     "title": "Firmeneinstellungen",
@@ -398,6 +473,7 @@
     "active": "Aktiv",
     "noTax": "keine",
     "noPosition": "keine (nur Abschlusskonten)",
+    "rangePosition": "aus dem Kontenrahmen: {{position}}",
     "usedHint": "Das Konto ist bebucht: nur der Name kann geändert werden.",
     "roleHint": "Systemrolle {{roles}}: das Konto muss aktiv bleiben.",
     "check": "Änderungen prüfen",
@@ -405,7 +481,8 @@
     "cancel": "Abbrechen",
     "saved": "Konto {{number}} gespeichert.",
     "export": "accounts.csv exportieren",
-    "fileHint": "Die Konten im Kontenrahmen-Dateiformat. Ein Import mit Vergleich folgt in M6."
+    "fileHint": "Die Konten im Kontenrahmen-Dateiformat. Ein Import mit Vergleich folgt in M6.",
+    "titleNoVat": "Kontenrahmen"
   },
   "taxCodes": {
     "title": "Steuerschlüssel",
@@ -422,10 +499,209 @@
     "check": "Änderungen prüfen",
     "save": "Speichern",
     "cancel": "Abbrechen",
-    "saved": "{{code}} gespeichert."
+    "saved": "{{code}} gespeichert.",
+    "noVat": "Diese Firma hat keine Umsatzsteuer (Firmeneinstellungen › Umsatzsteuer). Steuerschlüssel werden erst gebraucht, wenn die Umsatzsteuer eingeschaltet wird."
   },
   "fiscalYear": {
     "choose": "Geschäftsjahr wählen",
-    "closed": "abgeschlossen"
+    "closed": "abgeschlossen",
+    "all": "Alle Jahre",
+    "allHint": "ohne zeitliche Beschränkung"
+  },
+  "partners": {
+    "title": "Geschäftspartner",
+    "subtitle": "Debitoren (Kunden), Kreditoren (Lieferanten) und weitere Kontakte",
+    "add": "+ Geschäftspartner",
+    "search": "Suche (Name, Nummer, IBAN)",
+    "filter": {
+      "all": "Alle",
+      "debitor": "Debitoren",
+      "kreditor": "Kreditoren",
+      "other": "Sonstige"
+    },
+    "onlyActive": "Nur aktive",
+    "count": "{{count}} Geschäftspartner",
+    "empty": "Noch keine Geschäftspartner. Lege den ersten an, z. B. einen Lieferanten.",
+    "col": {
+      "name": "Name",
+      "roles": "Rolle",
+      "debitorNo": "Debitor",
+      "kreditorNo": "Kreditor",
+      "iban": "IBAN",
+      "uses": "Buchungen",
+      "status": "Status"
+    },
+    "role": {
+      "customer": "Kunde (Debitor)",
+      "supplier": "Lieferant (Kreditor)",
+      "tenant": "Mieter",
+      "lender": "Darlehensgeber",
+      "employee": "Mitarbeiter",
+      "authority": "Behörde",
+      "other": "Sonstige"
+    },
+    "badge": {
+      "debitor": "Debitor",
+      "kreditor": "Kreditor"
+    },
+    "inactive": "inaktiv",
+    "edit": "Bearbeiten",
+    "newTitle": "Neuer Geschäftspartner",
+    "editTitle": "{{name}} bearbeiten",
+    "field": {
+      "name": "Name",
+      "roles": "Rollen",
+      "iban": "IBAN",
+      "vatId": "USt-IdNr.",
+      "email": "E-Mail",
+      "address": "Anschrift",
+      "debitorNo": "Debitor-Nr.",
+      "kreditorNo": "Kreditor-Nr.",
+      "active": "Aktiv"
+    },
+    "autoNumber": "wird bei der ersten Buchung auf Rechnung vergeben",
+    "numbersHint": "Die Personenkonto-Nummern kommen aus dem Kontenrahmen (Debitoren 10000–69999, Kreditoren 70000–99999) und sind fest, sobald es Buchungen gibt. Name, Anschrift und IBAN können jederzeit geändert werden; die Buchungen zeigen dann den neuen Namen. Jede Änderung wird protokolliert.",
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "saved": "{{name}} gespeichert.",
+    "delete": "Löschen",
+    "confirmDelete": "Wirklich löschen?",
+    "deleted": "{{name}} gelöscht.",
+    "inUse": "Hat {{count}} Buchungszeilen: kann nicht gelöscht, aber deaktiviert werden.",
+    "noChanges": "Keine Änderungen."
+  },
+  "color": {
+    "label": "Farbe",
+    "none": "Keine Farbe",
+    "red": "Rot",
+    "orange": "Orange",
+    "yellow": "Gelb",
+    "green": "Grün",
+    "teal": "Türkis",
+    "blue": "Blau",
+    "violet": "Violett",
+    "grey": "Grau"
+  },
+  "tabs": {
+    "label": "Ansichten",
+    "new": "Neuer Tab",
+    "close": "{{name}} schließen",
+    "rename": "Tab umbenennen",
+    "hint": "Doppelklick: umbenennen · Ziehen: verschieben · Mittelklick: schließen",
+    "account": "Konto {{no}} {{name}}",
+    "accountNo": "Konto {{no}}",
+    "openInTab": "In neuem Tab öffnen",
+    "duplicate": "Tab duplizieren (gleiche Ansicht mit allen Einstellungen)"
+  },
+  "menu": {
+    "switch": "Menü",
+    "standard": "Standard",
+    "personal": "Persönlich",
+    "empty": "Noch leer. Unter „Bearbeiten“ Bildschirme oder die aktuelle Ansicht hinzufügen.",
+    "edit": "Bearbeiten",
+    "done": "Fertig",
+    "addCurrent": "+ Aktuelle Ansicht",
+    "addScreen": "Bildschirm hinzufügen …",
+    "rename": "Eintrag umbenennen",
+    "renameItem": "{{name}} umbenennen",
+    "up": "{{name}} nach oben",
+    "down": "{{name}} nach unten",
+    "remove": "{{name}} entfernen"
+  },
+  "entry": {
+    "title": "Buchung {{no}}",
+    "editTitle": "Buchung bearbeiten",
+    "save": "Speichern",
+    "saved": "Buchung {{no}} gespeichert.",
+    "editableHint": "Diese Buchung darf noch geändert werden (GoBD-Modus locker). Die Nummer bleibt erhalten.",
+    "notEditable": "Diese Buchung kann nicht mehr geändert werden; korrigieren Sie sie per Storno.",
+    "editRow": "In der Zeile bearbeiten",
+    "saveRow": "Speichern",
+    "open": "Details öffnen",
+    "correct": "Korrigieren",
+    "correctHint": "Gebuchte Buchungen sind festgeschrieben (GoBD). Beim Speichern wird die Buchung storniert und korrigiert neu gebucht.",
+    "correctSave": "Storno + Neubuchung",
+    "correctCancel": "Abbrechen",
+    "corrected": "Nr. {{no}} korrigiert: Storno {{storno}}, neu {{created}}"
+  },
+  "save": {
+    "check": "Änderungen prüfen",
+    "save": "Speichern",
+    "field": "Feld",
+    "before": "vorher",
+    "after": "nachher"
+  },
+  "issue": {
+    "amount": "Ungültiger Betrag.",
+    "empty": "Die Buchung hat keine Zeilen.",
+    "date": "Ungültiges Datum {{date}}.",
+    "before_first_year": "{{date}} liegt vor dem ersten Geschäftsjahr.",
+    "closed_year": "Das Geschäftsjahr {{year}} ist abgeschlossen.",
+    "locked_period": "Der Zeitraum bis {{date}} ist gesperrt.",
+    "unknown_account": "Konto {{account}} gibt es nicht.",
+    "inactive_account": "Konto {{account}} ist nicht aktiv.",
+    "unbalanced": "Soll ({{debit}}) und Haben ({{credit}}) sind nicht ausgeglichen.",
+    "module_disabled": "Das Modul {{module}} ist am {{date}} nicht aktiv.",
+    "already_reversed": "Buchung Nr. {{number}} ist bereits storniert.",
+    "vat_disabled": "Am {{date}} ist die Umsatzsteuer aus; Steuerschlüssel {{taxCode}} ist nicht möglich.",
+    "unknown_tax_code": "Steuerschlüssel {{taxCode}} gibt es nicht.",
+    "no_rate": "Steuerschlüssel {{taxCode}} hat am {{date}} keinen Satz.",
+    "tax_role_missing": "Für Steuerschlüssel {{taxCode}} fehlt das Konto mit der Rolle {{role}}.",
+    "net_only": "Steuerschlüssel {{taxCode}} erlaubt nur Nettobeträge.",
+    "cfg_mapping": "Ungültiger Aufbau.",
+    "cfg_list": "Hier wird eine Liste erwartet.",
+    "cfg_unknown_setting": "Unbekannte Einstellung.",
+    "cfg_required": "Pflichtfeld.",
+    "cfg_unknown_legal_form": "Unbekannte Rechtsform {{value}}.",
+    "cfg_unknown_size_class": "Unbekannte Größenklasse {{value}}.",
+    "cfg_unknown_chart": "Unbekannter Kontenrahmen {{value}}.",
+    "cfg_gobd_mode": "Muss „streng“ oder „gelockert“ sein.",
+    "cfg_locale": "Ungültige Sprache {{value}} (möglich: {{supported}}).",
+    "cfg_month_day": "Format MM-TT, z. B. 01-01.",
+    "cfg_first_year": "Beginn und Ende des ersten Geschäftsjahrs angeben.",
+    "cfg_fiscal_calendar": "Ungültiges Geschäftsjahr: {{detail}}",
+    "cfg_vat_required": "Umsatzsteuer-Angabe fehlt (für keine Umsatzsteuer: aus).",
+    "cfg_boolean": "Ja oder Nein angeben.",
+    "cfg_date": "Ungültiges Datum.",
+    "cfg_tax_set": "Unbekannte Steuerschlüssel-Datei {{value}}.",
+    "cfg_vat_method": "Soll- oder Ist-Versteuerung wählen.",
+    "cfg_filing_period": "Monatlich, vierteljährlich oder jährlich wählen.",
+    "cfg_svz_dfv": "Sondervorauszahlung nur mit Dauerfristverlängerung.",
+    "cfg_svz_monthly": "Sondervorauszahlung nur bei monatlicher Abgabe.",
+    "cfg_vat_period_start": "Muss der erste Tag eines Voranmeldungszeitraums sein.",
+    "cfg_vat_off_field": "Nicht möglich, wenn die Umsatzsteuer aus ist.",
+    "cfg_after_previous": "Muss nach dem vorherigen Eintrag liegen.",
+    "cfg_unknown_module": "Unbekanntes Modul {{module}}.",
+    "cfg_needs_module": "Benötigt das Modul {{module}}.",
+    "cfg_needs_module_from": "Benötigt das Modul {{module}}, das erst ab {{date}} aktiv ist.",
+    "cfg_bank_id": "Nur Kleinbuchstaben, Ziffern und -.",
+    "cfg_bank_duplicate": "Die Bank-ID {{value}} gibt es schon.",
+    "cfg_bank_account": "Kontonummer angeben.",
+    "cfg_bank_account_unknown": "Konto {{account}} ist nicht im Kontenrahmen.",
+    "cfg_connector": "Anbindung: FinTS, AqBanking oder Datei.",
+    "cfg_iban": "Ungültige IBAN.",
+    "cfg_chart_fixed": "Der Kontenrahmen kann nach der Einrichtung nicht mehr gewechselt werden.",
+    "cfg_mode_switch": "Der GoBD-Modus kann jetzt nicht gewechselt werden.",
+    "cfg_fy_locked": "Es gibt Buchungen bis {{date}}; das Geschäftsjahr kann nicht mehr geändert werden.",
+    "cfg_vat_locked": "Umsatzsteuer-Einstellungen bis {{date}} werden von Buchungen verwendet; neue Einstellung mit späterem „gültig ab“ anlegen.",
+    "lock_chart": "Der Kontenrahmen ist eingerichtet; Konten werden im Kontenrahmen angelegt und umbenannt.",
+    "lock_vat": "Umsatzsteuer-Einstellungen bis {{date}} werden von Buchungen verwendet; neue Einstellung mit späterem Datum anlegen.",
+    "acc_digits": "Die Kontonummer muss {{n}} Stellen haben.",
+    "acc_exists": "Konto {{account}} gibt es schon.",
+    "acc_number_fixed": "Die Kontonummer kann nicht geändert werden; neues Konto anlegen.",
+    "acc_name": "Name fehlt.",
+    "acc_type": "Unbekannte Kontoart {{value}}.",
+    "acc_color": "Unbekannte Farbe {{value}}.",
+    "acc_auto": "Ein Automatikkonto braucht einen Steuerschlüssel.",
+    "acc_position": "Unbekannte Bilanz-/GuV-Position {{value}}.",
+    "acc_position_required": "Bilanz-/GuV-Position fehlt.",
+    "acc_locked": "Das Konto hat Buchungen; nur der Name kann geändert werden.",
+    "acc_role_active": "Das Konto hat die Systemrolle {{roles}} und muss aktiv bleiben.",
+    "rate_required": "Mindestens ein Steuersatz ist nötig.",
+    "rate_invalid": "Ungültiger Satz {{value}} (Prozent, z. B. 19 oder 5,5).",
+    "rate_order": "Die Zeiträume müssen nach Datum geordnet sein, jeder mit eigenem Beginn.",
+    "rate_locked": "Es gibt Buchungen bis {{date}}; Sätze bis dahin bleiben unverändert. Neuen Satz ab einem späteren Datum anlegen."
   }
 }

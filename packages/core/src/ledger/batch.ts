@@ -15,8 +15,19 @@ export interface BatchChange {
   replaceAccounts?: { from: string; to: string }[];
   /** Set the tax code on the main lines of one account (null = no tax). */
   setTaxCode?: { account: string; code: string | null };
+  /**
+   * Geschäftspartner (C18) on the lines of one account, or on every line when account is null;
+   * partyId null removes it. Part of the booking record: posted entries in strict mode get a
+   * Storno + new entry.
+   */
+  setParty?: { account: string | null; partyId: string | null };
   /** Category values (C14); an empty value removes a category. Never needs a Storno. */
   categories?: Record<string, string>;
+  /**
+   * The whole booking corrected (date, text, lines), e.g. from the booking drawer. Applied first;
+   * posted entries in strict mode get a Storno + the corrected new entry like any other change.
+   */
+  replace?: { date: IsoDate; text: string; lines: DraftLine[] };
 }
 
 /** How one booking is changed. */
@@ -31,8 +42,9 @@ export type BatchAction =
 
 /**
  * A posted entry as a draft that posts to exactly the same lines again: each tax line belongs
- * to the main line before it; the amount is entered gross or net, whichever reproduces the
- * original split to the cent (both are tried, because rounding differs between them).
+ * to the main line before it; the amount is entered gross (as on the Beleg, and as the booking
+ * grid shows it) when that reproduces the original split to the cent, else net (rounding can
+ * differ between them).
  */
 export function draftFromPosted(entry: PreparedEntry): EntryDraft {
   const lines: DraftLine[] = [];
@@ -63,13 +75,21 @@ function draftLineOf(m: JournalLine, taxes: JournalLine[]): DraftLine {
   const [n, d] = m.taxRate.split("/");
   const rate = Rate.of(BigInt(n!), BigInt(d ?? "1"));
   const tax = sameSide[0]?.amount ?? Money.zero;
+  const gross = m.amount.add(tax);
+  const split = splitGross(gross, rate);
+  const grossWorks = split.net.cents === m.amount.cents && split.tax.cents === tax.cents;
+  // Gross only with its own tax line: without one (tax rounded to 0) the code may be one that
+  // is always computed on the net amount (§13b), so net is the safe choice there.
+  if (sameSide.length === 1 && grossWorks) {
+    out.amount = gross;
+    out.amountIs = "gross";
+    return out;
+  }
   if (taxOnNet(m.amount, rate).cents === tax.cents) {
     out.amountIs = "net";
     return out;
   }
-  const gross = m.amount.add(tax);
-  const split = splitGross(gross, rate);
-  if (split.net.cents === m.amount.cents && split.tax.cents === tax.cents) {
+  if (grossWorks) {
     out.amount = gross;
     out.amountIs = "gross";
     return out;
@@ -80,7 +100,8 @@ function draftLineOf(m: JournalLine, taxes: JournalLine[]): DraftLine {
 }
 
 /** The draft with the batch's record changes (date, text, accounts, tax code) applied. */
-export function applyBatchChange(draft: EntryDraft, change: BatchChange): EntryDraft {
+export function applyBatchChange(base: EntryDraft, change: BatchChange): EntryDraft {
+  const draft: EntryDraft = change.replace ? { ...base, date: change.replace.date, text: change.replace.text, lines: change.replace.lines } : base;
   const repl = new Map((change.replaceAccounts ?? []).map((r) => [r.from, r.to]));
   return {
     ...draft,
@@ -92,6 +113,10 @@ export function applyBatchChange(draft: EntryDraft, change: BatchChange): EntryD
       if (change.setTaxCode && account === change.setTaxCode.account) {
         out.taxCode = change.setTaxCode.code;
         if (change.setTaxCode.code === null) delete out.amountIs;
+      }
+      if (change.setParty && (change.setParty.account === null || account === change.setParty.account)) {
+        if (change.setParty.partyId) out.partyId = change.setParty.partyId;
+        else delete out.partyId;
       }
       return out;
     }),

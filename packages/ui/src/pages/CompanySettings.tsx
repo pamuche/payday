@@ -1,3 +1,6 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
+import { ChangeTable, ErrorNotice } from "../components/SaveFlow";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
@@ -83,7 +86,7 @@ function Editor({
   const [file, setFile] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const locks = new Map(stored.locks.map((l) => [l.path, l.reason]));
+  const locks = new Map(stored.locks.map((l) => [l.path, issueText(t, { message: l.reason, ...(l.code ? { code: l.code } : {}), ...(l.params ? { params: l.params } : {}) })]));
   const storedVatCount = vatList(stored.config.vat).length;
   const usedVat = (v: FormValues, i: number) =>
     i < storedVatCount && !!stored.postedUntil && typeof v.valid_from === "string" && v.valid_from <= stored.postedUntil;
@@ -200,8 +203,7 @@ function Editor({
               </label>
               <label className="flex items-center gap-2 text-sm text-muted">
                 {t("companySettings.moduleFrom")}
-                <input
-                  type="date"
+                <DateInput
                   data-testid={`module-${m.id}-from`}
                   value={m.validFrom}
                   disabled={!m.enabled}
@@ -285,28 +287,18 @@ function Editor({
         <div data-testid="settings-result" className="flex flex-col gap-2">
           {result.issues.length > 0 && (
             <Notice tone="error">
-              {t("companySettings.issues")}: {result.issues.map((i) => `${i.path}: ${i.message}`).join(" · ")}
+              {t("companySettings.issues")}: {result.issues.map((i) => issueText(t, i)).join(" · ")}
             </Notice>
           )}
           {result.ok && result.changes.length === 0 && <Notice>{t("companySettings.noChanges")}</Notice>}
           {result.changes.length > 0 && !result.saved && (
             <Panel title={imported ? t("companySettings.importPreview", { name: imported.name }) : t("companySettings.changes")}>
-              <table data-testid="settings-changes" className="w-full text-sm">
-                <tbody>
-                  {result.changes.map((c) => (
-                    <tr key={c.path} className="border-t border-border">
-                      <td className="py-1 pr-3 font-mono text-xs">{c.path}</td>
-                      <td className="py-1 pr-3 text-muted line-through">{show(c.before)}</td>
-                      <td className="py-1">{show(c.after)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ChangeTable testId="settings-changes" changes={result.changes} format={show} />
             </Panel>
           )}
         </div>
       )}
-      {run.isError && <Notice tone="error">{(run.error as Error).message}</Notice>}
+      <ErrorNotice error={run.error} />
 
       <div className="flex flex-wrap gap-2">
         {!imported && (

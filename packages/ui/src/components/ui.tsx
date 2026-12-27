@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { CSSProperties, ButtonHTMLAttributes, ReactNode } from "react";
 
 // Basic building blocks of the Warm + Dicht theme. Colours only via theme tokens.
 
@@ -19,11 +19,11 @@ export function Button({ variant = "secondary", className = "", ...rest }: Butto
   );
 }
 
-export function Panel({ title, actions, children, className = "" }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, actions, children, className = "", headerStyle }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; headerStyle?: CSSProperties | undefined }) {
   return (
     <section className={`rounded-md border border-border bg-surface ${className}`}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+        <header data-testid="panel-header" style={headerStyle} className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
           {title && <h2 className="text-base font-semibold">{title}</h2>}
           {actions}
         </header>

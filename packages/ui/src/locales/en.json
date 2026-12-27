@@ -10,7 +10,11 @@
     "accounts": "Account ledgers",
     "trialBalance": "Trial balance",
     "settings": "Settings",
-    "setup": "Setup"
+    "setup": "Setup",
+    "partners": "Business partners",
+    "chart": "Chart of accounts",
+    "taxCodes": "Tax codes",
+    "companySettings": "Company settings"
   },
   "company": {
     "noneYet": "No company yet.",
@@ -26,7 +30,13 @@
     "palette": "Colour palette",
     "mode": "Light / dark",
     "modeSystem": "Follow system",
-    "storedLocally": "Saved in this browser."
+    "storedLocally": "Saved in this browser.",
+    "rows": "Rows in booking lists",
+    "rowsOne": "One line",
+    "rowsTwo": "Multi-line (one account per line)",
+    "amounts": "Debit and credit",
+    "amountsColumns": "Debit and credit columns (balance with S/H)",
+    "amountsSigned": "One amount column with + (debit) and − (credit)"
   },
   "status": {
     "server": "Server",
@@ -36,13 +46,31 @@
   },
   "dashboard": {
     "welcome": "Welcome to PayDay",
-    "empty": "Bank balances, results and open bookings will appear here soon."
+    "banks": "Bank and cash",
+    "liquidity": "Total liquidity",
+    "asOf": "As of {{date}}",
+    "resultTitle": "Result {{year}} to date",
+    "thisMonth": "Month {{month}}",
+    "revenue": "Revenue",
+    "expense": "Costs",
+    "result": "Result",
+    "lastYear": "Last year",
+    "monthsTitle": "Revenue and costs per month ({{year}})",
+    "drafts": "Drafts",
+    "noDrafts": "No open drafts.",
+    "draftsWaiting_one": "1 draft waiting to be posted",
+    "draftsWaiting_other": "{{count}} drafts waiting to be posted",
+    "latest": "Latest bookings",
+    "noBookings": "No bookings in this fiscal year yet.",
+    "noYear": "No fiscal year yet.",
+    "newBooking": "New booking"
   },
   "common": {
     "comingSoon": "This screen is built in the next M2 steps.",
     "yes": "yes",
     "no": "no",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "calendar": "Calendar"
   },
   "setup": {
     "title": "Set up a new company",
@@ -125,7 +153,20 @@
     "balanced": "balanced",
     "difference": "Difference {{amount}}",
     "addRow": "+ Row",
-    "balance": "Balance"
+    "balance": "Balance",
+    "partner": "Business partner",
+    "searchPartner": "Search name or number …",
+    "noPartner": "No business partner found",
+    "rowPartner": "Business partner row {{n}}",
+    "settle": "Payment",
+    "settle_paid": "Paid at once",
+    "settle_account": "On account",
+    "onAccountOut": "Against payables (creditor)",
+    "onAccountIn": "Against receivables (debtor)",
+    "noCollective": "No collective account in the chart",
+    "needsPartner": "On account needs a business partner: it gets its personal account with this booking.",
+    "debitShort": "D",
+    "creditShort": "C"
   },
   "companies": {
     "title": "Companies",
@@ -186,7 +227,11 @@
       "to": "Date to",
       "min": "Amount from",
       "max": "Amount to",
-      "badAmount": "Invalid amount in the filter."
+      "badAmount": "Invalid amount in the filter.",
+      "partner": "Business partner …",
+      "all": "Search all columns: text, no., date, account, amount, partner …",
+      "more": "Filters",
+      "reset": "Reset filters"
     },
     "col": {
       "no": "No.",
@@ -202,14 +247,17 @@
       "lines": "Lines",
       "postedAt": "Posted at",
       "postedBy": "Posted by",
-      "id": "ID"
-    }
+      "id": "ID",
+      "partner": "Business partner"
+    },
+    "newBooking": "New booking"
   },
   "reports": {
     "period": "Period",
     "wholeYear": "Whole fiscal year",
     "quarter": "Quarter {{n}}",
-    "custom": "Custom"
+    "custom": "Custom",
+    "allYears": "Whole period"
   },
   "susa": {
     "title": "Trial balance",
@@ -219,7 +267,19 @@
     "closing": "Balance",
     "total": "Total",
     "empty": "No entries in this period.",
-    "onlyBalance": "Only accounts with a balance"
+    "addAccount": "Add account",
+    "structure": "Structure",
+    "byNumbers": "Account classes (class › group › subgroup)",
+    "byPositions": "Balance sheet / P&L",
+    "shown": "Accounts",
+    "shownBooked": "with bookings",
+    "shownBalance": "with a balance",
+    "shownAll": "all accounts of the chart ({{chart}})",
+    "flat": "List",
+    "byEuer": "EÜR (cash-basis profit)",
+    "editAccount": "Edit account",
+    "search": "Search account, name or amount",
+    "shownInactive": "all accounts, inactive too"
   },
   "ledger": {
     "title": "Account ledger",
@@ -236,8 +296,16 @@
       "taxCode": "Tax code",
       "debit": "Debit",
       "credit": "Credit",
-      "balance": "Balance"
-    }
+      "balance": "Balance",
+      "partner": "Business partner",
+      "amount": "Amount"
+    },
+    "features": "Actions",
+    "bookHere": "Book on this account",
+    "editAccount": "Edit account",
+    "close": "Close",
+    "changeAccount": "Change account",
+    "sum": "Total"
   },
   "categories": {
     "title": "Categories",
@@ -301,7 +369,14 @@
     "undo": "Undo …",
     "undoConfirm": "Undo",
     "undoneMsg_one": "Batch undone ({{count}} booking).",
-    "undoneMsg_other": "Batch undone ({{count}} bookings)."
+    "undoneMsg_other": "Batch undone ({{count}} bookings).",
+    "party": "Business partner",
+    "partyValue": "Business partner (empty = remove)",
+    "partyAccount": "Only on lines of this account (empty = all lines)",
+    "partyHint": "The partner is part of the booking: posted entries in strict GoBD mode are reversed and posted again.",
+    "selected_one": "{{count}} booking selected",
+    "selected_other": "{{count}} bookings selected",
+    "edit": "Edit as batch"
   },
   "companySettings": {
     "title": "Company settings",
@@ -398,6 +473,7 @@
     "active": "Active",
     "noTax": "none",
     "noPosition": "none (closing accounts only)",
+    "rangePosition": "from the chart: {{position}}",
     "usedHint": "The account has postings: only the name can change.",
     "roleHint": "System role {{roles}}: the account must stay active.",
     "check": "Check changes",
@@ -405,7 +481,8 @@
     "cancel": "Cancel",
     "saved": "Account {{number}} saved.",
     "export": "Export accounts.csv",
-    "fileHint": "The accounts in the chart file format. Import with comparison follows in M6."
+    "fileHint": "The accounts in the chart file format. Import with comparison follows in M6.",
+    "titleNoVat": "Chart of accounts"
   },
   "taxCodes": {
     "title": "Tax codes",
@@ -422,10 +499,209 @@
     "check": "Check changes",
     "save": "Save",
     "cancel": "Cancel",
-    "saved": "{{code}} saved."
+    "saved": "{{code}} saved.",
+    "noVat": "This company has no VAT (company settings › VAT). Tax codes are only needed once VAT is switched on."
   },
   "fiscalYear": {
     "choose": "Choose fiscal year",
-    "closed": "closed"
+    "closed": "closed",
+    "all": "All years",
+    "allHint": "no time limit"
+  },
+  "partners": {
+    "title": "Business partners",
+    "subtitle": "Debtors (customers), creditors (suppliers) and other contacts",
+    "add": "+ Business partner",
+    "search": "Search (name, number, IBAN)",
+    "filter": {
+      "all": "All",
+      "debitor": "Debtors",
+      "kreditor": "Creditors",
+      "other": "Others"
+    },
+    "onlyActive": "Active only",
+    "count": "{{count}} business partners",
+    "empty": "No business partners yet. Add the first one, e.g. a supplier.",
+    "col": {
+      "name": "Name",
+      "roles": "Role",
+      "debitorNo": "Debitor",
+      "kreditorNo": "Creditor",
+      "iban": "IBAN",
+      "uses": "Bookings",
+      "status": "Status"
+    },
+    "role": {
+      "customer": "Customer (debtor)",
+      "supplier": "Supplier (creditor)",
+      "tenant": "Tenant",
+      "lender": "Lender",
+      "employee": "Employee",
+      "authority": "Authority",
+      "other": "Other"
+    },
+    "badge": {
+      "debitor": "Debitor",
+      "kreditor": "Creditor"
+    },
+    "inactive": "inactive",
+    "edit": "Edit",
+    "newTitle": "New business partner",
+    "editTitle": "Edit {{name}}",
+    "field": {
+      "name": "Name",
+      "roles": "Roles",
+      "iban": "IBAN",
+      "vatId": "VAT id",
+      "email": "Email",
+      "address": "Address",
+      "debitorNo": "Debtor no.",
+      "kreditorNo": "Creditor no.",
+      "active": "Active"
+    },
+    "autoNumber": "assigned with the first booking on account",
+    "numbersHint": "Personal account numbers come from the chart (debtors 10000–69999, creditors 70000–99999) and are fixed once there are bookings. Name, address and IBAN can change any time; bookings then show the new name. Every change is logged.",
+    "check": "Check changes",
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel",
+    "saved": "{{name}} saved.",
+    "delete": "Delete",
+    "confirmDelete": "Really delete?",
+    "deleted": "{{name}} deleted.",
+    "inUse": "Has {{count}} booking lines: can't be deleted, but deactivated.",
+    "noChanges": "No changes."
+  },
+  "color": {
+    "label": "Colour",
+    "none": "No colour",
+    "red": "Red",
+    "orange": "Orange",
+    "yellow": "Yellow",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "violet": "Violet",
+    "grey": "Grey"
+  },
+  "tabs": {
+    "label": "Views",
+    "new": "New tab",
+    "close": "Close {{name}}",
+    "rename": "Rename tab",
+    "hint": "Double-click: rename · drag: move · middle-click: close",
+    "account": "Account {{no}} {{name}}",
+    "accountNo": "Account {{no}}",
+    "openInTab": "Open in new tab",
+    "duplicate": "Duplicate tab (same view with all settings)"
+  },
+  "menu": {
+    "switch": "Menu",
+    "standard": "Standard",
+    "personal": "Personal",
+    "empty": "Empty. Use “Edit” to add screens or the current view.",
+    "edit": "Edit",
+    "done": "Done",
+    "addCurrent": "+ Current view",
+    "addScreen": "Add screen …",
+    "rename": "Rename entry",
+    "renameItem": "Rename {{name}}",
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "remove": "Remove {{name}}"
+  },
+  "entry": {
+    "title": "Booking {{no}}",
+    "editTitle": "Edit booking",
+    "save": "Save",
+    "saved": "Booking {{no}} saved.",
+    "editableHint": "This booking may still be changed (GoBD mode relaxed). Its number stays.",
+    "notEditable": "This booking can no longer be changed; correct it with a Storno.",
+    "editRow": "Edit in the row",
+    "saveRow": "Save",
+    "open": "Open details",
+    "correct": "Correct",
+    "correctHint": "Posted bookings are final (GoBD). Saving reverses the booking and posts the corrected one.",
+    "correctSave": "Storno + new entry",
+    "correctCancel": "Cancel",
+    "corrected": "No. {{no}} corrected: Storno {{storno}}, new {{created}}"
+  },
+  "save": {
+    "check": "Check changes",
+    "save": "Save",
+    "field": "Field",
+    "before": "before",
+    "after": "after"
+  },
+  "issue": {
+    "amount": "Invalid amount.",
+    "empty": "The booking has no lines.",
+    "date": "Invalid date {{date}}.",
+    "before_first_year": "{{date}} is before the first fiscal year.",
+    "closed_year": "Fiscal year {{year}} is closed.",
+    "locked_period": "The period up to {{date}} is locked.",
+    "unknown_account": "Account {{account}} doesn't exist.",
+    "inactive_account": "Account {{account}} is inactive.",
+    "unbalanced": "Debit ({{debit}}) and credit ({{credit}}) don't balance.",
+    "module_disabled": "Module {{module}} is not active on {{date}}.",
+    "already_reversed": "Entry no. {{number}} is already reversed.",
+    "vat_disabled": "VAT is off on {{date}}; tax code {{taxCode}} isn't allowed.",
+    "unknown_tax_code": "Tax code {{taxCode}} doesn't exist.",
+    "no_rate": "Tax code {{taxCode}} has no rate on {{date}}.",
+    "tax_role_missing": "Tax code {{taxCode}} needs an account with role {{role}}.",
+    "net_only": "Tax code {{taxCode}} allows net amounts only.",
+    "cfg_mapping": "Invalid structure.",
+    "cfg_list": "A list is expected here.",
+    "cfg_unknown_setting": "Unknown setting.",
+    "cfg_required": "Required.",
+    "cfg_unknown_legal_form": "Unknown legal form {{value}}.",
+    "cfg_unknown_size_class": "Unknown size class {{value}}.",
+    "cfg_unknown_chart": "Unknown chart of accounts {{value}}.",
+    "cfg_gobd_mode": "Must be strict or relaxed.",
+    "cfg_locale": "Invalid language {{value}} (supported: {{supported}}).",
+    "cfg_month_day": "Format MM-DD, e.g. 01-01.",
+    "cfg_first_year": "Give start and end of the first fiscal year.",
+    "cfg_fiscal_calendar": "Invalid fiscal year: {{detail}}",
+    "cfg_vat_required": "VAT setting missing (for no VAT: off).",
+    "cfg_boolean": "Choose yes or no.",
+    "cfg_date": "Invalid date.",
+    "cfg_tax_set": "Unknown tax code file {{value}}.",
+    "cfg_vat_method": "Choose accrual (Soll) or cash (Ist) basis.",
+    "cfg_filing_period": "Choose monthly, quarterly or yearly.",
+    "cfg_svz_dfv": "Special prepayment only with permanent extension.",
+    "cfg_svz_monthly": "Special prepayment only for monthly filers.",
+    "cfg_vat_period_start": "Must be the first day of a VAT period.",
+    "cfg_vat_off_field": "Not allowed when VAT is off.",
+    "cfg_after_previous": "Must be after the previous entry.",
+    "cfg_unknown_module": "Unknown module {{module}}.",
+    "cfg_needs_module": "Needs module {{module}}.",
+    "cfg_needs_module_from": "Needs module {{module}}, which is only active from {{date}}.",
+    "cfg_bank_id": "Lower case letters, digits and - only.",
+    "cfg_bank_duplicate": "Bank id {{value}} exists already.",
+    "cfg_bank_account": "Give an account number.",
+    "cfg_bank_account_unknown": "Account {{account}} is not in the chart.",
+    "cfg_connector": "Connection: FinTS, AqBanking or file.",
+    "cfg_iban": "Invalid IBAN.",
+    "cfg_chart_fixed": "The chart of accounts can't be exchanged once installed.",
+    "cfg_mode_switch": "The GoBD mode can't be switched now.",
+    "cfg_fy_locked": "Bookings are posted up to {{date}}; the fiscal year can't change any more.",
+    "cfg_vat_locked": "VAT settings up to {{date}} are used by bookings; add a new setting with a later \"valid from\".",
+    "lock_chart": "The chart of accounts is installed; accounts are added and renamed in the chart screen.",
+    "lock_vat": "VAT settings up to {{date}} are used by bookings; add a new setting from a later date.",
+    "acc_digits": "The account number must have {{n}} digits.",
+    "acc_exists": "Account {{account}} exists already.",
+    "acc_number_fixed": "The account number can't change; add a new account instead.",
+    "acc_name": "A name is required.",
+    "acc_type": "Unknown account type {{value}}.",
+    "acc_color": "Unknown colour {{value}}.",
+    "acc_auto": "An automatic account needs a tax code.",
+    "acc_position": "Unknown report position {{value}}.",
+    "acc_position_required": "A report position is required.",
+    "acc_locked": "The account has bookings; only the name can change.",
+    "acc_role_active": "The account has the system role {{roles}} and must stay active.",
+    "rate_required": "At least one rate is required.",
+    "rate_invalid": "Invalid rate {{value}} (percent, e.g. 19 or 5.5).",
+    "rate_order": "Periods must be in date order, each with its own start.",
+    "rate_locked": "Bookings are posted up to {{date}}; rates until then stay. Add a new rate from a later date."
   }
 }
