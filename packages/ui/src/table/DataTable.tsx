@@ -80,7 +80,9 @@ export function DataTable<R>(p: Props<R>) {
   const extra = (p.onSelect ? 1 : 0) + (p.rowActions ? 1 : 0);
   // the checkboxes appear on mouse-over; once something is selected they stay visible
   const anySelected = (p.selected?.size ?? 0) > 0;
-  const hoverOnly = anySelected ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100";
+  // checkboxes appear on mouse-over; only ticked ones stay (and "all" while something is ticked)
+  const onHover = "opacity-0 group-hover:opacity-100 focus:opacity-100";
+  const hoverOnly = anySelected ? "" : onHover;
 
   const startResize = (id: string, startX: number, startW: number) => {
     const move = (e: PointerEvent) => set(setWidth(layout, id, startW + e.clientX - startX));
@@ -230,7 +232,7 @@ export function DataTable<R>(p: Props<R>) {
                         <input
                           type="checkbox"
                           data-testid="row-select"
-                          className={p.selected?.has(k) ? "" : hoverOnly}
+                          className={p.selected?.has(k) ? "" : onHover}
                           aria-label={t("table.selectRow")}
                           checked={p.selected?.has(k) ?? false}
                           onChange={(e) => {

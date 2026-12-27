@@ -236,3 +236,26 @@ test("relaxed: edit account, amount and text on the account lines", async ({ pag
   await page.getByTestId("inline-line-0-amount").press("Escape");
   await expect(lines.first()).toContainText("15,00");
 });
+
+// Ticking one booking keeps the other checkboxes hover-only; the batch bar above the table
+// appears from two ticked bookings and clears the selection.
+test("selection: other checkboxes stay hover-only; batch bar from two selections", async ({ page }) => {
+  await createCompany(page, "Auswahl GmbH");
+  await book(page, "10,00", "Eins");
+  await book(page, "20,00", "Zwei");
+  await page.getByRole("link", { name: "Journal" }).click();
+  await rows(page).nth(0).hover();
+  await rows(page).nth(0).getByTestId("row-select").check();
+  await page.getByTestId("journal-table").locator("thead").hover();
+  await expect(rows(page).nth(0).getByTestId("row-select")).toHaveCSS("opacity", "1");
+  await expect(rows(page).nth(1).getByTestId("row-select")).toHaveCSS("opacity", "0");
+  await expect(page.getByTestId("batch-bar")).toHaveCount(0);
+  await rows(page).nth(1).hover();
+  await rows(page).nth(1).getByTestId("row-select").check();
+  await expect(page.getByTestId("batch-bar")).toContainText("2 Buchungen ausgewählt");
+  await page.getByTestId("batch-open").click();
+  await expect(page.getByTestId("batch-editor")).toBeVisible();
+  await page.getByTestId("batch-clear").click();
+  await expect(page.getByTestId("batch-bar")).toHaveCount(0);
+  await expect(page.getByTestId("batch-editor")).toHaveCount(0);
+});

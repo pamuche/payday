@@ -47,3 +47,12 @@ export const EditIcon = () => svg(<path d="M10.5 2 14 5.5 5.5 14H2v-3.5z" />);
 export const CloseIcon = () => svg(<path d="m4 4 8 8M12 4l-8 8" />);
 export const DrawerIcon = () => svg(<><rect x="1.5" y="2.5" width="13" height="11" /><path d="M9.5 2.5v11M11.5 6h1.5M11.5 8.5h1.5" /></>);
 export const CheckIcon = () => svg(<path d="m2.5 8.5 3.5 3.5 7.5-8" />);
+
+/** Two arrows: change the chosen item (e.g. the Kontoblatt's account). */
+export function SwapIcon() {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5" />
+    </svg>
+  );
+}

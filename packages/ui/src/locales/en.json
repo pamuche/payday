@@ -301,7 +301,8 @@
     "features": "Actions",
     "bookHere": "Book on this account",
     "editAccount": "Edit account",
-    "close": "Close"
+    "close": "Close",
+    "changeAccount": "Change account"
   },
   "categories": {
     "title": "Categories",
@@ -369,7 +370,10 @@
     "party": "Business partner",
     "partyValue": "Business partner (empty = remove)",
     "partyAccount": "Only on lines of this account (empty = all lines)",
-    "partyHint": "The partner is part of the booking: posted entries in strict GoBD mode are reversed and posted again."
+    "partyHint": "The partner is part of the booking: posted entries in strict GoBD mode are reversed and posted again.",
+    "selected_one": "{{count}} booking selected",
+    "selected_other": "{{count}} bookings selected",
+    "edit": "Edit as batch"
   },
   "companySettings": {
     "title": "Company settings",

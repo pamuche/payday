@@ -1,3 +1,5 @@
+import { BatchBar } from "../components/BatchBar";
+import { SwapIcon } from "../components/IconButton";
 import { AccountLinks, editableSubRows } from "../entry/accountLines";
 import { accountSubRows } from "../entry/accountLines";
 import { SignedAmount } from "../components/Amount";
@@ -14,7 +16,7 @@ import { BatchEditor } from "../journal/BatchEditor";
 import { amountForms, dateForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
 import { FilterButton } from "../components/FilterButton";
-import { BatchIcon, ColumnsIcon, EditIcon, IconButton } from "../components/IconButton";
+import { ColumnsIcon, EditIcon, IconButton } from "../components/IconButton";
 import { PlusIcon } from "../components/IconSelect";
 import { ExpertBooking } from "../booking/ExpertBooking";
 import { AccountForm, accountInputOf } from "./Chart";
@@ -130,6 +132,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   };
   const stored = chartTable.data?.accounts.find((a) => a.number === account);
   const currentPersonal = personal.find((x) => x.account.number === account);
+  const [choosing, setChoosing] = useState(false);
   const taxCodes = useQuery({ queryKey: ["tax-codes", companyId], queryFn: api.taxCodes, enabled: hasVat(config.data) });
   const partyById = useMemo(() => new Map((partners.data ?? []).map((x) => [x.id, x])), [partners.data]);
 
@@ -222,7 +225,22 @@ function AccountLedger({ companyId }: { companyId: string }) {
       <EntryDrawer key={open} companyId={companyId} entryId={open} byNo={byNo} categories={categories} onClose={() => setOpen(undefined)} onMessage={say} />
     )}
     <Panel
-      title={account ? accountLabel(account, byNo) : t("ledger.title")}
+      // the account is chosen in the title: its name with a small icon to change it, coloured like the account
+      headerStyle={account ? markStyle(colorOf.get(account)) : undefined}
+      title={
+        account && !choosing ? (
+          <span className="flex items-center gap-1.5">
+            <span data-testid="ledger-title">{accountLabel(account, byNo)}</span>
+            <button type="button" data-testid="ledger-account-change" aria-label={t("ledger.changeAccount")} title={t("ledger.changeAccount")} className="rounded-sm p-0.5 text-muted hover:bg-subtle hover:text-text" onClick={() => setChoosing(true)}>
+              <SwapIcon />
+            </button>
+          </span>
+        ) : (
+          <span className="block w-72 font-normal">
+            <AccountPicker hideLabel label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => { setChoosing(false); go({ account: a }); }} testId="ledger-account" />
+          </span>
+        )
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
             {account && <SearchField testId="ledger-search" value={text} onChange={setText} />}
@@ -230,7 +248,6 @@ function AccountLedger({ companyId }: { companyId: string }) {
           {account && <FilterButton open={moreOpen} onToggle={() => setMoreOpen((o) => !o)} count={detailCount} onReset={resetDetails} />}
           {account && (
             <>
-              <IconButton testId="batch-open" label={t("batch.open", { count: selected.size })} icon={<BatchIcon />} badge={selected.size} disabled={selected.size === 0} pressed={batchOpen} onClick={() => setBatchOpen((o) => !o)} />
               <IconButton testId="ledger-columns" label={t("table.columns")} icon={<ColumnsIcon />} pressed={columnsOpen} onClick={() => setColumnsOpen((o) => !o)} />
               <IconButton testId="ledger-edit" label={t("ledger.editAccount")} icon={<EditIcon />} disabled={!stored} pressed={panel === "edit"} onClick={() => setPanel((x) => (x === "edit" ? undefined : "edit"))} />
               <IconButton testId="ledger-book-open" label={t("ledger.bookHere")} icon={<PlusIcon />} pressed={panel === "book"} onClick={() => setPanel((x) => (x === "book" ? undefined : "book"))} />
@@ -267,11 +284,6 @@ function AccountLedger({ companyId }: { companyId: string }) {
           />
         </div>
       )}
-      <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div className="w-full max-w-md">
-        <AccountPicker label={t("ledger.account")} accounts={accounts.data ?? []} value={account} onChange={(a) => go({ account: a })} testId="ledger-account" />
-        </div>
-      </div>
       {account && moreOpen && (
         <div data-testid="filter-details" className="mb-3 rounded-sm border border-border p-3">
           <div className="grid gap-2 text-sm sm:grid-cols-3">
@@ -295,7 +307,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
             {t("ledger.opening")}: <span className="num"><Balance cents={d.opening} lang={lang} /></span>
           </p>
           {batchMsg && <Notice>{batchMsg}</Notice>}
-          {batchOpen && selected.size > 0 && (
+          <BatchBar count={selected.size} open={batchOpen} onOpen={() => setBatchOpen((o) => !o)} onClear={() => { setSelected(new Set()); setBatchOpen(false); }} />
+        {batchOpen && selected.size > 1 && (
             <div className="mb-3">
               <BatchEditor
                 companyId={companyId}

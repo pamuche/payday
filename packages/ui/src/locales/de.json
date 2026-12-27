@@ -301,7 +301,8 @@
     "features": "Funktionen",
     "bookHere": "Buchen auf diesem Konto",
     "editAccount": "Konto bearbeiten",
-    "close": "Schließen"
+    "close": "Schließen",
+    "changeAccount": "Konto wechseln"
   },
   "categories": {
     "title": "Kategorien",
@@ -369,7 +370,10 @@
     "party": "Geschäftspartner",
     "partyValue": "Geschäftspartner (leer = entfernen)",
     "partyAccount": "Nur auf Zeilen dieses Kontos (leer = alle Zeilen)",
-    "partyHint": "Der Geschäftspartner gehört zur Buchung: gebuchte Buchungen im strengen GoBD-Modus werden storniert und neu gebucht."
+    "partyHint": "Der Geschäftspartner gehört zur Buchung: gebuchte Buchungen im strengen GoBD-Modus werden storniert und neu gebucht.",
+    "selected_one": "{{count}} Buchung ausgewählt",
+    "selected_other": "{{count}} Buchungen ausgewählt",
+    "edit": "Stapel bearbeiten"
   },
   "companySettings": {
     "title": "Firmeneinstellungen",

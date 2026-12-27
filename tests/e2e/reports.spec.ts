@@ -58,7 +58,9 @@ test("setup → bookings → SuSa → Kontoblatt", async ({ page }) => {
   await expect(lines.nth(0).locator('td[data-col="balance"]')).toHaveText("100,00S");
   await expect(lines.nth(1).locator('td[data-col="balance"]')).toHaveText("150,00S");
 
-  // another account via the picker
+  // another account: the small icon in the title opens the picker there
+  await expect(page.getByTestId("ledger-title")).toContainText("590");
+  await page.getByTestId("ledger-account-change").click();
   await page.getByTestId("ledger-account").fill("giro");
   await page.getByRole("option", { name: /100\s*Girokonto/ }).click();
   await expect(page.getByTestId("ledger-closing")).toHaveText("169,00H");

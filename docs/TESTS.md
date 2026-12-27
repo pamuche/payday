@@ -535,6 +535,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | display settings | multi-line shows one line per account sorted into the columns (Soll or Haben account, amount under Betrag with + and −, negative amounts red; the main row keeps number, date, text, total); the Kontoblatt keeps the Gegenkonto in the first line and shows every account of the booking below with a coloured mark on its own account, the journal marks the account it is filtered by; one "Betrag" column replaces Soll and Haben with signed, red-when-negative balances; back to columns shows Soll/Haben and S/H again |
 | strict: correct, account links | "Korrigieren" in the drawer opens the grid; saving posts a Storno and the corrected entry (message with both numbers); a middle click on an account name opens its Kontoblatt in a background tab, a click in this tab; account names in the main rows of journal and Kontoblatt link too, without unfolding the booking |
 | relaxed: account lines | with the accounts unfolded, the row edit puts inputs on every account line (account, amount, line text) instead of the booking row; the change is saved in place; an unbalanced change is refused and Escape restores the booking |
+| selection | ticking one booking keeps the other checkboxes hover-only; the batch bar above the table appears from two ticked bookings, opens the batch editor and clears the selection |
 
 Run: `make e2e-test F=booking-rows`
 
@@ -583,7 +584,7 @@ Run: `make e2e-test F=booking-rows`
 
 | Test | What it protects |
 |---|---|
-| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart) and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate icon dropdowns in the header, kept per tab; "+" adds an account; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart and SuSa rows; in the journal only its own account line (unfolded), not the booking row |
+| tree, add, colour | the tree shows every account of the chart in its group (also without bookings); groups sum and collapse; the setting is remembered; "Konten" (with bookings / with a balance / all of the chart) and "Gliederung" (list / Kontenklassen / Bilanz-GuV / EÜR) are separate icon dropdowns in the header, kept per tab; "+" adds an account; EÜR lines come from the chart file; a duplicated SuSa tab keeps its own grouping; an account added from the SuSa appears with its colour; colouring an account in the chart tints its chart and SuSa rows; in the journal only its own account line (unfolded), not the booking row; the Kontoblatt shows the account as its title with the header in its colour |
 
 **[tree.test.ts](../packages/ui/test/tree.test.ts)** — SuSa tree model
 

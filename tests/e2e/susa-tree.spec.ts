@@ -85,4 +85,8 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   const lines = page.getByTestId("account-line");
   await expect(lines.filter({ hasText: "590" })).toHaveAttribute("style", /mark-orange/);
   await expect(lines.filter({ hasNotText: "590" }).first()).not.toHaveAttribute("style", /mark-/);
+  // the Kontoblatt's title is the account, its header in the account's colour
+  await page.goto("/accounts?account=590");
+  await expect(page.getByTestId("ledger-title")).toContainText("590");
+  await expect(page.getByTestId("panel-header")).toHaveAttribute("style", /mark-orange/);
 });
