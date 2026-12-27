@@ -1,0 +1,23 @@
+# SKR04 copy of vermoegen-gmbh: the same bookings with the test-chart accounts renumbered to SKR04 2027
+# (account-map.csv). Runs only where SKR04 is installed locally (DATEV names, not in the repository).
+# Several years without VAT in relaxed GoBD mode: a small asset-holding GmbH that lets flats
+# (residential letting is VAT-exempt, § 4 Nr. 12 UStG, so no VAT at all). Founded on 1 March 2023
+# with a short first fiscal year. Bookings: bookings-<year>.csv (load with `make fixtures`).
+# Debitoren: every rent is an invoice per tenant (Forderungen), then a payment. Kreditoren: supplier
+# invoices, then payments. Special cases: late, partial, combined and excess payment, credit notes,
+# instalments, a change of tenant, a contact that is both Debitor and Kreditor, open items at the end
+# of 2026. Only the bank and the DIY store are paid at once (no Personenkonto).
+name: "Vermögen GmbH SKR04"
+legal_form: gmbh
+size_class: kleinst
+chart: skr04-2027
+gobd_mode: relaxed
+fiscal_year:
+  start: "01-01"
+  first_year: { start: 2023-03-01, end: 2023-12-31 }
+vat:
+  enabled: false
+  valid_from: 2023-03-01
+modules:
+  anlagen: { enabled: false }
+  vertraege: { enabled: false }

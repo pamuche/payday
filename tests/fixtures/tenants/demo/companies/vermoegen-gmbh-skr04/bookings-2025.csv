@@ -1,0 +1,106 @@
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2025-01-01;Miete 01/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+2;2025-01-01;Miete 01/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+3;2025-01-01;Miete 01/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+4;2025-01-03;Mieteingang 01/2025 Keller;1800;1200;670,00;;keller
+5;2025-01-03;Mieteingang 01/2025 Demir;1800;1200;570,00;;demir
+6;2025-01-03;Mieteingang 01/2025 Petrov;1800;1200;610,00;;petrov
+7;2025-01-28;Kontoführung 01/2025;7300;1800;9,90;;bank
+8;2025-02-01;Miete 02/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+9;2025-02-01;Miete 02/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+10;2025-02-01;Miete 02/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+11;2025-02-03;Mieteingang 02/2025 Keller;1800;1200;670,00;;keller
+12;2025-02-03;Mieteingang 02/2025 Demir;1800;1200;570,00;;demir
+13;2025-02-03;Mieteingang 02/2025 Petrov;1800;1200;610,00;;petrov
+14;2025-02-15;Rechnung Steuerberater Jahresabschluss 2024;3095;3300;1.500,00;;stb
+15;2025-02-28;Kontoführung 02/2025;7300;1800;9,90;;bank
+16;2025-03-01;Miete 03/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+17;2025-03-01;Miete 03/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+18;2025-03-01;Miete 03/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+19;2025-03-01;Zahlung Steuerberater Jahresabschluss 2024;3300;1800;1.500,00;;stb
+20;2025-03-03;Mieteingang 03/2025 Keller;1800;1200;670,00;;keller
+21;2025-03-03;Mieteingang 03/2025 Demir (30,00 zu viel);1800;1200;600,00;;demir
+22;2025-03-03;Mieteingang 03/2025 Petrov;1800;1200;610,00;;petrov
+23;2025-03-15;Rechnung Hausverwaltung Quartal 1;6350;3300;450,00;;hv
+24;2025-03-25;Zahlung Hausverwaltung Quartal 1;3300;1800;450,00;;hv
+25;2025-03-28;Kontoführung 03/2025;7300;1800;9,90;;bank
+26;2025-04-01;Miete 04/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+27;2025-04-01;Miete 04/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+28;2025-04-01;Miete 04/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+29;2025-04-03;Mieteingang 04/2025 Keller;1800;1200;670,00;;keller
+30;2025-04-03;Mieteingang 04/2025 Demir (Guthaben verrechnet);1800;1200;540,00;;demir
+31;2025-04-03;Mieteingang 04/2025 Petrov;1800;1200;610,00;;petrov
+32;2025-04-28;Kontoführung 04/2025;7300;1800;9,90;;bank
+33;2025-05-01;Miete 05/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+34;2025-05-01;Miete 05/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+35;2025-05-01;Miete 05/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+36;2025-05-03;Mieteingang 05/2025 Keller;1800;1200;670,00;;keller
+37;2025-05-03;Mieteingang 05/2025 Demir;1800;1200;570,00;;demir
+38;2025-05-03;Mieteingang 05/2025 Petrov;1800;1200;610,00;;petrov
+39;2025-05-20;Rechnung Gebäudeversicherung 2025;6350;3300;612,00;;versicherung
+40;2025-05-28;Kontoführung 05/2025;7300;1800;9,90;;bank
+41;2025-06-01;Miete 06/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+42;2025-06-01;Miete 06/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+43;2025-06-01;Miete 06/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+44;2025-06-03;Mieteingang 06/2025 Keller;1800;1200;670,00;;keller
+45;2025-06-03;Mieteingang 06/2025 Demir;1800;1200;570,00;;demir
+46;2025-06-03;Mieteingang 06/2025 Petrov;1800;1200;610,00;;petrov
+47;2025-06-04;Zahlung Gebäudeversicherung 2025;3300;1800;612,00;;versicherung
+48;2025-06-15;Rechnung Hausverwaltung Quartal 2;6350;3300;450,00;;hv
+49;2025-06-25;Zahlung Hausverwaltung Quartal 2;3300;1800;450,00;;hv
+50;2025-06-28;Kontoführung 06/2025;7300;1800;9,90;;bank
+51;2025-07-01;Miete 07/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+52;2025-07-01;Miete 07/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+53;2025-07-01;Miete 07/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+54;2025-07-03;Mieteingang 07/2025 Keller;1800;1200;670,00;;keller
+55;2025-07-03;Mieteingang 07/2025 Demir;1800;1200;570,00;;demir
+56;2025-07-03;Mieteingang 07/2025 Petrov;1800;1200;610,00;;petrov
+57;2025-07-10;Abrechnung Hausverwaltung: Erstattung Nebenkosten Vorjahr;1200;4830;314,50;;hv
+58;2025-07-24;Eingang Erstattung Nebenkosten Hausverwaltung;1800;1200;314,50;;hv
+59;2025-07-28;Kontoführung 07/2025;7300;1800;9,90;;bank
+60;2025-08-01;Miete 08/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+61;2025-08-01;Miete 08/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+62;2025-08-01;Miete 08/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+63;2025-08-03;Mieteingang 08/2025 Keller;1800;1200;670,00;;keller
+64;2025-08-03;Mieteingang 08/2025 Demir;1800;1200;570,00;;demir
+65;2025-08-03;Mieteingang 08/2025 Petrov;1800;1200;610,00;;petrov
+66;2025-08-28;Kontoführung 08/2025;7300;1800;9,90;;bank
+67;2025-09-01;Miete 09/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+68;2025-09-01;Miete 09/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+69;2025-09-01;Miete 09/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+70;2025-09-03;Mieteingang 09/2025 Keller;1800;1200;670,00;;keller
+71;2025-09-03;Mieteingang 09/2025 Demir;1800;1200;570,00;;demir
+72;2025-09-03;Mieteingang 09/2025 Petrov;1800;1200;610,00;;petrov
+73;2025-09-11;Rechnung Reparatur Heizung;6350;3300;1.380,00;;heizung
+74;2025-09-15;Rechnung Hausverwaltung Quartal 3;6350;3300;450,00;;hv
+75;2025-09-20;Gutschrift Mietminderung 09/2025 Keller (Heizungsausfall);4860;1200;100,00;;keller
+76;2025-09-25;Zahlung Hausverwaltung Quartal 3;3300;1800;450,00;;hv
+77;2025-09-28;Kontoführung 09/2025;7300;1800;9,90;;bank
+78;2025-09-30;Zahlung Heizung Huber, 1. Rate;3300;1800;700,00;;heizung
+79;2025-10-01;Miete 10/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+80;2025-10-01;Miete 10/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+81;2025-10-01;Miete 10/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+82;2025-10-03;Mieteingang 10/2025 Keller (Gutschrift verrechnet);1800;1200;570,00;;keller
+83;2025-10-03;Mieteingang 10/2025 Demir;1800;1200;570,00;;demir
+84;2025-10-03;Mieteingang 10/2025 Petrov;1800;1200;610,00;;petrov
+85;2025-10-28;Kontoführung 10/2025;7300;1800;9,90;;bank
+86;2025-10-30;Zahlung Heizung Huber, 2. Rate;3300;1800;680,00;;heizung
+87;2025-11-01;Miete 11/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+88;2025-11-01;Miete 11/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+89;2025-11-01;Miete 11/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+90;2025-11-02;Barentnahme für Kleinteile;1600;1800;200,00;;
+91;2025-11-03;Mieteingang 11/2025 Keller;1800;1200;670,00;;keller
+92;2025-11-03;Mieteingang 11/2025 Demir;1800;1200;570,00;;demir
+93;2025-11-03;Mieteingang 11/2025 Petrov;1800;1200;610,00;;petrov
+94;2025-11-05;Kleinteile Baumarkt (bar);6350;1600;89,90;;baumarkt
+95;2025-11-28;Kontoführung 11/2025;7300;1800;9,90;;bank
+96;2025-12-01;Miete 12/2025 Wohnung 1 Keller;1200;4860;670,00;;keller
+97;2025-12-01;Miete 12/2025 Wohnung 2 Demir;1200;4860;570,00;;demir
+98;2025-12-01;Miete 12/2025 Wohnung 3 Petrov;1200;4860;610,00;;petrov
+99;2025-12-03;Mieteingang 12/2025 Keller;1800;1200;670,00;;keller
+100;2025-12-03;Mieteingang 12/2025 Demir;1800;1200;570,00;;demir
+101;2025-12-03;Mieteingang 12/2025 Petrov;1800;1200;610,00;;petrov
+102;2025-12-15;Rechnung Hausverwaltung Quartal 4;6350;3300;450,00;;hv
+103;2025-12-25;Zahlung Hausverwaltung Quartal 4;3300;1800;450,00;;hv
+104;2025-12-28;Kontoführung 12/2025;7300;1800;9,90;;bank
+105;2025-12-31;Rückstellung Jahresabschluss 2025;6350;3095;1.500,00;;

@@ -1,0 +1,31 @@
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2026-01-02;Einzahlung Stammkapital;1800;2900;25000,00;;
+2;2026-01-03;Miete Januar Büro;6310;1800;1200,00;;vermieter
+3;2026-01-05;Büromaterial;6815;1800;119,00;VSt19;
+4;2026-01-05;Wareneinkauf Lieferant Nord;5400;3300;2380,00;VSt19;nord
+5;2026-01-06;Fachbücher;5300;1800;53,50;VSt7;
+6;2026-01-07;Ausgangsrechnung Kunde A;1200;4400;5950,00;USt19;kunde-a
+7;2026-01-08;Bargeldabhebung;1600;1800;300,00;;
+8;2026-01-08;Porto bar;6815;1600;12,50;;
+9;2026-01-09;Ausgangsrechnung Kunde B (7 %);1200;4300;1070,00;USt7;kunde-b
+10;2026-01-10;Zahlungseingang Kunde A;1800;1200;5950,00;;kunde-a
+11;2026-01-12;Zahlung Lieferant Nord;3300;1800;2380,00;;nord
+12;2026-01-12;Kontoführungsgebühr;7300;1800;9,90;;bank
+13;2026-01-13;Barverkauf;1600;4400;47,60;USt19;
+14;2026-01-14;Bürostuhl;0650;1800;499,00;VSt19;
+15;2026-01-15;Gehalt Januar;6020;1800;2800,00;;meier
+16;2026-01-15;Wareneinkauf ermäßigt Lieferant Süd;5300;3300;642,00;VSt7;sued
+17;2026-01-16;Ausgangsrechnung Kunde C;1200;4400;3570,00;USt19;kunde-c
+18;2026-01-17;Erstattung Versicherung;1800;4830;150,00;;versicherung
+19;2026-01-19;Kleinstbetrag Rundung;6815;1800;0,10;VSt19;
+20;2026-01-20;Zahlungseingang Kunde B;1800;1200;1070,00;;kunde-b
+21;2026-01-21;Wareneinkauf Lieferant West;5400;1800;1234,56;VSt19;west
+22;2026-01-22;Barverkauf ermäßigt;1600;4300;21,40;USt7;
+23;2026-01-23;Kasse an Bank;1800;1600;200,00;;
+24;2026-01-26;Miete Lager;6310;1800;450,00;;vermieter
+25;2026-01-27;Ausgangsrechnung Kunde D;1200;4400;999,99;USt19;kunde-d
+26;2026-01-28;Teilzahlung Kunde C;1800;1200;2000,00;;kunde-c
+27;2026-01-29;Bürobedarf auf Rechnung;6815;3300;77,77;VSt19;buero
+28;2026-01-30;Darlehenszinsen;7300;1800;35,00;;bank
+29;2026-01-30;Umsatz ohne Steuer Kunde E;1200;4200;800,00;;kunde-e
+30;2026-01-31;Rückstellung Jahresabschluss;6815;3095;500,00;;

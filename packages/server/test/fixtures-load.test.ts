@@ -20,6 +20,20 @@ const expected = (path: string) =>
     .slice(1)
     .map((l) => l.split(";"));
 
+interface BalanceCase { name: string; folder: string; chart: string; period: string; from: string; to: string }
+/** Monat GmbH (January 2026) and every year of Vermögen GmbH; on SKR04 their "… SKR04" copies. */
+const balanceCases = (chart: "testframe" | "skr04-2027"): BalanceCase[] => {
+  const sfx = chart === "testframe" ? "" : "-skr04";
+  const nm = chart === "testframe" ? "" : " SKR04";
+  return [
+    ["Monat GmbH", "monat-gmbh", "2026-01", "2026-01-01", "2026-01-31"],
+    ["Vermögen GmbH", "vermoegen-gmbh", "2023", "2023-03-01", "2023-12-31"],
+    ["Vermögen GmbH", "vermoegen-gmbh", "2024", "2024-01-01", "2024-12-31"],
+    ["Vermögen GmbH", "vermoegen-gmbh", "2025", "2025-01-01", "2025-12-31"],
+    ["Vermögen GmbH", "vermoegen-gmbh", "2026", "2026-01-01", "2026-12-31"],
+  ].map(([name, folder, period, from, to]) => ({ name: name! + nm, folder: folder! + sfx, chart, period: period!, from: from!, to: to! }));
+};
+
 for (const h of harnesses) {
   describe(`fixtures:load (${h.name})`, () => {
     let app: Awaited<ReturnType<typeof buildApp>>;
@@ -79,16 +93,11 @@ for (const h of harnesses) {
       }
     }, 30_000); // posts 399 bookings one by one: about 5 s on a slow CI runner with Postgres
 
-    it("Debitoren and Kreditoren: balances per contact equal the expected files and add up to the Sammelkonto", async () => {
+    // Balances per Personenkonto and SuSa against the expected files (calculated outside PayDay).
+    const checkBalances = async (cases: BalanceCase[]) => {
       const H = { "x-payday-tenant": tenant };
       const companies = (await app.inject({ url: "/api/companies", headers: H })).json() as { id: string; name: string }[];
-      for (const [name, folder, period, from, to] of [
-        ["Monat GmbH", "monat-gmbh", "2026-01", "2026-01-01", "2026-01-31"],
-        ["Vermögen GmbH", "vermoegen-gmbh", "2023", "2023-03-01", "2023-12-31"],
-        ["Vermögen GmbH", "vermoegen-gmbh", "2024", "2024-01-01", "2024-12-31"],
-        ["Vermögen GmbH", "vermoegen-gmbh", "2025", "2025-01-01", "2025-12-31"],
-        ["Vermögen GmbH", "vermoegen-gmbh", "2026", "2026-01-01", "2026-12-31"],
-      ] as const) {
+      for (const { name, folder, chart, period, from, to } of cases) {
         const co = companies.find((c) => c.name === name)!.id;
         const get = async (path: string) => (await app.inject({ url: `/api/companies/${co}/${path}`, headers: H })).json();
         const partyName = new Map(((await get("parties")) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
@@ -106,11 +115,26 @@ for (const h of harnesses) {
         );
         for (const [kind, role] of [["debitor", "forderungen_ll"], ["kreditor", "verbindlichkeiten_ll"]] as const) {
           const total = want.find((r) => r[0] === kind && r[1] === "total")!;
-          const collective = data.charts.get("testframe")!.roles[role];
+          const collective = data.charts.get(chart)!.roles[role];
           expect(accounts.find((r: string[]) => r[0] === collective)?.slice(2), `${name} ${period} ${kind}`).toEqual(total.slice(3));
         }
       }
+    };
+
+    it("Debitoren and Kreditoren: balances per contact equal the expected files and add up to the Sammelkonto", async () => {
+      await checkBalances(balanceCases("testframe"));
     });
+
+    it.skipIf(!data.charts.has("skr04-2027"))(
+      "SKR04 copies of Monat and Vermögen GmbH: same bookings on SKR04 2027 give the renumbered expected results",
+      async () => {
+        const all = fixtureCompanies(root);
+        expect(await loadFixtureCompany(app, tenant, all.get("monat-gmbh-skr04")!)).toEqual({ name: "Monat GmbH SKR04", status: "loaded", bookings: 30, partners: 13 });
+        expect(await loadFixtureCompany(app, tenant, all.get("vermoegen-gmbh-skr04")!)).toEqual({ name: "Vermögen GmbH SKR04", status: "loaded", bookings: 399, partners: 12 });
+        await checkBalances(balanceCases("skr04-2027"));
+      },
+      60_000,
+    );
 
     it("asNew loads a company that is already there again under the next free name", async () => {
       const dir = fixtureCompanies(root).get("sandbox-gmbh")!;

@@ -1,0 +1,10 @@
+kind;number;partner;debit;credit;closing
+debitor;10000;Sabine Keller;650000;650000;0
+debitor;10001;Emre Demir;550000;550000;0
+debitor;10002;Jonas Wagner;600000;600000;0
+debitor;total;;1800000;1800000;0
+kreditor;70000;Notar Dr. Weiß;84250;84250;0
+kreditor;70001;Hausverwaltung Krause;180000;180000;0
+kreditor;70002;Gebäudeversicherung AG;61200;61200;0
+kreditor;70003;Heizung Huber;138000;138000;0
+kreditor;total;;463450;463450;0

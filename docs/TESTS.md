@@ -283,6 +283,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | missing chart | a company on SKR04 is skipped with a reason when SKR04 isn't installed, and loaded when it is |
 | partners in fixtures | Monat GmbH loads 13 partners; partners booked on Forderungen/Verbindlichkeiten get Debitor/Kreditor numbers in posting order, partners paid at once none; Vermögen GmbH loads 12 partners |
 | Debitoren and Kreditoren | for Monat GmbH (January 2026) and every year of Vermögen GmbH, the balance per Personenkonto and the SuSa equal `tests/fixtures/expected/<company>/personenkonten-*.csv` and `susa-*.csv` (calculated outside PayDay, awaiting the owner's review); every Sammelkonto line has a contact, and the Personenkonten add up to the Sammelkonto |
+| SKR04 copies | where SKR04 2027 is installed: "Monat GmbH SKR04" and "Vermögen GmbH SKR04" (the same bookings, accounts renumbered by `account-map.csv`) load and give the renumbered expected SuSa and Personenkonten of `tests/fixtures/expected/*-skr04/`; skipped in CI |
 | load again as a copy | with `--new` (`make fixtures … NEW=1`) a company that is already there is loaded as "… (2)", then "… (3)"; without it, it is left unchanged |
 
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres

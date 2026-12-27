@@ -1,0 +1,17 @@
+# SKR04 copy of monat-gmbh: the same bookings with the test-chart accounts renumbered to SKR04 2027
+# (account-map.csv). Runs only where SKR04 is installed locally (DATEV names, not in the repository).
+# Month fixture (M2 exit criterion): one January of bookings on the invented test chart, so it
+# runs everywhere (SKR04 is not in the repository). Bookings: bookings-2026-01.csv;
+# expected SuSa: tests/fixtures/expected/monat-gmbh/ (calculated outside PayDay).
+name: "Monat GmbH SKR04"
+legal_form: gmbh
+size_class: kleinst
+chart: skr04-2027
+gobd_mode: strict
+fiscal_year:
+  start: "01-01"
+vat:
+  enabled: true
+  method: soll
+  filing_period: monthly
+  valid_from: 2026-01-01
