@@ -1,3 +1,4 @@
+import { DateInput } from "../components/DateInput";
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -56,7 +57,7 @@ export function useInlineEdit(companyId: string, accounts: readonly Account[], o
 
   /** Inputs for the table cells; undefined where the field can't be edited in the row. */
   const input = {
-    date: (): ReactNode => f && <input data-testid="inline-date" type="date" aria-label={t("book.date")} className={INPUT} value={f.date} onKeyDown={keys} onChange={(e) => set({ date: e.target.value })} />,
+    date: (): ReactNode => f && <DateInput data-testid="inline-date" aria-label={t("book.date")} className={INPUT} value={f.date} onKeyDown={keys} onChange={(e) => set({ date: e.target.value })} />,
     text: (): ReactNode => f && <input data-testid="inline-text" aria-label={t("book.text")} className={INPUT} value={f.text} onKeyDown={keys} onChange={(e) => set({ text: e.target.value })} />,
     amount: (): ReactNode =>
       f?.amount !== undefined ? (

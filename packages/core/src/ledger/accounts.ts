@@ -42,31 +42,32 @@ export interface AccountFacts {
 
 export function checkAccount(input: AccountRecord, f: AccountFacts): ConfigIssue[] {
   const issues: ConfigIssue[] = [];
-  const bad = (path: string, message: string) => issues.push({ path, message });
+  const bad = (path: string, message: string, code?: string, params?: Record<string, string>) =>
+    issues.push({ path, message, ...(code ? { code } : {}), ...(params ? { params } : {}) });
   const e = f.existing;
   if (!e) {
     if (!/^\d+$/.test(input.number) || input.number.length !== f.numberLength)
-      bad("number", `the account number must have ${f.numberLength} digits`);
-    else if (f.numbers.has(input.number)) bad("number", `account ${input.number} exists already`);
-  } else if (input.number !== e.number) bad("number", "the account number can't change; add a new account instead");
-  if (!input.name.trim()) bad("name", "a name is required");
-  if (!ACCOUNT_TYPES.includes(input.type)) bad("type", `unknown account type ${String(input.type)}`);
-  if (input.taxCode !== null && !f.taxCodes.has(input.taxCode)) bad("tax_code", `unknown tax code ${input.taxCode}`);
-  if (input.color != null && !(ACCOUNT_COLORS as readonly string[]).includes(input.color)) bad("color", `unknown colour ${input.color}`);
-  if (input.auto && input.taxCode === null) bad("auto", "an automatic account needs a tax code");
+      bad("number", `the account number must have ${f.numberLength} digits`, "acc_digits", { n: String(f.numberLength) });
+    else if (f.numbers.has(input.number)) bad("number", `account ${input.number} exists already`, "acc_exists", { account: input.number });
+  } else if (input.number !== e.number) bad("number", "the account number can't change; add a new account instead", "acc_number_fixed");
+  if (!input.name.trim()) bad("name", "a name is required", "acc_name");
+  if (!ACCOUNT_TYPES.includes(input.type)) bad("type", `unknown account type ${String(input.type)}`, "acc_type", { value: String(input.type) });
+  if (input.taxCode !== null && !f.taxCodes.has(input.taxCode)) bad("tax_code", `unknown tax code ${input.taxCode}`, "unknown_tax_code", { taxCode: input.taxCode });
+  if (input.color != null && !(ACCOUNT_COLORS as readonly string[]).includes(input.color)) bad("color", `unknown colour ${input.color}`, "acc_color", { value: input.color });
+  if (input.auto && input.taxCode === null) bad("auto", "an automatic account needs a tax code", "acc_auto");
   if (input.reportPosition !== null && !f.positions.has(input.reportPosition))
-    bad("report_position", `unknown report position ${input.reportPosition}`);
+    bad("report_position", `unknown report position ${input.reportPosition}`, "acc_position", { value: String(input.reportPosition) });
   if (input.reportPosition === null && !f.rangePosition && input.type !== "closing")
-    bad("report_position", "a report position is required");
+    bad("report_position", "a report position is required", "acc_position_required");
 
   if (e && f.used) {
     const locked = "the account has posted bookings; only the name can change";
-    if (input.type !== e.type) bad("type", locked);
-    if (input.taxCode !== e.taxCode || input.auto !== e.auto) bad("tax_code", locked);
-    if (input.reportPosition !== e.reportPosition) bad("report_position", locked);
-    if (!input.active && e.active) bad("active", locked);
+    if (input.type !== e.type) bad("type", locked, "acc_locked");
+    if (input.taxCode !== e.taxCode || input.auto !== e.auto) bad("tax_code", locked, "acc_locked");
+    if (input.reportPosition !== e.reportPosition) bad("report_position", locked, "acc_locked");
+    if (!input.active && e.active) bad("active", locked, "acc_locked");
   }
   if (!input.active && (!e || e.active) && f.roles.length > 0)
-    bad("active", `the account has the system role ${f.roles.join(", ")} and must stay active`);
+    bad("active", `the account has the system role ${f.roles.join(", ")} and must stay active`, "acc_role_active", { roles: f.roles.join(", ") });
   return issues;
 }

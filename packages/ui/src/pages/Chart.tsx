@@ -1,3 +1,4 @@
+import { issueText } from "../issues";
 import { ChangeTable, ErrorNotice, SaveActions } from "../components/SaveFlow";
 import { ColorPicker } from "../components/ColorPicker";
 import { markStyle } from "../theme/marks";
@@ -221,7 +222,7 @@ export function AccountForm(p: {
       }
     },
   });
-  const issue = (path: string) => result?.issues.filter((i) => i.path === path).map((i) => i.message).join("; ");
+  const issue = (path: string) => result?.issues.filter((i) => i.path === path).map((i) => issueText(t, i)).join("; ");
   const field = (path: string, label: string, control: React.ReactNode) => (
     <label className="flex flex-col gap-1 text-sm text-muted">
       {label}

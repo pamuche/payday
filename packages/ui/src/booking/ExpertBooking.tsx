@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -153,7 +155,7 @@ export function ExpertBooking({
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-sm text-muted">
               {t("book.date")}
-              <input data-testid="expert-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
+              <DateInput data-testid="expert-date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
             </label>
             <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm text-muted">
               {t("book.text")}
@@ -319,7 +321,7 @@ export function ExpertBooking({
         </p>
       )}
       {done?.kind === "draft" && <p role="status" className="rounded-sm border border-border bg-subtle px-3 py-2 text-sm">{t("book.draftSaved")}</p>}
-      {failure && <Notice tone="error">{failureIssues?.map((i) => i.message).join(" · ") ?? failure.message}</Notice>}
+      {failure && <Notice tone="error">{failureIssues?.map((i) => issueText(t, i)).join(" · ") ?? failure.message}</Notice>}
     </div>
   );
 }

@@ -13,7 +13,7 @@ test("chart: add an account, use it in a booking, rename it; role accounts stay 
   await page.getByTestId("acc-number").fill("53");
   await page.getByTestId("acc-name").fill("Werbung");
   await page.getByTestId("acc-check").click();
-  await expect(page.getByTestId("account-form")).toContainText("3 digits");
+  await expect(page.getByTestId("account-form")).toContainText("3 Stellen");
   await page.getByTestId("acc-number").fill("532");
   await page.getByTestId("acc-position").selectOption("guv.6");
   await page.getByTestId("acc-check").click();
@@ -45,6 +45,6 @@ test("chart: add an account, use it in a booking, rename it; role accounts stay 
   await page.getByTestId("chart-edit-210").click();
   await page.getByTestId("acc-active").uncheck();
   await page.getByTestId("acc-check").click();
-  await expect(page.getByTestId("account-form")).toContainText("must stay active");
+  await expect(page.getByTestId("account-form")).toContainText("muss aktiv bleiben");
   await expect(page.getByTestId("acc-save")).toHaveCount(0);
 });

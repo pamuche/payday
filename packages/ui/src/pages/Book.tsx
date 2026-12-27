@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -184,7 +186,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-sm text-muted">
               {t("book.date")}
-              <input data-testid="book-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
+              <DateInput data-testid="book-date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
             </label>
             <label className="flex flex-col gap-1 text-sm text-muted">
               {t("book.amount")}
@@ -293,7 +295,7 @@ function SimpleBooking({ companyId }: { companyId: string }) {
           </p>
         )}
         {done?.kind === "draft" && <p role="status" data-testid="book-draft-done" className="rounded-sm border border-border bg-subtle px-3 py-2 text-sm">{t("book.draftSaved")}</p>}
-        {failure && <Notice tone="error">{failureIssues?.map((i) => i.message).join(" · ") ?? failure.message}</Notice>}
+        {failure && <Notice tone="error">{failureIssues?.map((i) => issueText(t, i)).join(" · ") ?? failure.message}</Notice>}
       </div>
     </div>
   );

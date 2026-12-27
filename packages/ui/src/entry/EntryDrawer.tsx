@@ -1,3 +1,4 @@
+import { DateInput } from "../components/DateInput";
 import { AccountName } from "./accountLines";
 import { SignedAmount } from "../components/Amount";
 import { useEffect, useMemo, useState } from "react";
@@ -233,7 +234,7 @@ function EntryDetail(p: {
         >
           <label className="grid gap-1">
             <span className="text-muted">{t("journal.stornoDate")}</span>
-            <input data-testid="storno-date" type="date" required className={INPUT} value={date} min={e.date} onChange={(ev) => setDate(ev.target.value)} />
+            <DateInput data-testid="storno-date" required className={INPUT} value={date} min={e.date} onChange={(ev) => setDate(ev.target.value)} />
           </label>
           <label className="grid flex-1 gap-1">
             <span className="text-muted">{t("journal.stornoTextLabel")}</span>

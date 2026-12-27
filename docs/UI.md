@@ -46,3 +46,8 @@ in light and dark mode, in an 800 px wide window:
 - **Narrow window:** the page never scrolls sideways.
 - **Dark mode:** the screen works in dark mode.
 - **Errors and empty states:** as above.
+
+## Language
+
+- Dates are entered with `DateInput` (TT.MM.JJJJ in German, ISO also accepted; the value stays ISO). No `type="date"` fields.
+- Problems from the core are shown with `issueText(t, issue)`: the core sends `code` + `params`; every code needs a German and an English text under `issue.` (checked by packages/ui/test/issues.test.ts).

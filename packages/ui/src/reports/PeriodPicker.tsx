@@ -1,3 +1,4 @@
+import { DateInput } from "../components/DateInput";
 import { useTranslation } from "react-i18next";
 import { useFiscalYear } from "../fiscal-year";
 import { periodsOf } from "./period";
@@ -52,9 +53,8 @@ export function PeriodPicker({ value, onChange }: { value: Range | undefined; on
       </select>
       {fy && value && (
         <>
-          <input
+          <DateInput
             data-testid="period-from"
-            type="date"
             aria-label={t("journal.filter.from")}
             className={INPUT}
             min={fy.start}
@@ -63,9 +63,8 @@ export function PeriodPicker({ value, onChange }: { value: Range | undefined; on
             onChange={(e) => e.target.value && onChange({ from: e.target.value, to: value.to < e.target.value ? e.target.value : value.to })}
           />
           <span className="text-muted">–</span>
-          <input
+          <DateInput
             data-testid="period-to"
-            type="date"
             aria-label={t("journal.filter.to")}
             className={INPUT}
             min={value.from}

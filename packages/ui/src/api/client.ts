@@ -73,6 +73,8 @@ export interface Catalog {
 export interface ConfigIssueDto {
   path: string;
   message: string;
+  code?: string;
+  params?: Record<string, string>;
 }
 
 export interface ConfigChangeDto {
@@ -83,7 +85,7 @@ export interface ConfigChangeDto {
 export interface RawConfigDto {
   config: Record<string, unknown>;
   version: number;
-  locks: { path: string; reason: string }[];
+  locks: { path: string; reason: string; code?: string; params?: Record<string, string> }[];
   postedUntil: string | null;
 }
 export interface ConfigUpdateDto {
@@ -410,6 +412,7 @@ export interface FiscalYearDto {
 export interface LedgerIssueDto {
   code: string;
   message: string;
+  params?: Record<string, string>;
   line?: number;
 }
 export type PreviewDto = { ok: true; value: PreparedDto } | { ok: false; issues: LedgerIssueDto[] };

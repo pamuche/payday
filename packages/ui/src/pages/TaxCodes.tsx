@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { ChangeTable, ErrorNotice, SaveActions } from "../components/SaveFlow";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -123,7 +125,7 @@ function RateEditor(p: { companyId: string; file: string; code: string; rates: P
         return (
           <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted">{t("taxCodes.from")}</span>
-            <input type="date" data-testid={`rate-${i}-from`} value={r.from} disabled={lock} onChange={(e) => set((o) => o.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className={INPUT} />
+            <DateInput data-testid={`rate-${i}-from`} value={r.from} disabled={lock} onChange={(e) => set((o) => o.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} className={INPUT} />
             <input
               data-testid={`rate-${i}-rate`}
               aria-label={t("taxCodes.rate")}
@@ -145,7 +147,7 @@ function RateEditor(p: { companyId: string; file: string; code: string; rates: P
       <div>
         <Button data-testid="rate-add" onClick={() => set((o) => [...o, { from: "", rate: o[o.length - 1]?.rate ?? "" }])}>{t("taxCodes.addPeriod")}</Button>
       </div>
-      {result && result.issues.length > 0 && <Notice tone="error">{result.issues.map((i) => `${i.path}: ${i.message}`).join(" · ")}</Notice>}
+      {result && result.issues.length > 0 && <Notice tone="error">{result.issues.map((i) => issueText(t, i)).join(" · ")}</Notice>}
       {ready && (
         <ChangeTable testId="rate-changes" changes={result.changes} />
       )}

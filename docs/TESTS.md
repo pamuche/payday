@@ -289,6 +289,22 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 |---|---|
 | January fixture | the 30 bookings of Monat GmbH (`tests/fixtures/tenants/demo/companies/monat-gmbh/bookings-2026-01.csv`) are posted through the API with numbers 1–30, and the January SuSa equals `tests/fixtures/expected/monat-gmbh/susa-2026-01.csv` (calculated outside PayDay, awaiting the owner's review) |
 
+**[issues.test.ts](../packages/ui/test/issues.test.ts)** — core error messages in the app language
+
+| Test | What it protects |
+|---|---|
+| finds the codes | every `code` the core reports (ledger, settings, accounts, tax rates) is collected from the core sources |
+| de / en | every code has a German and an English text (`issue.<code>`), so no English core message shows in the German app |
+
+**[dates.test.ts](../packages/ui/test/dates.test.ts)** — date text in the app language
+
+| Test | What it protects |
+|---|---|
+| reads German and ISO | 15.01.2026, 1.2.26 and 2026-03-09 become ISO dates |
+| refuses wrong dates | 31.02., month 13, partial or empty text give no date |
+| shows by language | TT.MM.JJJJ in German, ISO in English |
+| round trip | every day of a leap year survives format → parse |
+
 **[i18n.test.ts](../packages/ui/test/i18n.test.ts)** — translations
 
 | Test | What it protects |
@@ -655,6 +671,14 @@ Run: `make test-file F=packages/ui/test/overview.test.ts`
 | Test | What it protects |
 |---|---|
 | balances, result, drafts, latest | after a sale of 238,00 and costs of 38,00 the overview shows Umsatz, Kosten and Ergebnis 200,00 for the year and the month, liquidity 200,00 with the Girokonto, one waiting draft and both bookings in "Letzte Buchungen" |
+
+**[language.spec.ts](../tests/e2e/language.spec.ts)** — date fields in the app language (M2.5)
+
+| Test | What it protects |
+|---|---|
+| German and English date field | German shows TT.MM.JJJJ (3.2.26 becomes 03.02.2026), ISO is accepted, an impossible date is marked invalid, a booking posts with the date; English shows ISO |
+
+German core error texts in the screens are checked in chart.spec.ts ("3 Stellen", "muss aktiv bleiben") and tax-codes.spec.ts (locked rates, date shown as 01.03.2026).
 
 **[ui-checklist.spec.ts](../tests/e2e/ui-checklist.spec.ts)** — the UI checklist of [UI.md](UI.md) on every screen (M2.5)
 

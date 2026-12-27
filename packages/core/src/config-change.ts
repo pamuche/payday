@@ -54,21 +54,26 @@ export interface ConfigLockFacts {
 
 export interface ConfigLock {
   path: string;
+  /** English text; screens translate `code` with `params`. */
   reason: string;
+  code?: string;
+  params?: Record<string, string>;
 }
 
 /** Settings that can't be changed now, with the reason (shown in the screens, enforced by the server). */
 export function configLocks(cfg: CompanyConfig, facts: ConfigLockFacts): ConfigLock[] {
   const locks: ConfigLock[] = [
-    { path: "chart", reason: "the chart of accounts is installed; accounts are added and renamed in the chart screen" },
+    { path: "chart", reason: "the chart of accounts is installed; accounts are added and renamed in the chart screen", code: "lock_chart" },
   ];
   if (facts.postedUntil) {
-    locks.push({ path: "fiscal_year", reason: `bookings are posted (up to ${facts.postedUntil}); the fiscal year can't change any more` });
+    locks.push({ path: "fiscal_year", reason: `bookings are posted (up to ${facts.postedUntil}); the fiscal year can't change any more`, code: "cfg_fy_locked", params: { date: facts.postedUntil } });
     const used = cfg.vat.filter((v) => v.validFrom <= facts.postedUntil!);
     if (used.length)
       locks.push({
         path: "vat",
         reason: `VAT settings in force up to ${facts.postedUntil} are used by posted bookings; add a new setting from a later date`,
+        code: "lock_vat",
+        params: { date: facts.postedUntil },
       });
   }
   return locks;
@@ -81,18 +86,20 @@ export function configLocks(cfg: CompanyConfig, facts: ConfigLockFacts): ConfigL
 export function checkConfigChange(before: CompanyConfig, after: CompanyConfig, facts: ConfigLockFacts): ConfigIssue[] {
   const issues: ConfigIssue[] = [];
   if (after.chart !== before.chart)
-    issues.push({ path: "chart", message: "the chart of accounts can't be exchanged once installed" });
+    issues.push({ path: "chart", message: "the chart of accounts can't be exchanged once installed", code: "cfg_chart_fixed" });
   const mode = GobdPolicy.canSwitchMode(before.gobdMode, after.gobdMode, facts.currentYearClosed);
-  if (!mode.allowed) issues.push({ path: "gobd_mode", message: mode.reason });
+  if (!mode.allowed) issues.push({ path: "gobd_mode", message: mode.reason, code: "cfg_mode_switch" });
   if (facts.postedUntil) {
     if (JSON.stringify(after.fiscalYear) !== JSON.stringify(before.fiscalYear))
-      issues.push({ path: "fiscal_year", message: `bookings are posted (up to ${facts.postedUntil}); the fiscal year can't change any more` });
+      issues.push({ path: "fiscal_year", message: `bookings are posted (up to ${facts.postedUntil}); the fiscal year can't change any more`, code: "cfg_fy_locked", params: { date: facts.postedUntil } });
     const until = facts.postedUntil;
     const used = (c: CompanyConfig) => JSON.stringify(c.vat.filter((v) => v.validFrom <= until));
     if (used(after) !== used(before))
       issues.push({
         path: "vat",
         message: `VAT settings in force up to ${until} are used by posted bookings; add a new setting with a later "valid from" instead`,
+        code: "cfg_vat_locked",
+        params: { date: until },
       });
   }
   return issues;

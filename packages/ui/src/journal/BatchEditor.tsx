@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -56,7 +58,7 @@ export function BatchEditor(p: {
           <label className="flex items-center gap-2">
             <input type="checkbox" data-testid="batch-date-on" checked={form.dateOn} onChange={(e) => set({ dateOn: e.target.checked })} />
             <span className="w-28">{t("batch.date")}</span>
-            <input type="date" data-testid="batch-date" className={INPUT} disabled={!form.dateOn} value={form.date} onChange={(e) => set({ date: e.target.value })} />
+            <DateInput data-testid="batch-date" className={INPUT} disabled={!form.dateOn} value={form.date} onChange={(e) => set({ date: e.target.value })} />
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" data-testid="batch-text-on" checked={form.textOn} onChange={(e) => set({ textOn: e.target.checked })} />
@@ -185,7 +187,7 @@ export function BatchPreview({ companyId, result, byNo, lang }: { companyId: str
               <td className="num py-1.5 pr-3 text-left">{i.number ? `${i.fiscalYear}/${i.number}` : t("batch.draft")}</td>
               <td className="py-1.5 pr-3" data-testid="batch-action">
                 {i.issues.length ? (
-                  <span className="text-danger">{i.issues.map((x) => x.message).join(" · ")}</span>
+                  <span className="text-danger">{i.issues.map((x) => issueText(t, x)).join(" · ")}</span>
                 ) : (
                   <>
                     {t(`batch.actions.${i.action}`)}

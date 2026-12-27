@@ -1,3 +1,4 @@
+import { issueText } from "../issues";
 import { useTranslation } from "react-i18next";
 import type { Account, PreviewDto } from "../api/client";
 import { formatCents } from "./format";
@@ -11,7 +12,7 @@ export function Preview({ data, pending, byNo, lang, empty }: { data: PreviewDto
   if (!data.ok)
     return (
       <ul data-testid="book-issues" className="list-disc pl-5 text-sm text-danger">
-        {data.issues.map((i, n) => <li key={n}>{i.message}</li>)}
+        {data.issues.map((i, n) => <li key={n}>{issueText(t, i)}</li>)}
       </ul>
     );
   const sum = (side: string) => data.value.lines.filter((l) => l.side === side).reduce((a, l) => a + BigInt(l.amount), 0n);

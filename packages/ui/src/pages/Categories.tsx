@@ -1,3 +1,5 @@
+import { DateInput } from "../components/DateInput";
+import { issueText } from "../issues";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -77,17 +79,17 @@ function CategoryEditor({ companyId }: { companyId: string }) {
           <div className="flex gap-2">
             <label className="flex flex-1 flex-col gap-1 text-muted">
               {t("categories.activeFrom")}
-              <input type="date" className={INPUT} value={r.activeFrom} onChange={(e) => update(r.key, { activeFrom: e.target.value })} />
+              <DateInput className={INPUT} value={r.activeFrom} onChange={(e) => update(r.key, { activeFrom: e.target.value })} />
             </label>
             <label className="flex flex-1 flex-col gap-1 text-muted">
               {t("categories.activeTo")}
-              <input type="date" className={INPUT} value={r.activeTo} onChange={(e) => update(r.key, { activeTo: e.target.value })} />
+              <DateInput className={INPUT} value={r.activeTo} onChange={(e) => update(r.key, { activeTo: e.target.value })} />
             </label>
           </div>
           {issuesOf(i).length > 0 && (
             <ul className="col-span-full list-disc pl-5 text-danger">
               {issuesOf(i).map((x, n) => (
-                <li key={n}>{x.message}</li>
+                <li key={n}>{issueText(t, x)}</li>
               ))}
             </ul>
           )}

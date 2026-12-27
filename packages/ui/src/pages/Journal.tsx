@@ -1,3 +1,5 @@
+import i18next from "i18next";
+import { issueText } from "../issues";
 import { BatchBar } from "../components/BatchBar";
 import { AccountLinks, editableSubRows } from "../entry/accountLines";
 import { accountSubRows } from "../entry/accountLines";
@@ -45,7 +47,7 @@ export function JournalPage() {
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     const issues = (e.body as { issues?: LedgerIssueDto[] } | undefined)?.issues;
-    if (issues?.length) return issues.map((i) => i.message).join(" · ");
+    if (issues?.length) return issues.map((i) => issueText(i18next.t, i)).join(" · ");
   }
   return e instanceof Error ? e.message : String(e);
 }
