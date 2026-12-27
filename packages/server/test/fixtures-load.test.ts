@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBundleOrThrow } from "@payday/data";
@@ -11,6 +12,13 @@ import { harnesses } from "../../db/test/harness.js";
 // a company whose chart isn't installed is skipped with a reason.
 const root = fileURLToPath(new URL("../../../tests/fixtures/", import.meta.url));
 const data = loadBundleOrThrow(readAllData());
+// Calculated outside PayDay; never change these files to make a test pass.
+const expected = (path: string) =>
+  readFileSync(`${root}expected/${path}`, "utf8")
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((l) => l.split(";"));
 
 for (const h of harnesses) {
   describe(`fixtures:load (${h.name})`, () => {
@@ -50,7 +58,7 @@ for (const h of harnesses) {
     it("Vermögen GmbH: four years without VAT in relaxed mode, numbers per year, no tax lines", async () => {
       const all = fixtureCompanies(root);
       const r = await loadFixtureCompany(app, tenant, all.get("vermoegen-gmbh")!);
-      expect(r).toEqual({ name: "Vermögen GmbH", status: "loaded", bookings: 140, partners: 9 });
+      expect(r).toEqual({ name: "Vermögen GmbH", status: "loaded", bookings: 399, partners: 12 });
       const H = { "x-payday-tenant": tenant };
       const co = (await app.inject({ url: "/api/companies", headers: H })).json().find((c: { name: string }) => c.name === "Vermögen GmbH").id;
       const cfg = (await app.inject({ url: `/api/companies/${co}/config`, headers: H })).json();
@@ -64,11 +72,52 @@ for (const h of harnesses) {
         ["2024", false],
         ["2023", true],
       ]);
-      for (const [fy, count] of [["2023-03-01", 32], ["2024-01-01", 36], ["2026-01-01", 36]] as const) {
+      for (const [fy, count] of [["2023-03-01", 88], ["2024-01-01", 104], ["2025-01-01", 105], ["2026-01-01", 102]] as const) {
         const entries = (await app.inject({ url: `/api/companies/${co}/entries?fy=${fy}`, headers: H })).json();
         expect(entries.map((e: { number: number }) => e.number).sort((a: number, b: number) => a - b)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
         expect(entries.flatMap((e: { lines: { kind: string }[] }) => e.lines).some((l: { kind: string }) => l.kind === "tax")).toBe(false);
       }
+    });
+
+    it("Debitoren and Kreditoren: balances per contact equal the expected files and add up to the Sammelkonto", async () => {
+      const H = { "x-payday-tenant": tenant };
+      const companies = (await app.inject({ url: "/api/companies", headers: H })).json() as { id: string; name: string }[];
+      for (const [name, folder, period, from, to] of [
+        ["Monat GmbH", "monat-gmbh", "2026-01", "2026-01-01", "2026-01-31"],
+        ["Vermögen GmbH", "vermoegen-gmbh", "2023", "2023-03-01", "2023-12-31"],
+        ["Vermögen GmbH", "vermoegen-gmbh", "2024", "2024-01-01", "2024-12-31"],
+        ["Vermögen GmbH", "vermoegen-gmbh", "2025", "2025-01-01", "2025-12-31"],
+        ["Vermögen GmbH", "vermoegen-gmbh", "2026", "2026-01-01", "2026-12-31"],
+      ] as const) {
+        const co = companies.find((c) => c.name === name)!.id;
+        const get = async (path: string) => (await app.inject({ url: `/api/companies/${co}/${path}`, headers: H })).json();
+        const partyName = new Map(((await get("parties")) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
+        type Row = { kind: string; number?: string; partyId: string | null; opening: string; debit: string; credit: string; closing: string };
+        const rows = (await get(`personal-balances?from=${from}&to=${to}`)).rows as Row[];
+        expect(rows.every((r) => r.partyId && r.opening === "0"), `${name} ${period}: every line has a contact`).toBe(true);
+        const got = rows.map((r) => [r.kind, r.number, partyName.get(r.partyId!), r.debit, r.credit, r.closing]);
+        const want = expected(`${folder}/personenkonten-${period}.csv`);
+        expect(got.sort((a, b) => (a[1]! < b[1]! ? -1 : 1)), `${name} ${period}`).toEqual(want.filter((r) => r[1] !== "total"));
+
+        const susa = await get(`susa?from=${from}&to=${to}`);
+        const accounts = susa.rows.map((r: Row & { account: string }) => [r.account, r.opening, r.debit, r.credit, r.closing]);
+        expect(accounts, `${name} ${period} SuSa`).toEqual(
+          expected(`${folder}/susa-${period}.csv`).filter((r) => r[0] !== "total").map(([a, , o, d, c, s]) => [a, o, d, c, s]),
+        );
+        for (const [kind, role] of [["debitor", "forderungen_ll"], ["kreditor", "verbindlichkeiten_ll"]] as const) {
+          const total = want.find((r) => r[0] === kind && r[1] === "total")!;
+          const collective = data.charts.get("testframe")!.roles[role];
+          expect(accounts.find((r: string[]) => r[0] === collective)?.slice(2), `${name} ${period} ${kind}`).toEqual(total.slice(3));
+        }
+      }
+    });
+
+    it("asNew loads a company that is already there again under the next free name", async () => {
+      const dir = fixtureCompanies(root).get("sandbox-gmbh")!;
+      expect((await loadFixtureCompany(app, tenant, dir, { asNew: true })).name).toBe("Sandbox GmbH");
+      expect(await loadFixtureCompany(app, tenant, dir)).toMatchObject({ name: "Sandbox GmbH", status: "exists" });
+      expect(await loadFixtureCompany(app, tenant, dir, { asNew: true })).toMatchObject({ name: "Sandbox GmbH (2)", status: "loaded" });
+      expect(await loadFixtureCompany(app, tenant, dir, { asNew: true })).toMatchObject({ name: "Sandbox GmbH (3)", status: "loaded" });
     });
 
     it("a company on a chart that isn't installed is skipped", async () => {

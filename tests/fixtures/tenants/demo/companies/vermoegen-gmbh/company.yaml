@@ -1,6 +1,10 @@
 # Several years without VAT in relaxed GoBD mode: a small asset-holding GmbH that lets flats
 # (residential letting is VAT-exempt, § 4 Nr. 12 UStG, so no VAT at all). Founded on 1 March 2023
 # with a short first fiscal year. Bookings: bookings-<year>.csv (load with `make fixtures`).
+# Debitoren: every rent is an invoice per tenant (Forderungen), then a payment. Kreditoren: supplier
+# invoices, then payments. Special cases: late, partial, combined and excess payment, credit notes,
+# instalments, a change of tenant, a contact that is both Debitor and Kreditor, open items at the end
+# of 2026. Only the bank and the DIY store are paid at once (no Personenkonto).
 name: "Vermögen GmbH"
 legal_form: gmbh
 size_class: kleinst

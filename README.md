@@ -67,11 +67,12 @@ After changing dependencies: `pd pnpm install` (or `make install`).
 ```bash
 make fixtures                   # all fixture companies of tests/fixtures/tenants/demo
 make fixtures NAME=monat-gmbh   # one company (several: NAME="monat-gmbh sandbox-gmbh")
+make fixtures NAME=vermoegen-gmbh NEW=1   # load it again as "Vermögen GmbH (2)", e.g. after the fixture changed
 ```
 
-Fixture companies: `monat-gmbh` (one January with VAT, test chart), `vermoegen-gmbh` (2023–2026 without VAT, relaxed GoBD mode, short first year), `sandbox-gmbh`, and on SKR04 `muster-gmbh` and `hausprojekt-gmbh`.
+Fixture companies: `monat-gmbh` (one January with VAT, test chart), `vermoegen-gmbh` (2023–2026 without VAT, relaxed GoBD mode, short first year; tenants as Debitoren, suppliers as Kreditoren, with open items at the end of 2026), `sandbox-gmbh`, and on SKR04 `muster-gmbh` and `hausprojekt-gmbh`.
 
-Each company is created from its `company.yaml`, and its `bookings-*.csv` are posted through the normal API (gapless numbers, hash chain, all checks). A company that already exists is left unchanged; one whose chart isn't installed (SKR04) is skipped with a note. The command only writes to the dev database of `compose.dev.yml`.
+Each company is created from its `company.yaml`, and its `bookings-*.csv` are posted through the normal API (gapless numbers, hash chain, all checks). A company that already exists is left unchanged (unless `NEW=1`); one whose chart isn't installed (SKR04) is skipped with a note. The command only writes to the dev database of `compose.dev.yml`.
 
 ## Web version (production-like)
 

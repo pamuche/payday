@@ -28,16 +28,27 @@ const rows = (text: string) =>
     .filter((l) => l.trim())
     .map((l) => l.split(";"));
 
-export async function loadFixtureCompany(app: FastifyInstance, tenantId: string, dir: string): Promise<FixtureResult> {
+/**
+ * `asNew`: when the company exists already, load it again under the next free name ("… (2)"), because
+ * a company with posted bookings can't be deleted or replaced.
+ */
+export async function loadFixtureCompany(app: FastifyInstance, tenantId: string, dir: string, opts: { asNew?: boolean } = {}): Promise<FixtureResult> {
   const config = parseYaml(readFileSync(join(dir, "company.yaml"), "utf8")) as Record<string, unknown>;
-  const name = String(config.name);
+  let name = String(config.name);
   const call = async (method: "GET" | "POST", url: string, payload?: object) => {
     const r = await app.inject({ method, url, headers: { "x-payday-tenant": tenantId }, ...(payload ? { payload } : {}) });
     return { status: r.statusCode, body: r.json() as unknown, text: r.body };
   };
 
   const existing = (await call("GET", "/api/companies")).body as { name: string }[];
-  if (existing.some((c) => c.name === name)) return { name, status: "exists", bookings: 0 };
+  const taken = new Set(existing.map((c) => c.name));
+  if (taken.has(name)) {
+    if (!opts.asNew) return { name, status: "exists", bookings: 0 };
+    let n = 2;
+    while (taken.has(`${name} (${n})`)) n++;
+    name = `${name} (${n})`;
+    config.name = name;
+  }
   const catalog = (await call("GET", "/api/catalog")).body as { charts: { id: string }[] };
   if (!catalog.charts.some((c) => c.id === config.chart))
     return { name, status: "skipped", reason: `chart ${String(config.chart)} is not installed (SKR04: pnpm data:skr04)`, bookings: 0 };

@@ -1,37 +1,105 @@
 nr;date;text;debit;credit;gross;tax_code;partner
-1;2024-01-03;Mieteingang Wohnungen 01/2024;100;402;1.800,00;;mieter
-2;2024-01-28;Kontoführung 01/2024;590;100;9,90;;bank
-3;2024-02-03;Mieteingang Wohnungen 02/2024;100;402;1.800,00;;mieter
-4;2024-02-15;Steuerberater Jahresabschluss 2023;220;100;1.500,00;;stb
-5;2024-02-28;Kontoführung 02/2024;590;100;9,90;;bank
-6;2024-03-03;Mieteingang Wohnungen 03/2024;100;402;1.800,00;;mieter
-7;2024-03-15;Hausverwaltung Quartal 1;531;100;450,00;;hv
-8;2024-03-28;Kontoführung 03/2024;590;100;9,90;;bank
-9;2024-04-03;Mieteingang Wohnungen 04/2024;100;402;1.800,00;;mieter
-10;2024-04-28;Kontoführung 04/2024;590;100;9,90;;bank
-11;2024-05-03;Mieteingang Wohnungen 05/2024;100;402;1.800,00;;mieter
-12;2024-05-20;Gebäudeversicherung 2024;531;100;612,00;;versicherung
-13;2024-05-28;Kontoführung 05/2024;590;100;9,90;;bank
-14;2024-06-03;Mieteingang Wohnungen 06/2024;100;402;1.800,00;;mieter
-15;2024-06-15;Hausverwaltung Quartal 2;531;100;450,00;;hv
-16;2024-06-28;Kontoführung 06/2024;590;100;9,90;;bank
-17;2024-07-03;Mieteingang Wohnungen 07/2024;100;402;1.800,00;;mieter
-18;2024-07-10;Erstattung Nebenkosten Vorjahr;100;410;314,50;;hv
-19;2024-07-28;Kontoführung 07/2024;590;100;9,90;;bank
-20;2024-08-03;Mieteingang Wohnungen 08/2024;100;402;1.800,00;;mieter
-21;2024-08-11;Malerarbeiten Treppenhaus;531;200;925,00;;maler
-22;2024-08-28;Kontoführung 08/2024;590;100;9,90;;bank
-23;2024-08-30;Zahlung Handwerker;200;100;925,00;;heizung
-24;2024-09-03;Mieteingang Wohnungen 09/2024;100;402;1.800,00;;mieter
-25;2024-09-15;Hausverwaltung Quartal 3;531;100;450,00;;hv
-26;2024-09-28;Kontoführung 09/2024;590;100;9,90;;bank
-27;2024-10-03;Mieteingang Wohnungen 10/2024;100;402;1.800,00;;mieter
-28;2024-10-28;Kontoführung 10/2024;590;100;9,90;;bank
-29;2024-11-02;Barentnahme für Kleinteile;105;100;200,00;;
-30;2024-11-03;Mieteingang Wohnungen 11/2024;100;402;1.800,00;;mieter
-31;2024-11-05;Kleinteile Baumarkt (bar);531;105;88,90;;baumarkt
-32;2024-11-28;Kontoführung 11/2024;590;100;9,90;;bank
-33;2024-12-03;Mieteingang Wohnungen 12/2024;100;402;1.800,00;;mieter
-34;2024-12-15;Hausverwaltung Quartal 4;531;100;450,00;;hv
-35;2024-12-28;Kontoführung 12/2024;590;100;9,90;;bank
-36;2024-12-31;Rückstellung Jahresabschluss 2024;531;220;1.500,00;;
+1;2024-01-01;Miete 01/2024 Wohnung 1 Keller;110;402;650,00;;keller
+2;2024-01-01;Miete 01/2024 Wohnung 2 Demir;110;402;550,00;;demir
+3;2024-01-01;Miete 01/2024 Wohnung 3 Wagner;110;402;600,00;;wagner
+4;2024-01-03;Mieteingang 01/2024 Keller;100;110;650,00;;keller
+5;2024-01-03;Mieteingang 01/2024 Demir;100;110;550,00;;demir
+6;2024-01-03;Mieteingang 01/2024 Wagner;100;110;600,00;;wagner
+7;2024-01-28;Kontoführung 01/2024;590;100;9,90;;bank
+8;2024-02-01;Miete 02/2024 Wohnung 1 Keller;110;402;650,00;;keller
+9;2024-02-01;Miete 02/2024 Wohnung 2 Demir;110;402;550,00;;demir
+10;2024-02-01;Miete 02/2024 Wohnung 3 Wagner;110;402;600,00;;wagner
+11;2024-02-03;Mieteingang 02/2024 Keller;100;110;650,00;;keller
+12;2024-02-03;Mieteingang 02/2024 Demir;100;110;550,00;;demir
+13;2024-02-03;Mieteingang 02/2024 Wagner;100;110;600,00;;wagner
+14;2024-02-15;Rechnung Steuerberater Jahresabschluss 2023;220;200;1.500,00;;stb
+15;2024-02-28;Kontoführung 02/2024;590;100;9,90;;bank
+16;2024-03-01;Miete 03/2024 Wohnung 1 Keller;110;402;650,00;;keller
+17;2024-03-01;Miete 03/2024 Wohnung 2 Demir;110;402;550,00;;demir
+18;2024-03-01;Miete 03/2024 Wohnung 3 Wagner;110;402;600,00;;wagner
+19;2024-03-01;Zahlung Steuerberater Jahresabschluss 2023;200;100;1.500,00;;stb
+20;2024-03-03;Mieteingang 03/2024 Keller;100;110;650,00;;keller
+21;2024-03-03;Mieteingang 03/2024 Demir;100;110;550,00;;demir
+22;2024-03-03;Mieteingang 03/2024 Wagner;100;110;600,00;;wagner
+23;2024-03-15;Rechnung Hausverwaltung Quartal 1;531;200;450,00;;hv
+24;2024-03-25;Zahlung Hausverwaltung Quartal 1;200;100;450,00;;hv
+25;2024-03-28;Kontoführung 03/2024;590;100;9,90;;bank
+26;2024-04-01;Miete 04/2024 Wohnung 1 Keller;110;402;650,00;;keller
+27;2024-04-01;Miete 04/2024 Wohnung 2 Demir;110;402;550,00;;demir
+28;2024-04-01;Miete 04/2024 Wohnung 3 Wagner;110;402;600,00;;wagner
+29;2024-04-03;Mieteingang 04/2024 Keller;100;110;650,00;;keller
+30;2024-04-03;Mieteingang 04/2024 Demir;100;110;550,00;;demir
+31;2024-04-03;Mieteingang 04/2024 Wagner;100;110;600,00;;wagner
+32;2024-04-28;Kontoführung 04/2024;590;100;9,90;;bank
+33;2024-05-01;Miete 05/2024 Wohnung 1 Keller;110;402;650,00;;keller
+34;2024-05-01;Miete 05/2024 Wohnung 2 Demir;110;402;550,00;;demir
+35;2024-05-01;Miete 05/2024 Wohnung 3 Wagner;110;402;600,00;;wagner
+36;2024-05-03;Teilzahlung Miete 05/2024 Keller;100;110;400,00;;keller
+37;2024-05-03;Mieteingang 05/2024 Demir;100;110;550,00;;demir
+38;2024-05-03;Mieteingang 05/2024 Wagner;100;110;600,00;;wagner
+39;2024-05-20;Rechnung Gebäudeversicherung 2024;531;200;612,00;;versicherung
+40;2024-05-21;Restzahlung Miete 05/2024 Keller;100;110;250,00;;keller
+41;2024-05-28;Kontoführung 05/2024;590;100;9,90;;bank
+42;2024-06-01;Miete 06/2024 Wohnung 1 Keller;110;402;650,00;;keller
+43;2024-06-01;Miete 06/2024 Wohnung 2 Demir;110;402;550,00;;demir
+44;2024-06-01;Miete 06/2024 Wohnung 3 Wagner;110;402;600,00;;wagner
+45;2024-06-03;Mieteingang 06/2024 Keller;100;110;650,00;;keller
+46;2024-06-03;Mieteingang 06/2024 Demir;100;110;550,00;;demir
+47;2024-06-03;Mieteingang 06/2024 Wagner;100;110;600,00;;wagner
+48;2024-06-04;Zahlung Gebäudeversicherung 2024;200;100;612,00;;versicherung
+49;2024-06-15;Rechnung Hausverwaltung Quartal 2;531;200;450,00;;hv
+50;2024-06-25;Zahlung Hausverwaltung Quartal 2;200;100;450,00;;hv
+51;2024-06-28;Kontoführung 06/2024;590;100;9,90;;bank
+52;2024-07-01;Miete 07/2024 Wohnung 1 Keller;110;402;650,00;;keller
+53;2024-07-01;Miete 07/2024 Wohnung 2 Demir;110;402;550,00;;demir
+54;2024-07-01;Miete 07/2024 Wohnung 3 Petrov;110;402;600,00;;petrov
+55;2024-07-03;Mieteingang 07/2024 Keller;100;110;650,00;;keller
+56;2024-07-03;Mieteingang 07/2024 Demir;100;110;550,00;;demir
+57;2024-07-03;Mieteingang 07/2024 Petrov;100;110;600,00;;petrov
+58;2024-07-10;Abrechnung Hausverwaltung: Erstattung Nebenkosten Vorjahr;110;410;314,50;;hv
+59;2024-07-24;Eingang Erstattung Nebenkosten Hausverwaltung;100;110;314,50;;hv
+60;2024-07-28;Kontoführung 07/2024;590;100;9,90;;bank
+61;2024-08-01;Miete 08/2024 Wohnung 1 Keller;110;402;650,00;;keller
+62;2024-08-01;Miete 08/2024 Wohnung 2 Demir;110;402;550,00;;demir
+63;2024-08-01;Miete 08/2024 Wohnung 3 Petrov;110;402;600,00;;petrov
+64;2024-08-03;Mieteingang 08/2024 Keller;100;110;650,00;;keller
+65;2024-08-03;Mieteingang 08/2024 Demir;100;110;550,00;;demir
+66;2024-08-03;Mieteingang 08/2024 Petrov;100;110;600,00;;petrov
+67;2024-08-11;Rechnung Malerarbeiten Treppenhaus;531;200;925,00;;maler
+68;2024-08-20;Gutschrift Malerbetrieb (Nachlass wegen Mangel);200;531;75,00;;maler
+69;2024-08-28;Kontoführung 08/2024;590;100;9,90;;bank
+70;2024-08-30;Zahlung Malerbetrieb abzüglich Gutschrift;200;100;850,00;;maler
+71;2024-09-01;Miete 09/2024 Wohnung 1 Keller;110;402;650,00;;keller
+72;2024-09-01;Miete 09/2024 Wohnung 2 Demir;110;402;550,00;;demir
+73;2024-09-01;Miete 09/2024 Wohnung 3 Petrov;110;402;600,00;;petrov
+74;2024-09-03;Mieteingang 09/2024 Keller;100;110;650,00;;keller
+75;2024-09-03;Mieteingang 09/2024 Demir;100;110;550,00;;demir
+76;2024-09-03;Mieteingang 09/2024 Petrov;100;110;600,00;;petrov
+77;2024-09-15;Rechnung Hausverwaltung Quartal 3;531;200;450,00;;hv
+78;2024-09-25;Zahlung Hausverwaltung Quartal 3;200;100;450,00;;hv
+79;2024-09-28;Kontoführung 09/2024;590;100;9,90;;bank
+80;2024-10-01;Miete 10/2024 Wohnung 1 Keller;110;402;650,00;;keller
+81;2024-10-01;Miete 10/2024 Wohnung 2 Demir;110;402;550,00;;demir
+82;2024-10-01;Miete 10/2024 Wohnung 3 Petrov;110;402;600,00;;petrov
+83;2024-10-03;Mieteingang 10/2024 Keller;100;110;650,00;;keller
+84;2024-10-03;Mieteingang 10/2024 Demir;100;110;550,00;;demir
+85;2024-10-03;Mieteingang 10/2024 Petrov;100;110;600,00;;petrov
+86;2024-10-28;Kontoführung 10/2024;590;100;9,90;;bank
+87;2024-11-01;Miete 11/2024 Wohnung 1 Keller;110;402;650,00;;keller
+88;2024-11-01;Miete 11/2024 Wohnung 2 Demir;110;402;550,00;;demir
+89;2024-11-01;Miete 11/2024 Wohnung 3 Petrov;110;402;600,00;;petrov
+90;2024-11-02;Barentnahme für Kleinteile;105;100;200,00;;
+91;2024-11-03;Mieteingang 11/2024 Keller;100;110;650,00;;keller
+92;2024-11-03;Mieteingang 11/2024 Demir;100;110;550,00;;demir
+93;2024-11-05;Kleinteile Baumarkt (bar);531;105;88,90;;baumarkt
+94;2024-11-28;Kontoführung 11/2024;590;100;9,90;;bank
+95;2024-12-01;Miete 12/2024 Wohnung 1 Keller;110;402;650,00;;keller
+96;2024-12-01;Miete 12/2024 Wohnung 2 Demir;110;402;550,00;;demir
+97;2024-12-01;Miete 12/2024 Wohnung 3 Petrov;110;402;600,00;;petrov
+98;2024-12-03;Mieteingang 12/2024 Keller;100;110;650,00;;keller
+99;2024-12-03;Mieteingang 12/2024 Demir;100;110;550,00;;demir
+100;2024-12-03;Mieteingang 11/2024 und 12/2024 Petrov;100;110;1.200,00;;petrov
+101;2024-12-15;Rechnung Hausverwaltung Quartal 4;531;200;450,00;;hv
+102;2024-12-25;Zahlung Hausverwaltung Quartal 4;200;100;450,00;;hv
+103;2024-12-28;Kontoführung 12/2024;590;100;9,90;;bank
+104;2024-12-31;Rückstellung Jahresabschluss 2024;531;220;1.500,00;;
