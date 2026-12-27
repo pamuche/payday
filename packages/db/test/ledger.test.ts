@@ -351,6 +351,249 @@ for (const h of harnesses) {
       });
     });
 
+    describe("booking categories (C14)", () => {
+      const defs = [
+        { id: "projekt", name: "Projekt", values: ["Neubau", "Sanierung"] },
+        { id: "bereich", name: "Bereich" },
+        { id: "foerderung", name: "Förderung", active_from: "2026-06-01" },
+      ];
+      const auditData = async (entryId: string) =>
+        (
+          await db.all<{ data: unknown }>(
+            "SELECT data FROM audit_log WHERE action = 'set_categories' AND entity_id = ? ORDER BY created_at, id",
+            [entryId],
+          )
+        ).map((r) => (typeof r.data === "string" ? JSON.parse(r.data) : r.data));
+
+      beforeAll(async () => {
+        expect(await ledger.setCategoryDefinitions(strict, defs)).toEqual({ ok: true });
+      });
+
+      it("definitions are checked with the whole config; a bad one changes nothing", async () => {
+        const r = await ledger.setCategoryDefinitions(strict, [{ id: "a", name: "A" }, { id: "a", name: "B" }]);
+        expect(r.ok).toBe(false);
+        expect((await ledger.config(strict)).categories.map((c) => c.id)).toEqual(["projekt", "bereich", "foerderung"]);
+      });
+
+      it("values on a posted strict entry change without touching the entry or the hash chain", async () => {
+        const e = await ledger.post(strict, entry("2026-05-10"));
+        const before = await ledger.getEntry(strict, e.id);
+        expect(await ledger.setCategories(strict, e.id, { projekt: "Neubau", bereich: "Vertrieb" })).toEqual({
+          bereich: "Vertrieb",
+          projekt: "Neubau",
+        });
+        expect(await ledger.setCategories(strict, e.id, { projekt: "Sanierung", bereich: "" })).toEqual({ projekt: "Sanierung" });
+        expect(await ledger.getEntry(strict, e.id)).toEqual(before);
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+        expect((await ledger.categories(strict, [e.id])).get(e.id)).toEqual({ projekt: "Sanierung" });
+        expect(await auditData(e.id)).toEqual([
+          {
+            changes: [
+              { category: "projekt", old: null, new: "Neubau" },
+              { category: "bereich", old: null, new: "Vertrieb" },
+            ],
+          },
+          {
+            changes: [
+              { category: "projekt", old: "Neubau", new: "Sanierung" },
+              { category: "bereich", old: "Vertrieb", new: null },
+            ],
+          },
+        ]);
+      });
+
+      it("a value outside the list or a category not active on the booking date is refused", async () => {
+        const e = await ledger.post(strict, entry("2026-05-11"));
+        await expect(ledger.setCategories(strict, e.id, { projekt: "Garten" })).rejects.toThrow(LedgerError);
+        await expect(ledger.setCategories(strict, e.id, { foerderung: "KfW" })).rejects.toThrow(/invalid category/);
+        expect((await ledger.categories(strict, [e.id])).get(e.id)).toBeUndefined();
+      });
+
+      it("drafts carry categories; discarding a draft removes them", async () => {
+        const d = entry("2026-06-02");
+        await ledger.saveDraft(strict, d);
+        await ledger.setCategories(strict, d.id, { foerderung: "KfW" });
+        await ledger.post(strict, d);
+        expect((await ledger.categories(strict, [d.id])).get(d.id)).toEqual({ foerderung: "KfW" });
+        const d2 = entry("2026-06-03");
+        await ledger.saveDraft(strict, d2);
+        await ledger.setCategories(strict, d2.id, { bereich: "X" });
+        await ledger.deleteDraft(strict, d2.id);
+        expect((await ledger.categories(strict)).has(d2.id)).toBe(false);
+      });
+
+      it("another tenant can neither read nor set categories", async () => {
+        const e = await ledger.post(strict, entry("2026-05-12"));
+        const other = new LedgerService(db, otherTenant, catalog);
+        await expect(other.categories(strict)).rejects.toThrow(/not accessible/);
+        await expect(other.setCategories(strict, e.id, { bereich: "X" })).rejects.toThrow(/not accessible/);
+        await expect(other.setCategoryDefinitions(strict, [])).rejects.toThrow(/not accessible/);
+      });
+    });
+
+    describe("batch editing (C15)", () => {
+      const kasse = role("kasse");
+      const count = async (co: string) => (await ledger.listEntries(co)).length;
+      const lines = (e: StoredEntry | undefined) => e!.lines.map((l) => `${l.side} ${l.account} ${l.amount.cents}`);
+
+      it("strict: preview changes nothing; apply = Storno + corrected entry for each, categories carried over", async () => {
+        const e1 = await ledger.post(strict, entry("2026-07-01"));
+        const e2 = await ledger.post(strict, entry("2026-07-02", "50,00"));
+        await ledger.setCategories(strict, e1.id, { bereich: "Vertrieb" });
+        const n = await count(strict);
+        const change = { replaceAccounts: [{ from: bank, to: kasse }], text: "Bar bezahlt" };
+
+        const preview = await ledger.previewBatch(strict, [e1.id, e2.id], change);
+        expect(preview.ok).toBe(true);
+        expect(preview.batchId).toBeUndefined();
+        expect(preview.items.map((i) => i.action)).toEqual(["storno_and_new", "storno_and_new"]);
+        expect(await count(strict)).toBe(n);
+
+        const applied = await ledger.applyBatch(strict, [e1.id, e2.id], change);
+        expect(applied.ok).toBe(true);
+        // the preview showed the same numbers that were then used
+        expect(applied.items.map((i) => [i.reversal?.number, i.created?.number])).toEqual(preview.items.map((i) => [i.reversal?.number, i.created?.number]));
+        expect(await count(strict)).toBe(n + 4);
+        const new1 = await ledger.getEntry(strict, applied.items[0]!.created!.id);
+        expect(new1!.text).toBe("Bar bezahlt");
+        expect(new1!.lines.map((l) => l.account)).toContain(kasse);
+        expect(new1!.lines.map((l) => l.account)).not.toContain(bank);
+        // same lines, only the bank account replaced by the cash account
+        expect(lines(new1)).toEqual(e1.lines.map((l) => `${l.side} ${l.account === bank ? kasse : l.account} ${l.amount.cents}`));
+        expect((await ledger.categories(strict, [new1!.id])).get(new1!.id)).toEqual({ bereich: "Vertrieb" });
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+
+        // undo: corrected again by the same rules, the books are as before
+        const undo = await ledger.undoBatch(strict, applied.batchId!);
+        expect(undo.items.map((i) => i.action)).toEqual(["storno_and_new", "storno_and_new"]);
+        expect(await count(strict)).toBe(n + 8);
+        const back = await ledger.getEntry(strict, undo.items[1]!.created!.id); // items run in reverse order
+        expect(lines(back)).toEqual(lines(e1));
+        expect(back!.text).toBe(e1.text);
+        expect((await ledger.categories(strict, [back!.id])).get(back!.id)).toEqual({ bereich: "Vertrieb" });
+        await expect(ledger.undoBatch(strict, applied.batchId!)).rejects.toThrow(/already undone/);
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+        const batches = await ledger.listBatches(strict);
+        expect(batches[0]).toMatchObject({ undoes: applied.batchId, items: 2 });
+        expect(batches[1]).toMatchObject({ id: applied.batchId, undoneBy: undo.batchId });
+      });
+
+      it("strict: a category-only batch never touches the posted record", async () => {
+        const e = await ledger.post(strict, entry("2026-07-05"));
+        const n = await count(strict);
+        const r = await ledger.applyBatch(strict, [e.id], { categories: { projekt: "Neubau" } });
+        expect(r.items[0]!.action).toBe("categories");
+        expect(await count(strict)).toBe(n);
+        expect(await ledger.getEntry(strict, e.id)).toEqual(e);
+        expect((await ledger.categories(strict, [e.id])).get(e.id)).toEqual({ projekt: "Neubau" });
+      });
+
+      it("all or nothing: one booking that can't be changed stops the whole batch", async () => {
+        const ok = await ledger.post(strict, entry("2026-07-06"));
+        const reversed = await ledger.post(strict, entry("2026-07-07"));
+        await ledger.reverse(strict, reversed.id, { date: "2026-07-07" });
+        const n = await count(strict);
+        const preview = await ledger.previewBatch(strict, [ok.id, reversed.id], { text: "X" });
+        expect(preview.ok).toBe(false);
+        expect(preview.items[1]!.issues[0]!.message).toMatch(/reversed/);
+        await expect(ledger.applyBatch(strict, [ok.id, reversed.id], { text: "X" })).rejects.toThrow(LedgerError);
+        expect(await count(strict)).toBe(n);
+        await expect(ledger.applyBatch(strict, [ok.id], { replaceAccounts: [{ from: bank, to: "nope" }] })).rejects.toThrow(LedgerError);
+        expect(await count(strict)).toBe(n);
+        expect((await ledger.verifyChain(strict)).ok).toBe(true);
+      });
+
+      it("relaxed: changed in place, number kept; undo restores it", async () => {
+        const e = await ledger.post(relaxed, entry("2026-07-10"));
+        const n = await count(relaxed);
+        const r = await ledger.applyBatch(relaxed, [e.id], { date: "2026-07-11", replaceAccounts: [{ from: bank, to: kasse }] });
+        expect(r.items[0]!.action).toBe("in_place");
+        expect(await count(relaxed)).toBe(n);
+        const changed = await ledger.getEntry(relaxed, e.id);
+        expect(changed!.number).toBe(e.number);
+        expect(changed!.date).toBe("2026-07-11");
+        await ledger.undoBatch(relaxed, r.batchId!);
+        const restored = await ledger.getEntry(relaxed, e.id);
+        expect([restored!.date, lines(restored)]).toEqual([e.date, lines(e)]);
+      });
+
+      it("drafts are changed in place", async () => {
+        const d = entry("2026-07-12");
+        await ledger.saveDraft(strict, d);
+        const r = await ledger.applyBatch(strict, [d.id], { text: "Entwurf geändert" });
+        expect(r.items[0]!.action).toBe("in_place");
+        expect((await ledger.listDrafts(strict)).find((x) => x.id === d.id)!.text).toBe("Entwurf geändert");
+      });
+
+      it("another tenant can't preview, apply or undo", async () => {
+        const e = await ledger.post(strict, entry("2026-07-13"));
+        const other = new LedgerService(db, otherTenant, catalog);
+        await expect(other.previewBatch(strict, [e.id], { text: "X" })).rejects.toThrow(/not accessible/);
+        await expect(other.applyBatch(strict, [e.id], { text: "X" })).rejects.toThrow(/not accessible/);
+        await expect(other.listBatches(strict)).rejects.toThrow(/not accessible/);
+      });
+    });
+
+    describe("company settings (A11)", () => {
+      let co: string;
+      const audits = async () =>
+        (await db.all<{ n: number }>("SELECT count(*) AS n FROM audit_log WHERE company_id = ? AND action = 'update_config'", [co]))[0]!.n;
+      beforeAll(async () => {
+        co = await new TenantRepo(db, ctx).createCompany("Settings GmbH", { ...companyConfig("strict"), name: "Settings GmbH" });
+        await ledger.installChart(co, chart, taxSets);
+      });
+
+      it("preview saves nothing; a save changes config and name, with one audit entry; no changes = no audit", async () => {
+        const r0 = await ledger.rawConfig(co);
+        expect(r0.locks.map((l) => l.path)).toEqual(["chart"]);
+        const next = { ...r0.config, name: "Settings AG" };
+        const pv = await ledger.updateConfig(co, next, { expectedVersion: r0.version, preview: true });
+        expect(pv).toMatchObject({ ok: true, changes: [{ path: "name", before: "Settings GmbH", after: "Settings AG" }], version: r0.version });
+        expect((await ledger.rawConfig(co)).config.name).toBe("Settings GmbH");
+        const saved = await ledger.updateConfig(co, next, { expectedVersion: r0.version });
+        expect(saved.version).toBe(r0.version + 1);
+        expect((await new TenantRepo(db, ctx).getCompany(co))!.name).toBe("Settings AG");
+        expect(Number(await audits())).toBe(1);
+        const same = await ledger.updateConfig(co, next, { expectedVersion: saved.version });
+        expect(same).toMatchObject({ ok: true, changes: [], version: saved.version });
+        expect(Number(await audits())).toBe(1);
+      });
+
+      it("a stale version is refused (someone else saved in between)", async () => {
+        const r = await ledger.rawConfig(co);
+        await expect(ledger.updateConfig(co, r.config, { expectedVersion: r.version - 1 })).rejects.toThrow(/changed in the meantime/);
+      });
+
+      it("invalid configs and locked settings are refused with their path", async () => {
+        const r = await ledger.rawConfig(co);
+        const bad = await ledger.updateConfig(co, { ...r.config, gobd_mode: "lax" }, { expectedVersion: r.version });
+        expect(bad.ok).toBe(false);
+        expect(bad.issues.map((i) => i.path)).toEqual(["gobd_mode"]);
+        const chart2 = await ledger.updateConfig(co, { ...r.config, chart: [...bundle.charts.keys()].find((k) => k !== "testframe") }, { expectedVersion: r.version });
+        expect(chart2.issues.map((i) => i.path)).toEqual(["chart"]);
+      });
+
+      it("after posting: fiscal year and used VAT settings are locked, a later VAT setting can be added", async () => {
+        await ledger.post(co, entry("2026-02-10"));
+        const r = await ledger.rawConfig(co);
+        expect(r.locks.map((l) => l.path)).toEqual(["chart", "fiscal_year", "vat"]);
+        const fy = await ledger.updateConfig(co, { ...r.config, fiscal_year: { start: "07-01" } }, { expectedVersion: r.version });
+        expect(fy.issues.map((i) => i.path)).toEqual(["fiscal_year"]);
+        const vatOld = r.config.vat as Record<string, unknown>;
+        const changedOld = await ledger.updateConfig(co, { ...r.config, vat: { ...vatOld, method: "ist" } }, { expectedVersion: r.version });
+        expect(changedOld.issues.map((i) => i.path)).toEqual(["vat"]);
+        const later = await ledger.updateConfig(co, { ...r.config, vat: [vatOld, { enabled: false, valid_from: "2027-01-01" }] }, { expectedVersion: r.version });
+        expect(later.ok).toBe(true);
+        expect((await ledger.config(co)).vat.map((v) => v.enabled)).toEqual([true, false]);
+      });
+
+      it("another tenant can neither read nor change the settings", async () => {
+        const other = new LedgerService(db, otherTenant, catalog);
+        await expect(other.rawConfig(co)).rejects.toThrow(/not accessible/);
+        await expect(other.updateConfig(co, {}, { expectedVersion: 1 })).rejects.toThrow(/not accessible/);
+      });
+    });
+
     describe("tenant isolation", () => {
       it("another tenant can't read or post in this company", async () => {
         const other = new LedgerService(db, otherTenant, catalog);

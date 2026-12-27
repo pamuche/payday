@@ -102,6 +102,11 @@ describe("settings schema matches the config parser", () => {
       () => children(field(children(field(COMPANY_SETTINGS, "banks")), "sync")),
       NESTED_CONFIG_KEYS.sync,
     ],
+    [
+      "categories[]",
+      () => children(field(COMPANY_SETTINGS, "categories")),
+      NESTED_CONFIG_KEYS.category,
+    ],
   ] as const)("same keys in %s", (_, fields, keys) => {
     expect(
       fields()

@@ -13,7 +13,17 @@ Runs in the browser (web version) and later as a desktop app on Linux, Windows a
 
 ## Start the app locally
 
-You only need **Docker** and **git**. Everything else runs in containers.
+You only need **Docker**, **git** and **make**. Everything else runs in containers.
+`make` lists all commands; each one is a short `docker compose -f compose.dev.yml …` call (see the [Makefile](Makefile)).
+
+```bash
+make up          # the app: UI http://localhost:5173, API :3000
+make fixtures    # load the fixture companies (tests/fixtures) into the dev database
+make check       # typecheck + lint + tests, before every commit
+make e2e         # browser tests on their own fresh database
+```
+
+The same without make:
 
 ```bash
 docker compose -f compose.dev.yml up
@@ -36,7 +46,7 @@ The SKR04 account names belong to DATEV, so they are not in the repository. Inst
 docker compose -f compose.dev.yml run --rm dev pnpm data:skr04
 ```
 
-Without it, only the invented test chart is available and the SKR04 tests are skipped. See [kontenrahmen/README.md](kontenrahmen/README.md).
+Or `make skr04`. Without it, only the invented test chart is available and the SKR04 tests are skipped. See [kontenrahmen/README.md](kontenrahmen/README.md).
 
 ## Run the checks
 
@@ -47,10 +57,19 @@ alias pd='docker compose -f compose.dev.yml run --rm dev'
 pd pnpm test        # unit, property and database tests (SQLite + Postgres)
 pd pnpm lint        # incl. the money and import guards
 pd pnpm typecheck
-docker compose -f compose.dev.yml --profile e2e run --rm e2e   # browser tests (app must be running)
+docker compose -f compose.dev.yml --profile e2e run --rm e2e   # browser tests (own server + fresh SQLite, dev data untouched)
 ```
 
-After changing dependencies: `pd pnpm install`.
+After changing dependencies: `pd pnpm install` (or `make install`).
+
+## Fixture companies in the local app
+
+```bash
+make fixtures                   # all fixture companies of tests/fixtures/tenants/demo
+make fixtures NAME=monat-gmbh   # one company (several: NAME="monat-gmbh sandbox-gmbh")
+```
+
+Each company is created from its `company.yaml`, and its `bookings-*.csv` are posted through the normal API (gapless numbers, hash chain, all checks). A company that already exists is left unchanged; one whose chart isn't installed (SKR04) is skipped with a note. The command only writes to the dev database of `compose.dev.yml`.
 
 ## Web version (production-like)
 

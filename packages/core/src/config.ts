@@ -1,3 +1,4 @@
+import { CATEGORY_KEYS, readCategories, type CategorySetting } from "./categories.js";
 import { isIsoDate, type IsoDate } from "./dates.js";
 import {
   checkFiscalCalendar,
@@ -53,6 +54,8 @@ export interface CompanyConfig {
   vat: VatSetting[];
   modules: Record<string, ModuleSetting>;
   banks: BankSetting[];
+  /** Booking categories (C14), at most 5. */
+  categories: CategorySetting[];
 }
 
 export interface ConfigIssue {
@@ -95,6 +98,7 @@ export const COMPANY_CONFIG_KEYS = [
   "vat",
   "modules",
   "banks",
+  "categories",
 ] as const;
 
 /** Keys allowed inside the nested settings (kept in step with config-schema.ts by tests). */
@@ -106,6 +110,7 @@ export const NESTED_CONFIG_KEYS = {
   module: ["enabled", "valid_from"],
   bank: ["id", "bank", "iban", "account", "connector", "sync"],
   sync: ["on_start", "every_hours"],
+  category: CATEGORY_KEYS,
 } as const;
 
 function unknownKeys(obj: Record<string, unknown>, allowed: readonly string[], path: string, bad: (p: string, m: string) => void): void {
@@ -174,6 +179,7 @@ export function parseCompanyConfig(
   const vat = readVat(raw.vat, cat.taxSets, bad);
   const modules = readModules(raw.modules, cat.modules, bad);
   const banks = readBanks(raw.banks, cat.accounts, bad);
+  const categories = readCategories(raw.categories, bad);
 
   const known = new Set<string>(COMPANY_CONFIG_KEYS);
   for (const k of Object.keys(raw))
@@ -194,6 +200,7 @@ export function parseCompanyConfig(
       vat,
       modules,
       banks,
+      categories,
     },
   };
 }

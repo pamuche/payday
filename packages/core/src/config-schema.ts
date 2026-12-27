@@ -19,6 +19,8 @@ export type FieldType =
     }
   | { kind: "group"; fields: readonly SettingField[] }
   | { kind: "list"; item: readonly SettingField[] }
+  /** A list of plain texts (e.g. the allowed values of a category). */
+  | { kind: "text_list" }
   | { kind: "map"; catalog: "modules"; value: readonly SettingField[] };
 
 export interface SettingField {
@@ -42,6 +44,7 @@ export interface SettingField {
     | "vat"
     | "modules"
     | "banks"
+    | "categories"
     | "display";
 }
 
@@ -341,5 +344,26 @@ export const COMPANY_SETTINGS: readonly SettingField[] = [
     },
     label: t("Bankkonten", "Bank accounts"),
     section: "banks",
+  },
+  {
+    key: "categories",
+    type: {
+      kind: "list",
+      item: [
+        { key: "id", type: { kind: "text" }, label: t("Kennung", "Id"), required: true, section: "categories" },
+        { key: "name", type: { kind: "text" }, label: t("Name", "Name"), required: true, section: "categories" },
+        {
+          key: "values",
+          type: { kind: "text_list" },
+          label: t("Erlaubte Werte", "Allowed values"),
+          help: t("Leer lassen für freien Text.", "Leave empty for free text."),
+          section: "categories",
+        },
+        { key: "active_from", type: { kind: "date" }, label: t("Aktiv ab", "Active from"), section: "categories" },
+        { key: "active_to", type: { kind: "date" }, label: t("Aktiv bis", "Active until"), section: "categories" },
+      ],
+    },
+    label: t("Buchungskategorien (höchstens 5)", "Booking categories (at most 5)"),
+    section: "categories",
   },
 ].map((f) => ({ adminOnly: true, ...f }) as SettingField);

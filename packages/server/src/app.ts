@@ -2,12 +2,22 @@ import Fastify, { type FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { TenantRepo, type Db } from "@payday/db";
 import { UUID_V7_PATTERN } from "@payday/core";
+import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
+import { registerLedgerRoutes } from "./ledger-routes.js";
+import { checkLogo, LOGO_MAX_BYTES } from "./logo.js";
 
 export interface AppOptions {
   version: string;
   db?: Db;
+  /** Legal data and charts (packages/data); enables the bookkeeping API. */
+  data?: DataBundle;
   deviceId?: string;
+  /**
+   * Single-tenant mode (desktop, dev): the UI gets this tenant from GET /api/session.
+   * Placeholder until logins (M6); in multi-tenant mode it is not set.
+   */
+  localTenantId?: string;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
   /** Where logs go (tests pass a stream to capture them). */
@@ -36,8 +46,14 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   // Tenant context. Placeholder until real logins arrive (M7): the tenant
   // comes from a header; every /api route except /api/version requires it.
+  app.get("/api/session", async (_req, reply) =>
+    opts.localTenantId
+      ? { tenantId: opts.localTenantId, mode: "local" }
+      : reply.code(401).send({ error: "no session (logins arrive in M6)" }),
+  );
+
   app.addHook("onRequest", async (req, reply) => {
-    if (!req.url.startsWith("/api/") || req.url === "/api/version") return;
+    if (!req.url.startsWith("/api/") || req.url === "/api/version" || req.url === "/api/session") return;
     const tenant = req.headers["x-payday-tenant"];
     if (typeof tenant !== "string" || !UUID_V7_PATTERN.test(tenant)) {
       return reply.code(400).send({ error: "missing or invalid tenant context" });
@@ -52,8 +68,51 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       companyIds: "*",
       deviceId: opts.deviceId ?? "server",
     });
-    return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name }));
+    return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name, hasLogo: c.has_logo, version: c.version }));
   });
+
+  // Company logo (PLAN A3c). JSON with base64, so the UI can send it with the tenant header.
+  const repoFor = (req: { tenantId?: string }) =>
+    new TenantRepo(opts.db!, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId ?? "server" });
+  const companyParam = (req: { params: unknown }) => {
+    const id = (req.params as { companyId: string }).companyId;
+    return UUID_V7_PATTERN.test(id) ? id : undefined;
+  };
+
+  app.get("/api/companies/:companyId/logo", async (req, reply) => {
+    if (!opts.db) return reply.code(503).send({ error: "no database configured" });
+    const id = companyParam(req);
+    if (!id) return reply.code(400).send({ error: "invalid company id" });
+    const logo = await repoFor(req).getCompanyLogo(id);
+    return logo ?? reply.code(404).send({ error: "no logo" });
+  });
+
+  app.put(
+    "/api/companies/:companyId/logo",
+    { bodyLimit: Math.ceil((LOGO_MAX_BYTES * 4) / 3) + 1024 },
+    async (req, reply) => {
+      if (!opts.db) return reply.code(503).send({ error: "no database configured" });
+      const id = companyParam(req);
+      if (!id) return reply.code(400).send({ error: "invalid company id" });
+      const check = checkLogo((req.body as { data?: unknown } | undefined)?.data);
+      if (!check.ok) return reply.code(422).send({ error: check.error });
+      if (!(await repoFor(req).getCompany(id))) return reply.code(404).send({ error: "company not found" });
+      await repoFor(req).setCompanyLogo(id, check);
+      return { mime: check.mime };
+    },
+  );
+
+  app.delete("/api/companies/:companyId/logo", async (req, reply) => {
+    if (!opts.db) return reply.code(503).send({ error: "no database configured" });
+    const id = companyParam(req);
+    if (!id) return reply.code(400).send({ error: "invalid company id" });
+    if (!(await repoFor(req).getCompany(id))) return reply.code(404).send({ error: "company not found" });
+    await repoFor(req).setCompanyLogo(id, null);
+    return reply.code(204).send();
+  });
+
+  if (opts.db && opts.data)
+    registerLedgerRoutes(app, { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" });
 
   if (opts.uiDir) {
     await app.register(fastifyStatic, { root: opts.uiDir, wildcard: false });

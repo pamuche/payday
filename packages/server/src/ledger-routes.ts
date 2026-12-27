@@ -1,0 +1,529 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import {
+  type AccountRecord,
+  BUILTIN_MODULES,
+  Money,
+  UUID_V7_PATTERN,
+  accountLedger,
+  checkCategoryValues,
+  addDays,
+  fiscalYearOf,
+  fiscalYearsBetween,
+  isIsoDate,
+  matchEntry,
+  moneyAccounts,
+  parseCompanyConfig,
+  trialBalance,
+  type BatchChange,
+  type ConfigCatalog,
+  type DraftLine,
+  type EntryDraft,
+  type EntryQuery,
+  type IsoDate,
+} from "@payday/core";
+import type { DataBundle } from "@payday/data";
+import { parse as parseYaml, stringify as toYaml } from "yaml";
+import { LedgerError, LedgerService, TenantRepo, newId, systemEnv, type Db } from "@payday/db";
+
+/**
+ * Bookkeeping API for the booking UI (M2). Every route is scoped by the tenant (header)
+ * and the company (path); the LedgerService checks that the company belongs to the tenant.
+ * Amounts travel as integer cent strings. No bookkeeping or GoBD decision is made here:
+ * the core and the LedgerService decide, this file only translates HTTP.
+ */
+export interface LedgerRouteOptions {
+  db: Db;
+  data: DataBundle;
+  deviceId: string;
+}
+
+class BadRequest extends Error {}
+
+export function catalogOf(data: DataBundle): ConfigCatalog {
+  const sizeClasses = new Set<string>();
+  for (const set of data.sizeClasses.values())
+    for (const c of set.classes) sizeClasses.add(c.id);
+  return {
+    legalForms: new Set(data.legalForms.keys()),
+    sizeClasses: sizeClasses.size ? sizeClasses : new Set(["kleinst", "klein", "mittel", "gross"]),
+    charts: new Set(data.charts.keys()),
+    taxSets: new Set(data.taxSets.keys()),
+    modules: BUILTIN_MODULES,
+  };
+}
+
+export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOptions): void {
+  const catalog = catalogOf(opts.data);
+  const ctx = (req: FastifyRequest) => ({
+    tenantId: req.tenantId!,
+    companyIds: "*" as const,
+    deviceId: opts.deviceId,
+  });
+  const ledger = (req: FastifyRequest) => new LedgerService(opts.db, ctx(req), catalog);
+  const company = (req: FastifyRequest) => {
+    const id = (req.params as { companyId: string }).companyId;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid company id");
+    return id;
+  };
+
+  app.setErrorHandler((err: unknown, _req, reply: FastifyReply) => {
+    if (err instanceof BadRequest) return reply.code(400).send({ error: err.message });
+    if (err instanceof RangeError) return reply.code(400).send({ error: err.message });
+    if (err instanceof LedgerError) {
+      const notFound = /not (found|accessible)/.test(err.message);
+      return reply.code(notFound ? 404 : 422).send({ error: err.message, issues: err.issues });
+    }
+    const e = err as { statusCode?: number; message?: string };
+    if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ error: e.message });
+    app.log.error(err);
+    return reply.code(500).send({ error: "internal error" });
+  });
+
+  // ------------------------------------------------------------ setup (wizard)
+
+  /** Choices for the setup wizard and settings screens, with display names. */
+  app.get("/api/catalog", async () => ({
+    legalForms: [...opts.data.legalForms.values()].map((l) => ({ id: l.id, name: l.name })),
+    sizeClasses: [...catalog.sizeClasses].map((id) => ({ id, name: id })),
+    charts: [...opts.data.charts.values()].map((c) => ({ id: c.manifest.id, name: c.manifest.name })),
+    taxSets: [...opts.data.taxSets.keys()].map((id) => ({ id, name: id })),
+  }));
+
+  /** Create a company from a configuration (the wizard's result) and install its chart. */
+  app.post("/api/companies", async (req, reply) => {
+    const body = req.body as { config?: Record<string, unknown> } | undefined;
+    const raw = body?.config;
+    if (!raw || typeof raw !== "object") throw new BadRequest("config missing");
+    const parsed = parseCompanyConfig(raw, catalog);
+    if (!parsed.ok) return reply.code(422).send({ error: "invalid configuration", configIssues: parsed.issues });
+    const cfg = parsed.value;
+    const chart = opts.data.charts.get(cfg.chart);
+    if (!chart) throw new BadRequest(`unknown chart ${cfg.chart}`);
+    const taxSets = [...new Set(cfg.vat.map((v) => v.taxCodes).filter((t): t is string => !!t))]
+      .map((id) => opts.data.taxSets.get(id)!)
+      .filter(Boolean);
+    const id = await new TenantRepo(opts.db, ctx(req)).createCompany(cfg.name, raw);
+    await ledger(req).installChart(id, chart, taxSets);
+    return reply.code(201).send({ id, name: cfg.name });
+  });
+
+  app.get("/api/companies/:companyId/config", async (req) => ledger(req).config(company(req)));
+
+  /**
+   * Fiscal years to choose from (header pill): from the first booking (or the first fiscal year)
+   * to the year after `date` (the client's today) or the last booking, newest first, with
+   * whether each is closed.
+   */
+  app.get("/api/companies/:companyId/fiscal-years", async (req) => {
+    const date = dateParam(req, "date", true);
+    const svc = ledger(req);
+    const id = company(req);
+    const cfg = await svc.config(id);
+    const { first, last, closed: closedStarts } = await svc.entryDateRange(id);
+    const startOf = cfg.fiscalYear.firstYear?.start;
+    let from = first && first < date ? first : date;
+    if (startOf && from > startOf) from = startOf;
+    const next = fiscalYearOf(cfg.fiscalYear, addDays(fiscalYearOf(cfg.fiscalYear, date).end, 1)).end;
+    const to = last && last > next ? last : next;
+    const closed = new Set<string>(closedStarts);
+    return fiscalYearsBetween(cfg.fiscalYear, from, to)
+      .map((y) => ({ ...y, closed: closed.has(y.start) }))
+      .reverse();
+  });
+
+  /** The fiscal year containing `date` (default: today's date as sent by the client). */
+  app.get("/api/companies/:companyId/fiscal-year", async (req) => {
+    const date = dateParam(req, "date", true);
+    const cfg = await ledger(req).config(company(req));
+    return fiscalYearOf(cfg.fiscalYear, date);
+  });
+
+  // ------------------------------------------------------------ master data
+
+  app.get("/api/companies/:companyId/accounts", async (req) => {
+    const q = String((req.query as { q?: string }).q ?? "").trim().toLowerCase();
+    const { accounts } = await ledger(req).chart(company(req));
+    return accounts.filter(
+      (a) => !q || a.number.startsWith(q) || a.name.toLowerCase().includes(q),
+    );
+  });
+
+  /** Bank and cash accounts for the simple booking dialog (configured banks first, then by role). */
+  app.get("/api/companies/:companyId/money-accounts", async (req) => {
+    const id = company(req);
+    const svc = ledger(req);
+    const [{ accounts, roles }, config] = await Promise.all([svc.chart(id), svc.config(id)]);
+    const byNo = new Map(accounts.map((a) => [a.number, a]));
+    return moneyAccounts({ accounts: byNo, roles }, config).map((n) => byNo.get(n)!);
+  });
+
+  app.get("/api/companies/:companyId/tax-codes", async (req) =>
+    (await ledger(req).taxCodes(company(req))).map((c) => ({
+      ...c,
+      rates: c.rates.map((r) => ({ from: r.from, rate: r.rate.toString() })),
+    })),
+  );
+
+  // ------------------------------------------------------------ booking
+
+  app.post("/api/companies/:companyId/preview", async (req) => {
+    const r = await ledger(req).preview(company(req), draftFromBody(req.body));
+    return r;
+  });
+
+  app.get("/api/companies/:companyId/drafts", async (req) => {
+    const svc = ledger(req);
+    const drafts = await svc.listDrafts(company(req));
+    const cats = await svc.categories(company(req), drafts.map((d) => d.id));
+    return drafts.map((d) => withCategories(d, cats));
+  });
+
+  /** Categories sent with a draft or posting are checked before anything is saved. */
+  async function checkedCategories(req: FastifyRequest, date: IsoDate): Promise<Record<string, string> | undefined> {
+    const raw = (req.body as { categories?: unknown } | undefined)?.categories;
+    if (raw === undefined) return undefined;
+    const values = categoryValues(raw);
+    const cfg = await ledger(req).config(company(req));
+    const issues = checkCategoryValues(cfg.categories, date, values);
+    if (issues.length)
+      throw new LedgerError("invalid category values", issues.map((i) => ({ code: "category", message: i.message })));
+    return values;
+  }
+
+  app.put("/api/companies/:companyId/drafts/:id", async (req) => {
+    const d = draftFromBody(req.body, (req.params as { id: string }).id);
+    const cats = await checkedCategories(req, d.date);
+    await ledger(req).saveDraft(company(req), d);
+    if (cats) await ledger(req).setCategories(company(req), d.id, cats);
+    return { id: d.id };
+  });
+
+  app.delete("/api/companies/:companyId/drafts/:id", async (req, reply) => {
+    await ledger(req).deleteDraft(company(req), (req.params as { id: string }).id);
+    return reply.code(204).send();
+  });
+
+  /** Post a draft (new or saved before): the core checks it, the service numbers and chains it. */
+  app.post("/api/companies/:companyId/entries", async (req, reply) => {
+    const d = draftFromBody(req.body);
+    const cats = await checkedCategories(req, d.date);
+    const e = await ledger(req).post(company(req), d);
+    const categories = cats ? await ledger(req).setCategories(company(req), e.id, cats) : undefined;
+    return reply.code(201).send(categories && Object.keys(categories).length ? { ...e, categories } : e);
+  });
+
+  // ------------------------------------------------------------ company settings (A11, PLAN 3.13)
+
+  /** The configuration as stored, its version (for saving) and the locked settings with reasons. */
+  app.get("/api/companies/:companyId/config/raw", async (req) => ledger(req).rawConfig(company(req)));
+
+  /** The configuration as a company.yaml file (view / export). */
+  app.get("/api/companies/:companyId/config/file", async (req, reply) => {
+    const r = await ledger(req).rawConfig(company(req));
+    return reply.type("text/yaml; charset=utf-8").send(toYaml(r.config));
+  });
+
+  /**
+   * Save the configuration, from the screens (`config`) or an imported file (`yaml`), after
+   * the same checks as the file import plus the locks. `preview` shows the changes only.
+   */
+  app.put("/api/companies/:companyId/config", async (req, reply) => {
+    const b = (req.body ?? {}) as { config?: unknown; yaml?: unknown; expectedVersion?: unknown; preview?: unknown };
+    if (!Number.isInteger(b.expectedVersion)) throw new BadRequest("expectedVersion must be a number");
+    let raw: unknown = b.config;
+    if (typeof b.yaml === "string") {
+      try {
+        raw = parseYaml(b.yaml);
+      } catch (e) {
+        throw new BadRequest(`the file is not valid YAML: ${(e as Error).message}`);
+      }
+    }
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new BadRequest("config must be a mapping");
+    const r = await ledger(req).updateConfig(company(req), raw, { expectedVersion: b.expectedVersion as number, preview: b.preview === true });
+    return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
+  // ------------------------------------------------------------ chart of accounts (B2, A11)
+
+  const positionsOf = (layouts: Record<string, string>) =>
+    Object.values(layouts).flatMap((id) => {
+      const l = opts.data.layouts.get(id);
+      return l ? l.positions.map((p) => ({ id: p.id, label: p.label, statement: l.statement })) : [];
+    });
+
+  /** Every account with whether it is in use and its system roles, plus the report positions to choose from. */
+  app.get("/api/companies/:companyId/chart", async (req) => {
+    const t = await ledger(req).chartTable(company(req));
+    return { ...t, positions: positionsOf(t.layouts) };
+  });
+
+  /** The company's chart as accounts.csv (B1b), in the chart file format (PLAN 3.1). */
+  app.get("/api/companies/:companyId/chart/file", async (req, reply) => {
+    const t = await ledger(req).chartTable(company(req));
+    const cell = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    const lines = ["number;name;type;tax_code;auto;report_position;active"];
+    for (const a of t.accounts)
+      lines.push(
+        [a.number, cell(a.name), a.type, a.taxCode ?? "", a.auto ? "true" : "", a.reportPosition ?? "", String(a.active)].join(";"),
+      );
+    return reply
+      .type("text/csv; charset=utf-8")
+      .header("content-disposition", `attachment; filename="accounts.csv"`)
+      .send(lines.join("\n") + "\n");
+  });
+
+  const saveAccount = async (req: FastifyRequest, reply: FastifyReply, create: boolean) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const str = (k: string) => {
+      if (typeof b[k] !== "string") throw new BadRequest(`${k} must be text`);
+      return b[k] as string;
+    };
+    const opt = (k: string) => {
+      if (b[k] === undefined || b[k] === null || b[k] === "") return null;
+      return str(k);
+    };
+    const number = create ? str("number") : (req.params as { number: string }).number;
+    const input = {
+      number,
+      name: str("name"),
+      type: str("type") as AccountRecord["type"],
+      taxCode: opt("taxCode"),
+      auto: b.auto === true,
+      reportPosition: opt("reportPosition"),
+      active: b.active !== false,
+    };
+    const svc = ledger(req);
+    const id = company(req);
+    const t = await svc.chartTable(id);
+    const r = await svc.saveAccount(id, input, {
+      create,
+      positions: new Set(positionsOf(t.layouts).map((p) => p.id)),
+      preview: b.preview === true,
+    });
+    return reply.code(!r.ok ? 422 : create && b.preview !== true ? 201 : 200).send(r);
+  };
+  app.post("/api/companies/:companyId/accounts", (req, reply) => saveAccount(req, reply, true));
+  app.put("/api/companies/:companyId/accounts/:number", (req, reply) => saveAccount(req, reply, false));
+
+  // ------------------------------------------------------------ tax codes (PLAN 3.6, A11)
+
+  app.get("/api/companies/:companyId/tax-code-files", async (req) => ledger(req).taxCodeTable(company(req)));
+
+  /** New rate periods for one code; rates in force on posted dates are locked. */
+  app.put("/api/companies/:companyId/tax-code-files/:file/codes/:code/rates", async (req, reply) => {
+    const p = req.params as { file: string; code: string };
+    const b = (req.body ?? {}) as { rates?: unknown; preview?: unknown };
+    if (!Array.isArray(b.rates) || !b.rates.every((r) => r && typeof r === "object" && typeof r.from === "string" && typeof r.rate === "string"))
+      throw new BadRequest("rates must be a list of { from, rate } texts");
+    const r = await ledger(req).setTaxRates(company(req), p.file, p.code, b.rates as { from: string; rate: string }[], {
+      preview: b.preview === true,
+    });
+    return reply.code(r.ok ? 200 : 422).send(r);
+  });
+
+  // ------------------------------------------------------------ batch editing (C15)
+
+  /** What a batch would do (nothing is saved): action, numbers and lines per booking. */
+  app.post("/api/companies/:companyId/batches/preview", async (req) => {
+    const { entryIds, change } = batchBody(req.body);
+    return ledger(req).previewBatch(company(req), entryIds, change);
+  });
+
+  /** Apply a batch: all bookings or none. */
+  app.post("/api/companies/:companyId/batches", async (req, reply) => {
+    const { entryIds, change } = batchBody(req.body);
+    return reply.code(201).send(await ledger(req).applyBatch(company(req), entryIds, change));
+  });
+
+  app.get("/api/companies/:companyId/batches", async (req) => ledger(req).listBatches(company(req)));
+
+  app.post("/api/companies/:companyId/batches/:id/undo", async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    if (!UUID_V7_PATTERN.test(id)) throw new BadRequest("invalid batch id");
+    const preview = (req.query as { preview?: string }).preview === "1";
+    const r = await ledger(req).undoBatch(company(req), id, { preview });
+    return reply.code(preview ? 200 : 201).send(r);
+  });
+
+  // ------------------------------------------------------------ booking categories (C14)
+
+  /** Replace the category definitions of the company (only `categories` in the config changes). */
+  app.put("/api/companies/:companyId/category-definitions", async (req, reply) => {
+    const raw = (req.body as { categories?: unknown } | undefined)?.categories;
+    if (!Array.isArray(raw)) throw new BadRequest("categories must be a list");
+    const r = await ledger(req).setCategoryDefinitions(company(req), raw);
+    if (!r.ok) return reply.code(422).send({ error: "invalid categories", configIssues: r.issues });
+    return (await ledger(req).config(company(req))).categories;
+  });
+
+  /** Set category values of one booking (draft or posted). An empty value removes it. */
+  app.put("/api/companies/:companyId/entries/:id/categories", async (req) => {
+    const values = categoryValues((req.body as { values?: unknown } | undefined)?.values);
+    return ledger(req).setCategories(company(req), (req.params as { id: string }).id, values);
+  });
+
+  app.post("/api/companies/:companyId/entries/:id/reverse", async (req, reply) => {
+    const b = (req.body ?? {}) as { date?: unknown; text?: unknown };
+    if (!isIsoDate(b.date)) throw new BadRequest("date must be YYYY-MM-DD");
+    const e = await ledger(req).reverse(company(req), (req.params as { id: string }).id, {
+      date: b.date,
+      ...(typeof b.text === "string" && b.text ? { text: b.text } : {}),
+    });
+    return reply.code(201).send(e);
+  });
+
+  // ------------------------------------------------------------ journal and reports
+
+  app.get("/api/companies/:companyId/entries/:id", async (req, reply) => {
+    const e = await ledger(req).getEntry(company(req), (req.params as { id: string }).id);
+    return e ?? reply.code(404).send({ error: "entry not found" });
+  });
+
+  /** Journal with search: fy (fiscal year start), text, from, to, account, min, max (cents). */
+  app.get("/api/companies/:companyId/entries", async (req) => {
+    const p = req.query as Record<string, string | undefined>;
+    const fy = p.fy ? dateParam(req, "fy", true) : undefined;
+    const q: EntryQuery = {};
+    if (p.text) q.text = p.text;
+    if (p.from) q.from = dateParam(req, "from", true);
+    if (p.to) q.to = dateParam(req, "to", true);
+    if (p.account) q.account = p.account;
+    if (p.min) q.minCents = centsParam(p.min, "min");
+    if (p.max) q.maxCents = centsParam(p.max, "max");
+    const svc = ledger(req);
+    const entries = await svc.listEntries(company(req), fy);
+    const cats = await svc.categories(company(req));
+    const want = categoryFilter(p);
+    return entries
+      .filter((e) => matchEntry(e, q) && matchCategories(cats.get(e.id), want))
+      .map((e) => withCategories(e, cats));
+  });
+
+  /** Summen- und Saldenliste for [from, to] within one fiscal year. */
+  app.get("/api/companies/:companyId/susa", async (req) => {
+    const { entries, period } = await periodEntries(req);
+    return trialBalance(entries, period);
+  });
+
+  /** Kontoblatt of one account for [from, to] within one fiscal year. */
+  app.get("/api/companies/:companyId/accounts/:account/ledger", async (req) => {
+    const { entries, period } = await periodEntries(req);
+    return accountLedger(entries, (req.params as { account: string }).account, period);
+  });
+
+  async function periodEntries(req: FastifyRequest) {
+    const from = dateParam(req, "from", true);
+    const to = dateParam(req, "to", true);
+    if (to < from) throw new BadRequest("to is before from");
+    const id = company(req);
+    const svc = ledger(req);
+    const fy = fiscalYearOf((await svc.config(id)).fiscalYear, from);
+    if (to > fy.end) throw new BadRequest(`the period must end within the fiscal year ${fy.label} (${fy.end})`);
+    const want = categoryFilter(req.query as Record<string, string | undefined>);
+    const cats = want.length ? await svc.categories(id) : undefined;
+    const entries = (await svc.listEntries(id, fy.start)).filter(
+      (e) => e.status === "posted" && (!cats || matchCategories(cats.get(e.id), want)),
+    );
+    return { entries, period: { from, to } };
+  }
+}
+
+/** `cat.<id>=<value>` query parameters: bookings must have every given value. */
+function categoryFilter(q: Record<string, string | undefined>): [string, string][] {
+  return Object.entries(q)
+    .filter((kv): kv is [string, string] => kv[0].startsWith("cat.") && typeof kv[1] === "string" && kv[1] !== "")
+    .map(([k, v]) => [k.slice(4), v]);
+}
+
+function matchCategories(values: Record<string, string> | undefined, want: [string, string][]): boolean {
+  return want.every(([k, v]) => values?.[k] === v);
+}
+
+function withCategories<T extends { id: string }>(e: T, cats: Map<string, Record<string, string>>): T & { categories?: Record<string, string> } {
+  const c = cats.get(e.id);
+  return c ? { ...e, categories: c } : e;
+}
+
+/** Body of a batch: the selected bookings and the change. */
+function batchBody(body: unknown): { entryIds: string[]; change: BatchChange } {
+  const b = (body ?? {}) as { entryIds?: unknown; change?: unknown };
+  if (!Array.isArray(b.entryIds) || b.entryIds.length === 0 || b.entryIds.length > 1000 || !b.entryIds.every((x) => typeof x === "string" && UUID_V7_PATTERN.test(x)))
+    throw new BadRequest("entryIds must be 1–1000 booking ids");
+  const c = (b.change ?? {}) as Record<string, unknown>;
+  if (typeof c !== "object" || Array.isArray(c)) throw new BadRequest("change must be an object");
+  const change: BatchChange = {};
+  for (const k of Object.keys(c))
+    if (!["date", "text", "replaceAccounts", "setTaxCode", "categories"].includes(k)) throw new BadRequest(`unknown change ${k}`);
+  if (c.date !== undefined) {
+    if (!isIsoDate(c.date)) throw new BadRequest("date must be YYYY-MM-DD");
+    change.date = c.date;
+  }
+  if (c.text !== undefined) {
+    if (typeof c.text !== "string") throw new BadRequest("text must be a text");
+    change.text = c.text;
+  }
+  if (c.replaceAccounts !== undefined) {
+    const r = c.replaceAccounts;
+    if (!Array.isArray(r) || !r.every((x) => typeof x?.from === "string" && typeof x?.to === "string"))
+      throw new BadRequest("replaceAccounts must be a list of {from, to}");
+    change.replaceAccounts = r.map((x: { from: string; to: string }) => ({ from: x.from, to: x.to }));
+  }
+  if (c.setTaxCode !== undefined) {
+    const t = c.setTaxCode as { account?: unknown; code?: unknown };
+    if (typeof t?.account !== "string" || !(typeof t.code === "string" || t.code === null))
+      throw new BadRequest("setTaxCode must be {account, code (text or null)}");
+    change.setTaxCode = { account: t.account, code: t.code };
+  }
+  if (c.categories !== undefined) change.categories = categoryValues(c.categories);
+  return { entryIds: b.entryIds as string[], change };
+}
+
+/** A category → value object of strings. */
+function categoryValues(raw: unknown): Record<string, string> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new BadRequest("categories must be an object of texts");
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v !== "string") throw new BadRequest(`category ${k} must be a text`);
+    out[k] = v;
+  }
+  return out;
+}
+
+function dateParam(req: FastifyRequest, name: string, required: true): IsoDate {
+  const v = (req.query as Record<string, unknown>)[name];
+  if (!isIsoDate(v)) {
+    if (required) throw new BadRequest(`${name} must be YYYY-MM-DD`);
+  }
+  return v as IsoDate;
+}
+
+function centsParam(v: string, name: string): bigint {
+  if (!/^-?\d+$/.test(v)) throw new BadRequest(`${name} must be an amount in cents`);
+  return BigInt(v);
+}
+
+/** An EntryDraft from JSON: amounts as positive integer cent strings. */
+export function draftFromBody(body: unknown, id?: string): EntryDraft {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const draftId = id ?? (typeof b.id === "string" ? b.id : newId(systemEnv));
+  if (!UUID_V7_PATTERN.test(draftId)) throw new BadRequest("id must be a UUIDv7");
+  if (!isIsoDate(b.date)) throw new BadRequest("date must be YYYY-MM-DD");
+  if (!Array.isArray(b.lines)) throw new BadRequest("lines missing");
+  const lines = b.lines.map((raw, i): DraftLine => {
+    const l = (raw ?? {}) as Record<string, unknown>;
+    if (typeof l.account !== "string") throw new BadRequest(`line ${i + 1}: account missing`);
+    if (l.side !== "debit" && l.side !== "credit") throw new BadRequest(`line ${i + 1}: side must be debit or credit`);
+    if (typeof l.amount !== "string" || !/^\d+$/.test(l.amount))
+      throw new BadRequest(`line ${i + 1}: amount must be a string of cents`);
+    const line: DraftLine = { account: l.account, side: l.side, amount: Money.fromCents(BigInt(l.amount)) };
+    if (l.taxCode === null || typeof l.taxCode === "string") line.taxCode = l.taxCode;
+    if (l.amountIs === "gross" || l.amountIs === "net") line.amountIs = l.amountIs;
+    for (const k of ["text", "partyId", "contractRef", "objectId", "costCategory"] as const)
+      if (typeof l[k] === "string" && l[k]) line[k] = l[k];
+    return line;
+  });
+  const d: EntryDraft = { id: draftId, date: b.date, text: typeof b.text === "string" ? b.text : "", lines };
+  if (Array.isArray(b.documentIds)) d.documentIds = b.documentIds.filter((x): x is string => typeof x === "string");
+  return d;
+}
+

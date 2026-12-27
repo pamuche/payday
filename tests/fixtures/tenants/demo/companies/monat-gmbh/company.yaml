@@ -1,0 +1,15 @@
+# Month fixture (M2 exit criterion): one January of bookings on the invented test chart, so it
+# runs everywhere (SKR04 is not in the repository). Bookings: bookings-2026-01.csv;
+# expected SuSa: tests/fixtures/expected/monat-gmbh/ (calculated outside PayDay).
+name: "Monat GmbH"
+legal_form: gmbh
+size_class: kleinst
+chart: testframe
+gobd_mode: strict
+fiscal_year:
+  start: "01-01"
+vat:
+  enabled: true
+  method: soll
+  filing_period: monthly
+  valid_from: 2026-01-01

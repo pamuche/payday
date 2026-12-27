@@ -43,6 +43,18 @@ describe("lint guards", () => {
   });
 });
 
+describe("UI uses theme tokens only", () => {
+  it("raw colours and Tailwind colour classes are rejected", async () => {
+    const m = await messages("tests/lint-fixtures/ui/bad.tsx");
+    expect(m.filter((x) => x.includes("not Tailwind colour classes"))).toHaveLength(4);
+    expect(m.filter((x) => x.includes("No raw colours in screens"))).toHaveLength(1);
+  });
+
+  it("theme tokens pass", async () => {
+    expect(await messages("tests/lint-fixtures/ui/good.tsx")).toEqual([]);
+  });
+});
+
 describe("no account numbers in code (CLAUDE.md, PLAN 3.1)", () => {
   // Special accounts are found by role. A quoted 3–5 digit string in core or module code is
   // almost certainly an account number (e.g. "1800", "4400").

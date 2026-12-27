@@ -1,0 +1,393 @@
+import type { CompanyConfig } from "@payday/core";
+
+// Typed access to the PayDay server. Every call carries the tenant; amounts are cent strings.
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly body: unknown,
+  ) {
+    super(message);
+  }
+}
+
+let session: Promise<{ tenantId: string }> | undefined;
+
+/** The tenant of this session. Single-tenant mode until logins (M6). */
+export function getSession(): Promise<{ tenantId: string }> {
+  session ??= fetch("/api/session").then(async (r) => {
+    if (!r.ok) {
+      session = undefined;
+      throw new ApiError(r.status, "no session", await r.json().catch(() => null));
+    }
+    return (await r.json()) as { tenantId: string };
+  });
+  return session;
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const { tenantId } = await getSession();
+  const r = await fetch(`/api${path}`, {
+    method: init.method ?? "GET",
+    headers: {
+      "x-payday-tenant": tenantId,
+      ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
+    },
+    ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+  });
+  if (r.status === 204) return undefined as T;
+  const body = (await r.json().catch(() => null)) as unknown;
+  if (!r.ok) {
+    const msg = (body as { error?: string } | null)?.error ?? `HTTP ${r.status}`;
+    throw new ApiError(r.status, msg, body);
+  }
+  return body as T;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  hasLogo: boolean;
+  version: number;
+}
+
+export const companiesApi = {
+  list: () => api<Company[]>("/companies"),
+  logo: (id: string) => api<{ mime: string; data: string }>(`/companies/${id}/logo`),
+  setLogo: (id: string, base64: string) => api<{ mime: string }>(`/companies/${id}/logo`, { method: "PUT", body: { data: base64 } }),
+  removeLogo: (id: string) => api<void>(`/companies/${id}/logo`, { method: "DELETE" }),
+};
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+}
+export interface Catalog {
+  legalForms: CatalogItem[];
+  sizeClasses: CatalogItem[];
+  charts: CatalogItem[];
+  taxSets: CatalogItem[];
+}
+
+export interface ConfigIssueDto {
+  path: string;
+  message: string;
+}
+
+export interface ConfigChangeDto {
+  path: string;
+  before: unknown;
+  after: unknown;
+}
+export interface RawConfigDto {
+  config: Record<string, unknown>;
+  version: number;
+  locks: { path: string; reason: string }[];
+  postedUntil: string | null;
+}
+export interface ConfigUpdateDto {
+  ok: boolean;
+  changes: ConfigChangeDto[];
+  issues: ConfigIssueDto[];
+  version: number;
+}
+
+/** Company settings (A11). A rejected save (422) is returned, not thrown, so its issues can be shown. */
+export function settingsApi(companyId: string) {
+  const c = `/companies/${companyId}/config`;
+  const save = async (body: { config?: Record<string, unknown>; yaml?: string; expectedVersion: number; preview: boolean }) => {
+    try {
+      return await api<ConfigUpdateDto>(c, { method: "PUT", body });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 422) return e.body as ConfigUpdateDto;
+      throw e;
+    }
+  };
+  return {
+    raw: () => api<RawConfigDto>(`${c}/raw`),
+    save,
+    file: async (): Promise<string> => {
+      const { tenantId } = await getSession();
+      const r = await fetch(`/api${c}/file`, { headers: { "x-payday-tenant": tenantId } });
+      if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`, null);
+      return r.text();
+    },
+  };
+}
+
+export interface ChartAccountDto {
+  number: string;
+  name: string;
+  type: string;
+  taxCode: string | null;
+  auto: boolean;
+  reportPosition: string | null;
+  active: boolean;
+  used: boolean;
+  roles: string[];
+}
+export interface ChartTableDto {
+  chartId: string;
+  numberLength: number;
+  accounts: ChartAccountDto[];
+  positions: { id: string; label: Record<string, string>; statement: string }[];
+}
+export type AccountInput = Pick<ChartAccountDto, "number" | "name" | "type" | "taxCode" | "auto" | "reportPosition" | "active">;
+export interface AccountSaveDto {
+  ok: boolean;
+  issues: ConfigIssueDto[];
+  changes: ConfigChangeDto[];
+}
+
+/** Chart of accounts (B2, A11). A refused save (422) is returned, not thrown. */
+export function chartApi(companyId: string) {
+  const base = `/companies/${companyId}`;
+  const send = async (method: "POST" | "PUT", path: string, body: unknown) => {
+    try {
+      return await api<AccountSaveDto>(path, { method, body });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 422 && (e.body as AccountSaveDto | null)?.issues) return e.body as AccountSaveDto;
+      throw e;
+    }
+  };
+  return {
+    table: () => api<ChartTableDto>(`${base}/chart`),
+    add: (a: AccountInput, preview: boolean) => send("POST", `${base}/accounts`, { ...a, preview }),
+    update: (a: AccountInput, preview: boolean) => send("PUT", `${base}/accounts/${a.number}`, { ...a, preview }),
+    file: async (): Promise<string> => {
+      const { tenantId } = await getSession();
+      const r = await fetch(`/api${base}/chart/file`, { headers: { "x-payday-tenant": tenantId } });
+      if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`, null);
+      return r.text();
+    },
+  };
+}
+
+export interface TaxCodeFileDto {
+  fileId: string;
+  codes: { id: string; kind: string; label?: Record<string, string>; rates: { from: string; rate: string }[] }[];
+}
+
+/** Tax code files with rate periods (PLAN 3.6, A11). A refused save (422) is returned, not thrown. */
+export function taxCodesApi(companyId: string) {
+  const base = `/companies/${companyId}/tax-code-files`;
+  return {
+    table: () => api<{ files: TaxCodeFileDto[]; postedUntil: string | null }>(base),
+    setRates: async (file: string, code: string, rates: { from: string; rate: string }[], preview: boolean) => {
+      try {
+        return await api<AccountSaveDto>(`${base}/${file}/codes/${code}/rates`, { method: "PUT", body: { rates, preview } });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 422 && (e.body as AccountSaveDto | null)?.issues) return e.body as AccountSaveDto;
+        throw e;
+      }
+    },
+  };
+}
+
+export const setupApi = {
+  catalog: () => api<Catalog>("/catalog"),
+  createCompany: (config: Record<string, unknown>) =>
+    api<Company>("/companies", { method: "POST", body: { config } }),
+};
+
+// ------------------------------------------------------------------ bookkeeping
+
+export interface Account {
+  number: string;
+  name: string;
+  type: "asset" | "liability" | "equity" | "revenue" | "expense" | "closing";
+  taxCode?: string;
+  auto: boolean;
+  active: boolean;
+}
+
+export interface TaxCode {
+  id: string;
+  kind: string;
+  rates: { from: string; rate: string }[];
+}
+
+/** A draft as sent to the server: amounts as positive cent strings. */
+export interface DraftLineDto {
+  account: string;
+  side: "debit" | "credit";
+  amount: string;
+  taxCode?: string | null;
+  amountIs?: "gross" | "net";
+  text?: string;
+}
+export interface DraftDto {
+  id: string;
+  date: string;
+  text: string;
+  lines: DraftLineDto[];
+  /** Booking categories (C14): category id → value. */
+  categories?: Record<string, string>;
+}
+
+export interface JournalLineDto {
+  account: string;
+  side: "debit" | "credit";
+  amount: string;
+  kind: "main" | "tax";
+  taxCode?: string;
+  taxRate?: string;
+  text?: string;
+}
+export interface PreparedDto {
+  id: string;
+  date: string;
+  text: string;
+  lines: JournalLineDto[];
+  fiscalYear: { start: string; end: string; label: string };
+}
+export interface PostedDto extends PreparedDto {
+  number: number;
+  postedAt: string;
+  postedBy?: string;
+  reverses?: string;
+  categories?: Record<string, string>;
+}
+export interface JournalQuery {
+  /** Category filters: `cat.<id>` → value. */
+  [cat: `cat.${string}`]: string | undefined;
+  fy?: string;
+  text?: string;
+  from?: string;
+  to?: string;
+  account?: string;
+  min?: string;
+  max?: string;
+}
+export interface TrialBalanceRowDto {
+  account: string;
+  opening: string;
+  debit: string;
+  credit: string;
+  closing: string;
+}
+export interface TrialBalanceDto {
+  period: { from: string; to: string };
+  rows: TrialBalanceRowDto[];
+  totals: Omit<TrialBalanceRowDto, "account">;
+}
+export interface LedgerLineDto {
+  entryId: string;
+  number: number;
+  fiscalYear: string;
+  date: string;
+  text: string;
+  debit: string;
+  credit: string;
+  balance: string;
+  counterAccounts: string[];
+  taxCode?: string;
+  reverses?: string;
+}
+export interface AccountLedgerDto {
+  account: string;
+  period: { from: string; to: string };
+  opening: string;
+  lines: LedgerLineDto[];
+  debit: string;
+  credit: string;
+  closing: string;
+}
+export interface BatchChangeDto {
+  date?: string;
+  text?: string;
+  replaceAccounts?: { from: string; to: string }[];
+  setTaxCode?: { account: string; code: string | null };
+  categories?: Record<string, string>;
+}
+export type BatchActionDto = "unchanged" | "categories" | "in_place" | "storno_and_new";
+export interface BatchItemDto {
+  entryId: string;
+  status: "draft" | "posted";
+  number?: number;
+  fiscalYear?: string;
+  action: BatchActionDto;
+  before: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
+  after: { date: string; text: string; lines: { account: string; side: "debit" | "credit"; amount: string }[] };
+  categoriesBefore: Record<string, string>;
+  categoriesAfter: Record<string, string>;
+  reversal?: { id: string; number: number };
+  created?: { id: string; number: number };
+  issues: LedgerIssueDto[];
+}
+export interface BatchResultDto {
+  ok: boolean;
+  batchId?: string;
+  items: BatchItemDto[];
+}
+export interface BatchInfoDto {
+  id: string;
+  createdAt: string;
+  change: unknown;
+  undoes?: string;
+  undoneBy?: string;
+  items: number;
+}
+export interface FiscalYearListDto {
+  start: string;
+  end: string;
+  label: string;
+  short: boolean;
+  closed: boolean;
+}
+
+export interface FiscalYearDto {
+  start: string;
+  end: string;
+  label: string;
+}
+export interface LedgerIssueDto {
+  code: string;
+  message: string;
+  line?: number;
+}
+export type PreviewDto = { ok: true; value: PreparedDto } | { ok: false; issues: LedgerIssueDto[] };
+
+export function ledgerApi(companyId: string) {
+  const c = (p: string) => `/companies/${companyId}${p}`;
+  return {
+    accounts: (q = "") => api<Account[]>(c(`/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
+    moneyAccounts: () => api<Account[]>(c("/money-accounts")),
+    taxCodes: () => api<TaxCode[]>(c("/tax-codes")),
+    config: () => api<CompanyConfig>(c("/config")),
+    preview: (d: DraftDto) => api<PreviewDto>(c("/preview"), { method: "POST", body: d }),
+    saveDraft: (d: DraftDto) => api<{ id: string }>(c(`/drafts/${d.id}`), { method: "PUT", body: d }),
+    post: (d: DraftDto) => api<PostedDto>(c("/entries"), { method: "POST", body: d }),
+    fiscalYear: (date: string) => api<FiscalYearDto>(c(`/fiscal-year?date=${date}`)),
+    fiscalYears: (today: string) => api<FiscalYearListDto[]>(c(`/fiscal-years?date=${today}`)),
+    entries: (q: JournalQuery) => {
+      const p = new URLSearchParams(Object.entries(q).filter((kv): kv is [string, string] => !!kv[1]));
+      return api<PostedDto[]>(c(`/entries${p.size ? `?${p}` : ""}`));
+    },
+    drafts: () => api<DraftDto[]>(c("/drafts")),
+    susa: (from: string, to: string, cats: Record<string, string> = {}) =>
+      api<TrialBalanceDto>(c(`/susa?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
+    ledger: (account: string, from: string, to: string, cats: Record<string, string> = {}) =>
+      api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
+    deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
+    previewBatch: (entryIds: string[], change: BatchChangeDto) =>
+      api<BatchResultDto>(c("/batches/preview"), { method: "POST", body: { entryIds, change } }),
+    applyBatch: (entryIds: string[], change: BatchChangeDto) =>
+      api<BatchResultDto>(c("/batches"), { method: "POST", body: { entryIds, change } }),
+    batches: () => api<BatchInfoDto[]>(c("/batches")),
+    undoBatch: (id: string, preview: boolean) =>
+      api<BatchResultDto>(c(`/batches/${id}/undo${preview ? "?preview=1" : ""}`), { method: "POST", body: {} }),
+    setCategories: (id: string, values: Record<string, string>) =>
+      api<Record<string, string>>(c(`/entries/${id}/categories`), { method: "PUT", body: { values } }),
+    setCategoryDefinitions: (categories: unknown[]) =>
+      api<unknown[]>(c("/category-definitions"), { method: "PUT", body: { categories } }),
+    reverse: (id: string, date: string, text?: string) =>
+      api<PostedDto>(c(`/entries/${id}/reverse`), { method: "POST", body: { date, ...(text ? { text } : {}) } }),
+  };
+}
+
+/** Category filters (C14) as query parameters `cat.<id>=<value>`; empty values are left out. */
+export function catParams(cats: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(cats).filter(([, v]) => v.trim()).map(([k, v]) => [`cat.${k}`, v.trim()]));
+}

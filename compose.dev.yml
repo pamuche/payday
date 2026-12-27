@@ -81,7 +81,34 @@ services:
       NEXTCLOUD_TRUSTED_DOMAINS: localhost nextcloud
     volumes: [nextcloud:/var/www/html]
 
-  # Browser tests against the running ui/server.
+  # Browser tests run against their own server and UI with a fresh SQLite database,
+  # so they never touch the dev data in Postgres.
+  e2e-server:
+    <<: *node
+    profiles: [e2e]
+    command: sh -c "rm -f /tmp/payday-e2e.sqlite && pnpm --filter @payday/server dev"
+    environment:
+      HOME: /tmp
+      DATABASE_URL: ""
+      PAYDAY_SQLITE: /tmp/payday-e2e.sqlite
+      PAYDAY_DEVICE_ID: e2e
+    depends_on:
+      install: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  e2e-ui:
+    <<: *node
+    profiles: [e2e]
+    command: pnpm --filter @payday/ui dev
+    environment:
+      HOME: /tmp
+      PAYDAY_API_URL: http://e2e-server:3000
+    depends_on:
+      install: { condition: service_completed_successfully }
+
   e2e:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     profiles: [e2e]
@@ -90,11 +117,11 @@ services:
     volumes: [".:/workspace"]
     environment:
       HOME: /tmp
-      E2E_BASE_URL: http://ui:5173
+      E2E_BASE_URL: http://e2e-ui:5173
     command: npx playwright test
     depends_on:
-      ui: { condition: service_started }
-      server: { condition: service_healthy }
+      e2e-ui: { condition: service_started }
+      e2e-server: { condition: service_healthy }
 
 volumes:
   pgdata:
