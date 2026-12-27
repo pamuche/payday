@@ -557,7 +557,7 @@ for (const h of harnesses) {
       const renamed = await C("PUT", `/parties/${id}`, { name: "Nord Handel GmbH", roles: ["supplier"] });
       expect(renamed.json().changes.map((c: { path: string }) => c.path)).toEqual(["iban", "name"]);
       const list = (await C("GET", "/parties")).json();
-      expect(list.find((p: { id: string }) => p.id === id)).toMatchObject({ name: "Nord Handel GmbH", uses: 4, kreditorNo: "70000" });
+      expect(list.find((p: { id: string }) => p.id === id)).toMatchObject({ name: "Nord Handel GmbH", uses: 2, kreditorNo: "70000" }); // bookings, not lines
       const keep = await C("PUT", `/parties/${id}`, { name: "Nord Handel GmbH", roles: ["supplier"], kreditorNo: "70009" });
       expect(keep.json().changes).toEqual([]); // the number can't be set by input
       expect(await numbers(id)).toMatchObject({ kreditorNo: "70000" });

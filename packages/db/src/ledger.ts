@@ -293,12 +293,12 @@ export class LedgerService {
 
   // ---------------------------------------------------------------- contacts (C18)
 
-  /** Contacts with their number of booking lines (posted and drafts). */
+  /** Contacts with their number of bookings (posted and drafts), not lines. */
   parties(companyId: string): Promise<PartyRow[]> {
     return this.tx(companyId, async (db) => {
       const uses = new Map(
         (
-          await db.all<Row>("SELECT party_id, count(*) AS n FROM journal_line WHERE company_id = ? AND party_id IS NOT NULL GROUP BY party_id", [
+          await db.all<Row>("SELECT party_id, count(DISTINCT entry_id) AS n FROM journal_line WHERE company_id = ? AND party_id IS NOT NULL GROUP BY party_id", [
             companyId,
           ])
         ).map((r) => [String(r.party_id), Number(r.n)]),
