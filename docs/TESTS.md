@@ -519,6 +519,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 |---|---|
 | replace account + undo | two selected posted bookings get the Barkasse instead of the Girokonto; the preview shows "Storno + Neubuchung" with the numbers and changes nothing; applying adds Storno and corrected entry for each, the unselected booking stays; undo from the history restores the Girokonto by the same rules |
 | refused batch | a selection with a reversed booking is shown as not possible, can't be applied, and nothing changes |
+| batch in the Kontoblatt | lines selected in a Kontoblatt go to the same batch editor; moving two bookings from 590 to 530 leaves originals and Stornos on 590 and the new entries on 530 |
 
 **[company-settings.spec.ts](../tests/e2e/company-settings.spec.ts)** — company settings screen (A11)
 

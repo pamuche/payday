@@ -2,6 +2,9 @@ import { markStyle } from "../theme/marks";
 import { PartnerCell, usePartners } from "../booking/PartnerPicker";
 import { alwaysActive, CategoryFields } from "../booking/CategoryFields";
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { BatchEditor } from "../journal/BatchEditor";
+import { Button } from "../components/ui";
 import { amountForms, dateForms, matchesWords } from "@payday/core";
 import { SearchField } from "../components/SearchField";
 import { BookIcon, FeatureMenu, PenIcon } from "../components/FeatureMenu";
@@ -70,6 +73,11 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
   // Feature menu (⚡): book on this account (expert grid, account prefilled) or edit the account.
   const [panel, setPanel] = useState<"book" | "edit">();
+  // Batch editing (C15) as in the journal: select lines, "Stapel bearbeiten", preview, apply.
+  const qc = useQueryClient();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchMsg, setBatchMsg] = useState<string>();
   // One search field over every column (as in the journal): text, number, date, counter-accounts, partner, amounts.
   const [text, setText] = useTabState("ledger.text", "");
   const stored = chartTable.data?.accounts.find((a) => a.number === account);
@@ -137,6 +145,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
             items={[
               { id: "book", label: t("ledger.bookHere"), icon: <BookIcon />, onSelect: () => setPanel("book") },
               { id: "edit", label: t("ledger.editAccount"), icon: <PenIcon />, disabled: !stored, onSelect: () => setPanel("edit") },
+              { id: "batch", label: t("batch.open", { count: selected.size }), icon: <PenIcon />, disabled: selected.size === 0, onSelect: () => setBatchOpen(true) },
             ]}
           />
         </div>
@@ -187,8 +196,42 @@ function AccountLedger({ companyId }: { companyId: string }) {
           <p data-testid="ledger-opening" className="mb-2 text-sm">
             {t("ledger.opening")}: <span className="num"><Balance cents={d.opening} lang={lang} /></span>
           </p>
+          {batchMsg && <Notice>{batchMsg}</Notice>}
+          <div className="mb-2 flex items-center gap-2 text-sm">
+            <Button data-testid="batch-open" disabled={selected.size === 0} onClick={() => setBatchOpen(true)}>
+              {t("batch.open", { count: selected.size })}
+            </Button>
+            {selected.size > 0 && (
+              <Button variant="ghost" data-testid="batch-clear" onClick={() => setSelected(new Set())}>
+                {t("batch.clear")}
+              </Button>
+            )}
+          </div>
+          {batchOpen && selected.size > 0 && (
+            <div className="mb-3">
+              <BatchEditor
+                companyId={companyId}
+                entryIds={[...selected]}
+                accounts={accounts.data ?? []}
+                byNo={byNo}
+                categories={categories}
+                vat={hasVat(config.data)}
+                onClose={() => setBatchOpen(false)}
+                onApplied={async (r) => {
+                  setBatchOpen(false);
+                  setSelected(new Set());
+                  setBatchMsg(t("batch.applied", { count: r.items.length }));
+                  await Promise.all(
+                    ["ledger", "susa", "entries", "batches"].map((k) => qc.invalidateQueries({ queryKey: [k, companyId] })),
+                  );
+                }}
+              />
+            </div>
+          )}
           <DataTable
             name="ledger"
+            selected={selected}
+            onSelect={setSelected}
             columns={columns}
             rows={shownLines}
             rowKey={(l) => l.entryId}

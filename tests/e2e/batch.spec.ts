@@ -79,3 +79,26 @@ test("a batch with a reversed booking is refused as a whole", async ({ page }) =
   await page.getByTestId("batch-close").click();
   await expect(rows(page)).toHaveCount(3);
 });
+
+test("batch editing in the Kontoblatt: move two bookings from 590 to 530", async ({ page }) => {
+  await createCompany(page, "Stapel Konto GmbH");
+  await book(page, "10,00", "Eins");
+  await book(page, "20,00", "Zwei");
+  await page.goto("/accounts?account=590&from=2026-01-01&to=2026-12-31");
+  const lines = page.getByTestId("ledger-table").locator("tbody tr[data-testid^='row-']");
+  await expect(lines).toHaveCount(2);
+  await page.getByTestId("ledger-select-all").check();
+  await page.getByTestId("batch-open").click();
+  await page.getByTestId("batch-from-0").fill("zins");
+  await page.getByRole("option", { name: /590\s*Zinsen/ }).click();
+  await page.getByTestId("batch-to-0").fill("miete");
+  await page.getByRole("option", { name: /530\s*Miete/ }).click();
+  await page.getByTestId("batch-preview").click();
+  await expect(page.getByTestId("batch-item")).toHaveCount(2);
+  await page.getByTestId("batch-apply").click();
+  // 590 now holds the two originals and their Stornos; the balance is 0
+  await expect(lines).toHaveCount(4);
+  await expect(page.getByTestId("ledger-totals")).toContainText("30,00");
+  await page.goto("/accounts?account=530&from=2026-01-01&to=2026-12-31");
+  await expect(lines).toHaveCount(2);
+});
