@@ -46,8 +46,13 @@ test("setup → bookings → SuSa → Kontoblatt", async ({ page }) => {
   // click → Kontoblatt of 590 for the same period
   await page.getByTestId("susa-590").click();
   await expect(page).toHaveURL(/accounts\?account=590/);
-  await expect(page.getByTestId("ledger-opening")).toContainText("100,00S");
+  // no opening text; the running balance starts from it (100,00 S + 50,00) and the bold sum line ends there
+  await expect(page.getByText("Anfangssaldo")).toHaveCount(0);
   await expect(page.getByTestId("ledger-table").locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByTestId("ledger-table").locator('tbody td[data-col="balance"]')).toHaveText("150,00S");
+  await expect(page.getByTestId("ledger-sum")).toContainText("Summe");
+  await expect(page.getByTestId("ledger-sum").locator('td[data-col="debit"]')).toHaveText("50,00");
+  await expect(page.getByTestId("ledger-sum")).toHaveClass(/font-semibold/);
   await expect(page.getByTestId("ledger-closing")).toHaveText("150,00S");
 
   // whole year: running balance per line

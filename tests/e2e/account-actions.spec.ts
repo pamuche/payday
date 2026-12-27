@@ -5,8 +5,16 @@ import { createCompany, choose } from "./helpers.js";
 test("Kontoblatt: '+' (Buchen auf diesem Konto) in the header, with the account prefilled", async ({ page }) => {
   await createCompany(page, "Aktion GmbH");
   await page.goto("/accounts?account=590&from=2026-01-01&to=2026-12-31");
-  await expect(page.getByTestId("ledger-opening")).toBeVisible();
-  await page.getByTestId("ledger-book-open").click(); // "+" in the header
+  await expect(page.getByTestId("ledger-sum")).toBeVisible();
+  await expect(page.getByTestId("panel-header").getByTestId("ledger-book-open")).toBeVisible(); // "+" next to the account name
+  // change account and edit account only on mouse-over of the title
+  await page.getByTestId("ledger-sum").hover();
+  await expect(page.getByTestId("ledger-account-change")).toHaveCSS("opacity", "0");
+  await expect(page.getByTestId("ledger-edit")).toHaveCSS("opacity", "0");
+  await page.getByTestId("ledger-title").hover();
+  await expect(page.getByTestId("ledger-account-change")).toHaveCSS("opacity", "1");
+  await expect(page.getByTestId("ledger-edit")).toHaveCSS("opacity", "1");
+  await page.getByTestId("ledger-book-open").click();
   const book = page.getByTestId("ledger-book");
   await expect(book.getByTestId("row-0-account")).toHaveValue(/590/);
   await book.getByTestId("expert-date").fill("2026-03-02");
@@ -18,7 +26,7 @@ test("Kontoblatt: '+' (Buchen auf diesem Konto) in the header, with the account 
   await book.getByTestId("expert-post").click();
   await expect(book.getByTestId("expert-done")).toContainText("2026/1");
   // the Kontoblatt shows the new booking at once; the grid is ready for the next one on 590
-  await expect(page.getByTestId("ledger-totals")).toContainText("12,00");
+  await expect(page.getByTestId("ledger-sum")).toContainText("12,00");
   await expect(book.getByTestId("row-0-account")).toHaveValue(/590/);
   await page.getByTestId("ledger-book-close").click();
   await expect(page.getByTestId("ledger-book")).toHaveCount(0);

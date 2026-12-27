@@ -302,7 +302,8 @@
     "bookHere": "Book on this account",
     "editAccount": "Edit account",
     "close": "Close",
-    "changeAccount": "Change account"
+    "changeAccount": "Change account",
+    "sum": "Total"
   },
   "categories": {
     "title": "Categories",

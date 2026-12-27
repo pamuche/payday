@@ -229,11 +229,19 @@ function AccountLedger({ companyId }: { companyId: string }) {
       headerStyle={account ? markStyle(colorOf.get(account)) : undefined}
       title={
         account && !choosing ? (
-          <span className="flex items-center gap-1.5">
+          <span className="group/title flex items-center gap-1.5">
             <span data-testid="ledger-title">{accountLabel(account, byNo)}</span>
-            <button type="button" data-testid="ledger-account-change" aria-label={t("ledger.changeAccount")} title={t("ledger.changeAccount")} className="rounded-sm p-0.5 text-muted hover:bg-subtle hover:text-text" onClick={() => setChoosing(true)}>
+            <TitleIcon testId="ledger-account-change" label={t("ledger.changeAccount")} onClick={() => setChoosing(true)}>
               <SwapIcon />
-            </button>
+            </TitleIcon>
+            {stored && (
+              <TitleIcon testId="ledger-edit" label={t("ledger.editAccount")} pressed={panel === "edit"} onClick={() => setPanel((x) => (x === "edit" ? undefined : "edit"))}>
+                <EditIcon />
+              </TitleIcon>
+            )}
+            <span className="ml-1">
+              <IconButton testId="ledger-book-open" label={t("ledger.bookHere")} icon={<PlusIcon />} pressed={panel === "book"} onClick={() => setPanel((x) => (x === "book" ? undefined : "book"))} />
+            </span>
           </span>
         ) : (
           <span className="block w-72 font-normal">
@@ -249,8 +257,6 @@ function AccountLedger({ companyId }: { companyId: string }) {
           {account && (
             <>
               <IconButton testId="ledger-columns" label={t("table.columns")} icon={<ColumnsIcon />} pressed={columnsOpen} onClick={() => setColumnsOpen((o) => !o)} />
-              <IconButton testId="ledger-edit" label={t("ledger.editAccount")} icon={<EditIcon />} disabled={!stored} pressed={panel === "edit"} onClick={() => setPanel((x) => (x === "edit" ? undefined : "edit"))} />
-              <IconButton testId="ledger-book-open" label={t("ledger.bookHere")} icon={<PlusIcon />} pressed={panel === "book"} onClick={() => setPanel((x) => (x === "book" ? undefined : "book"))} />
             </>
           )}
         </div>
@@ -303,9 +309,6 @@ function AccountLedger({ companyId }: { companyId: string }) {
       {ledger.isError && <Notice tone="error">{errorText(ledger.error)}</Notice>}
       {account && d && (
         <>
-          <p data-testid="ledger-opening" className="mb-2 text-sm">
-            {t("ledger.opening")}: <span className="num"><Balance cents={d.opening} lang={lang} /></span>
-          </p>
           {batchMsg && <Notice>{batchMsg}</Notice>}
           <BatchBar count={selected.size} open={batchOpen} onOpen={() => setBatchOpen((o) => !o)} onClear={() => { setSelected(new Set()); setBatchOpen(false); }} />
         {batchOpen && selected.size > 1 && (
@@ -331,6 +334,14 @@ function AccountLedger({ companyId }: { companyId: string }) {
           )}
           <DataTable
             name="ledger"
+            // the sum of the period, bold: Soll, Haben (or Betrag) and the closing balance
+            footer={{
+              text: t("ledger.sum"),
+              debit: formatCents(d.debit, lang),
+              credit: formatCents(d.credit, lang),
+              amount: <SignedAmount cents={BigInt(d.debit) - BigInt(d.credit)} lang={lang} />,
+              balance: <span data-testid="ledger-closing"><Balance cents={d.closing} lang={lang} /></span>,
+            }}
             selected={selected}
             onSelect={setSelected}
             columnsOpen={columnsOpen}
@@ -371,17 +382,27 @@ function AccountLedger({ companyId }: { companyId: string }) {
             // the account colour marks only its own account line, not the whole booking
             subRowStyle={(l, i) => markStyle(colorOf.get((inline.editingId === l.entryId && inline.draft ? inline.draft.lines : (l.entryLines ?? []))[i]?.account ?? ""))}
           />
-          <dl data-testid="ledger-totals" className="mt-3 grid max-w-md grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted">{t("book.debit")}</dt>
-            <dd className="num text-right">{formatCents(d.debit, lang)}</dd>
-            <dt className="text-muted">{t("book.credit")}</dt>
-            <dd className="num text-right">{formatCents(d.credit, lang)}</dd>
-            <dt className="font-semibold">{t("ledger.closing")}</dt>
-            <dd data-testid="ledger-closing" className="num text-right font-semibold"><Balance cents={d.closing} lang={lang} /></dd>
-          </dl>
         </>
       )}
     </Panel>
     </div>
+  );
+}
+
+/** A small icon next to the Kontoblatt's account name (change account, edit it, book on it). */
+function TitleIcon(p: { testId: string; label: string; pressed?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      data-testid={p.testId}
+      aria-label={p.label}
+      title={p.label}
+      aria-pressed={p.pressed}
+      onClick={p.onClick}
+      // shown on mouse-over of the title (and keyboard focus), or while its panel is open
+      className={`rounded-sm p-0.5 hover:bg-subtle hover:text-text [&_svg]:h-3.5 [&_svg]:w-3.5 ${p.pressed ? "bg-subtle text-text" : "text-muted opacity-0 focus:opacity-100 group-hover/title:opacity-100"}`}
+    >
+      {p.children}
+    </button>
   );
 }

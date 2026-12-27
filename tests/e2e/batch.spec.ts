@@ -98,7 +98,7 @@ test("batch editing in the Kontoblatt: move two bookings from 590 to 530", async
   await page.getByTestId("batch-apply").click();
   // 590 now holds the two originals and their Stornos; the balance is 0
   await expect(lines).toHaveCount(4);
-  await expect(page.getByTestId("ledger-totals")).toContainText("30,00");
+  await expect(page.getByTestId("ledger-sum")).toContainText("30,00");
   await page.goto("/accounts?account=530&from=2026-01-01&to=2026-12-31");
   await expect(lines).toHaveCount(2);
 });

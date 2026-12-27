@@ -55,6 +55,8 @@ interface Props<R> {
    * values placed in the table's own columns (by column id).
    */
   subRows?: (row: R) => Partial<Record<string, ReactNode>>[];
+  /** A bold sum line at the end of the table: values by column id. */
+  footer?: Partial<Record<string, ReactNode>> | undefined;
   /** Style of one account line (e.g. the colour of its account). */
   subRowStyle?: (row: R, index: number) => CSSProperties | undefined;
   /** Icons at the end of a row, shown on mouse-over (and keyboard focus). */
@@ -289,6 +291,19 @@ export function DataTable<R>(p: Props<R>) {
               );
             })}
           </tbody>
+          {p.footer && (
+            <tfoot>
+              <tr data-testid={`${p.name}-sum`} className="border-t-2 border-border-strong font-semibold">
+                {p.onSelect && <td />}
+                {vis.map((c) => (
+                  <td key={c.id} data-col={c.id} className={`truncate py-1.5 pr-3 ${c.align === "right" ? "num text-right" : ""}`}>
+                    {p.footer?.[c.id] ?? ""}
+                  </td>
+                ))}
+                {p.rowActions && <td />}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     </div>

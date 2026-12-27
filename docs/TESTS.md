@@ -598,7 +598,7 @@ Run: `make e2e-test F=booking-rows`
 
 | Test | What it protects |
 |---|---|
-| book from the Kontoblatt | "+" in the header opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; ✎ (Konto bearbeiten) renames the account |
+| book from the Kontoblatt | "+" right after the account name in the header opens the expert grid with the Kontoblatt's account in the first row; posting shows the booking in the Kontoblatt at once and keeps the account for the next booking; the bold sum line shows the period's Soll; ⇄ (Konto wechseln) and ✎ (Konto bearbeiten) next to the name appear only on mouse-over; ✎ renames the account |
 | edit from the SuSa | ✎ on a SuSa row opens the account form with the stored values; name and colour are saved and shown in the row |
 
 **[search-period.spec.ts](../tests/e2e/search-period.spec.ts)** — period picker in the journal, one search field in Kontoblatt and SuSa (C16b)
