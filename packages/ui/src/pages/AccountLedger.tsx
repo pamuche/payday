@@ -1,3 +1,4 @@
+import { accountSubRows } from "../entry/accountLines";
 import { SignedAmount } from "../components/Amount";
 import { useDisplay } from "../display";
 import { useInlineEdit } from "../entry/useInlineEdit";
@@ -138,7 +139,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
     ...c,
     label: t(`ledger.col.${c.id}`),
-    ...(["debit", "credit", "balance"].includes(c.id) ? { align: "right" as const } : {}),
+    ...(["debit", "credit", "amount", "balance"].includes(c.id) ? { align: "right" as const } : {}),
     cell: (l: LedgerLineDto) => {
       switch (c.id) {
         case "no":
@@ -311,14 +312,19 @@ function AccountLedger({ companyId }: { companyId: string }) {
             rowActions={(l) => inline.actions({ id: l.entryId, editable: l.editable }, () => setOpen(l.entryId))}
             {...(multi
               ? {
-                  // one line per counter-account, in the counter column; partners in theirs
-                  subRows: (l: LedgerLineDto) => {
-                    const parties = l.partyIds ?? [];
-                    return Array.from({ length: Math.max(l.counterAccounts.length, parties.length) }, (_, i) => ({
-                      counter: l.counterAccounts[i] ? accountLabel(l.counterAccounts[i]!, byNo) : "",
-                      partner: parties[i] ? <PartnerCell ids={[parties[i]!]} byId={partyById} /> : "",
-                    }));
-                  },
+                  // every account of the booking, this Kontoblatt's account marked; amounts under Soll/Haben (or Betrag)
+                  subRows: (l: LedgerLineDto) =>
+                    accountSubRows(l.entryLines ?? [], {
+                      byNo,
+                      partyById,
+                      lang,
+                      vat: hasVat(config.data),
+                      signedAmounts,
+                      entryText: l.text,
+                      current: account,
+                      accountCol: () => "counter",
+                      amountCol: (side) => (signedAmounts ? "amount" : side),
+                    }),
                 }
               : {})}
             rowClass={(l) => (l.reverses ? "text-muted" : "")}

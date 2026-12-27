@@ -344,6 +344,8 @@ export interface LedgerLineDto {
   reverses?: string;
   partyIds?: string[];
   editable?: boolean;
+  /** Every line of the booking (multi-line view). */
+  entryLines?: JournalLineDto[];
 }
 export interface AccountLedgerDto {
   account: string;

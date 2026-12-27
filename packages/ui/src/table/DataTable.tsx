@@ -263,11 +263,11 @@ export function DataTable<R>(p: Props<R>) {
                       data-testid="row-account-line"
                       onClick={() => !editing && p.onRowClick?.(r)}
                       style={p.rowStyle?.(r)}
-                      className={`text-xs text-muted ${i === subs.length - 1 ? "border-b border-border" : ""} ${active || editing ? "bg-subtle" : ""} ${p.onRowClick ? "cursor-pointer" : ""}`}
+                      className={`${i === subs.length - 1 ? "border-b border-border" : ""} ${active || editing ? "bg-subtle" : ""} ${p.onRowClick ? "cursor-pointer" : ""}`}
                     >
                       {p.onSelect && <td />}
                       {vis.map((c) => (
-                        <td key={c.id} data-col={c.id} className={`truncate pb-1 pr-3 ${c.align === "right" ? "num text-right" : ""}`}>
+                        <td key={c.id} data-col={c.id} className={`truncate pb-1 pr-3 ${i === 0 ? "pt-0.5" : ""} ${c.align === "right" ? "num text-right" : ""}`}>
                           {sub[c.id] ?? ""}
                         </td>
                       ))}

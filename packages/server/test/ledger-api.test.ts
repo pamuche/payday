@@ -285,6 +285,7 @@ for (const h of harnesses) {
       expect((await S("GET", "/entries")).json()[0]).not.toHaveProperty("editable");
       const kb = (await R("GET", `/accounts/${bank}/ledger?from=2026-01-01&to=2026-12-31`)).json();
       expect(kb.lines[0]).toMatchObject({ entryId: r1.id, editable: true });
+      expect(kb.lines[0].entryLines.map((l: { account: string; kind: string }) => `${l.account}/${l.kind}`)).toEqual([`${interest}/main`, expect.stringMatching(/\/tax$/), `${bank}/main`]);
 
       const one = (await R("GET", `/entries/${r1.id}`)).json();
       expect(one.editable).toBe(true);

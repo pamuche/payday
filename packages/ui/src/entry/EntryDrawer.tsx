@@ -1,3 +1,4 @@
+import { AccountName } from "./accountLines";
 import { SignedAmount } from "../components/Amount";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +13,6 @@ import { Button, Notice } from "../components/ui";
 import { CloseIcon } from "../components/IconButton";
 import { useDisplay } from "../display";
 import { useHasVat } from "../vat";
-import { accountLabel } from "../journal/rows";
 import { errorText } from "../pages/Journal";
 
 // One booking in a drawer from the right, the same from the journal and the Kontoblatt.
@@ -134,8 +134,7 @@ function EntryDetail(p: {
           {e.lines.map((l, i) => (
             <tr key={i} className="border-t border-border">
               <td className="py-1">
-                {accountLabel(l.account, p.byNo)}
-                {vat && l.taxCode && <span className="text-xs text-muted"> ({l.taxCode})</span>}
+                <AccountName account={l.account} taxCode={l.taxCode} byNo={p.byNo} vat={vat} />
               </td>
               {withPartner && (
                 <td className="py-1" data-testid="detail-partner">

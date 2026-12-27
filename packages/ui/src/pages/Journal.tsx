@@ -1,4 +1,4 @@
-import { SignedAmount } from "../components/Amount";
+import { accountSubRows } from "../entry/accountLines";
 import { useNavigate } from "@tanstack/react-router";
 import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, usePartners } from "../booking/PartnerPicker";
@@ -122,21 +122,18 @@ function Journal({ companyId }: { companyId: string }) {
   const [display] = useDisplay();
   const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
   const multi = display.rows === "two";
-  /**
-   * Multi-line view: one line per account of the booking, sorted into the columns: the account
-   * under Soll or Haben, its amount under Betrag (with + and − when that is the setting), its
-   * partner, line text and tax code in theirs.
-   */
+  /** Multi-line view: one line per account, under Soll or Haben, amount under Betrag; the filtered account is marked. */
   const accountLines = (r: JournalRow) =>
-    r.entry.lines.map((l) => {
-      const cents = BigInt(l.amount);
-      return {
-        [l.side]: accountLabel(l.account, byNo),
-        amount: display.amounts === "signed" ? <SignedAmount cents={l.side === "debit" ? cents : -cents} lang={lang} /> : formatCents(cents, lang),
-        partner: l.partyId ? <PartnerCell ids={[l.partyId]} byId={partyById} /> : "",
-        text: l.text && l.text !== r.entry.text ? l.text : "",
-        taxCode: l.taxCode ?? "",
-      };
+    accountSubRows(r.entry.lines, {
+      byNo,
+      partyById,
+      lang,
+      vat,
+      signedAmounts: display.amounts === "signed",
+      entryText: r.entry.text,
+      current: filter.account.trim() || undefined,
+      accountCol: (side) => side,
+      amountCol: () => "amount",
     });
   const inline = useInlineEdit(companyId, accounts.data ?? [], say);
 

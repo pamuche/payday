@@ -118,6 +118,11 @@ test("display settings: multi-line (one account per line) and one amount column 
   // the main row keeps number, date, text and total; the accounts are on their lines
   await expect(rows(page).first().locator('td[data-col="debit"]')).toHaveText("");
   await expect(rows(page).first().locator('td[data-col="amount"]')).toHaveText("10,00");
+  // the account filtered by is marked on its lines
+  await page.getByTestId("filter-more").click();
+  await page.getByTestId("filter-account").fill("590");
+  await expect(page.getByTestId("journal-table").getByTestId("account-current")).toHaveText("▸590 Zinsen");
+  await page.getByTestId("filter-account").fill("");
 
   await page.getByRole("link", { name: "Kontenblätter" }).click();
   await page.getByTestId("ledger-account").fill("giro");
@@ -128,7 +133,13 @@ test("display settings: multi-line (one account per line) and one amount column 
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"amount\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"] span").first()).toHaveClass(/text-danger/);
-  await expect(kb.getByTestId("row-account-line").first().locator('td[data-col="counter"]')).toHaveText("590 Zinsen");
+  // every account of the booking, in the columns; this Kontoblatt's account is marked
+  const kbLines = kb.getByTestId("row-account-line");
+  await expect(kbLines).toHaveCount(2);
+  await expect(kbLines.first().locator('td[data-col="counter"]')).toHaveText("590 Zinsen");
+  await expect(kbLines.first().locator('td[data-col="amount"]')).toHaveText("+10,00");
+  await expect(kbLines.last().getByTestId("account-current")).toHaveText("▸100 Girokonto");
+  await expect(kbLines.last().locator('td[data-col="amount"]')).toHaveText("−10,00");
 
   // back to columns: Soll/Haben and S/H
   await page.getByRole("link", { name: "Einstellungen" }).click();

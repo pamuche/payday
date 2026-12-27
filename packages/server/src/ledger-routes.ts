@@ -523,8 +523,10 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   app.get("/api/companies/:companyId/accounts/:account/ledger", async (req) => {
     const { entries, period } = await periodEntries(req);
     const kb = accountLedger(entries, (req.params as { account: string }).account, period);
+    const byId = new Map(entries.map((e) => [e.id, e]));
     const editable = await ledger(req).editableIds(company(req), entries.filter((e) => kb.lines.some((l) => l.entryId === e.id)));
-    return { ...kb, lines: kb.lines.map((l) => (editable.has(l.entryId) ? { ...l, editable: true } : l)) };
+    // every line of the booking, for the multi-line view (all accounts, the current one marked)
+    return { ...kb, lines: kb.lines.map((l) => ({ ...l, entryLines: byId.get(l.entryId)?.lines ?? [], ...(editable.has(l.entryId) ? { editable: true } : {}) })) };
   });
 
   async function periodEntries(req: FastifyRequest) {
