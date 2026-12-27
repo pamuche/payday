@@ -71,9 +71,11 @@ test("relaxed: edit date, text, amount and account in the row; detailed editing 
   // one line per booking: a click unfolds the accounts, a second click folds them
   await rows(page).first().click();
   await expect(page.getByTestId("account-line")).toHaveCount(2);
+  await expect(rows(page).first().locator('td[data-col="credit"]')).toHaveText(""); // accounts only on their lines
   await expect(page.getByTestId("entry-drawer")).toHaveCount(0);
   await rows(page).first().click();
   await expect(page.getByTestId("account-line")).toHaveCount(0);
+  await expect(rows(page).first().locator('td[data-col="credit"]')).toHaveText("105 Barkasse");
 
   // Escape cancels the row edit
   await rows(page).first().hover();
@@ -137,16 +139,18 @@ test("display settings: multi-line (one account per line) and one amount column 
   const kb = page.getByTestId("ledger-table");
   await expect(kb.getByRole("columnheader", { name: "Betrag" })).toBeVisible();
   await expect(kb.getByRole("columnheader", { name: /^Soll/ })).toHaveCount(0);
-  await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"amount\"]").first()).toHaveText("−10,00");
+  // with the accounts shown below, the booking row keeps no., date, text and balance only
+  await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"amount\"]").first()).toHaveText("");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"]").first()).toHaveText("−10,00");
   await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"balance\"] span").first()).toHaveClass(/text-danger/);
-  // the first line keeps the Gegenkonto; below it every account of the booking, this Kontoblatt's account marked
-  await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"counter\"]").first()).toHaveText("590 Zinsen");
+  // every account of the booking below it, this Kontoblatt's account in the accent colour
+  await expect(kb.locator("tbody tr[data-testid^='row-'] td[data-col=\"counter\"]").first()).toHaveText("");
   const kbLines = kb.getByTestId("account-line");
   await expect(kbLines).toHaveCount(2);
   await expect(kbLines.first().locator('td[data-col="counter"]')).toHaveText("590 Zinsen");
   await expect(kbLines.first().locator('td[data-col="amount"]')).toHaveText("+10,00");
   await expect(kbLines.last().getByTestId("account-current")).toHaveText("100 Girokonto");
+  await expect(kbLines.last().getByTestId("account-current")).toHaveClass(/text-accent/);
   await expect(kbLines.last().locator('td[data-col="amount"]')).toHaveText("−10,00");
 
   // back to columns: Soll/Haben and S/H

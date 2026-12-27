@@ -9,11 +9,10 @@ import { accountLabel } from "../journal/rows";
 // account lines of the multi-line view (journal and Kontoblatt). The account a list is about
 // (the Kontoblatt's account, the journal's account filter) is marked.
 
-/** "590 Zinsen (VSt19)"; the current account gets a coloured mark in front. */
+/** "590 Zinsen (VSt19)"; the current account is shown in the accent colour. */
 export function AccountName(p: { account: string; taxCode?: string | undefined; byNo: Map<string, Account>; vat: boolean; current?: boolean }) {
   return (
-    <span data-testid={p.current ? "account-current" : undefined}>
-      {p.current && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full bg-accent align-middle" />}
+    <span data-testid={p.current ? "account-current" : undefined} className={p.current ? "font-medium text-accent" : undefined}>
       {accountLabel(p.account, p.byNo)}
       {p.vat && p.taxCode && <span className="text-xs font-normal text-muted"> ({p.taxCode})</span>}
     </span>

@@ -123,6 +123,7 @@ function Journal({ companyId }: { companyId: string }) {
   const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const shownBelow = (id: string) => multi || unfolded.has(id);
   const toggleLines = (id: string) =>
     setUnfolded((s) => {
       const n = new Set(s);
@@ -165,15 +166,15 @@ function Journal({ companyId }: { companyId: string }) {
         case "text":
           return r.entry.text;
         case "debit":
-          return multi ? "" : accs(r.debit);
+          return shownBelow(r.entry.id) ? "" : accs(r.debit);
         case "credit":
-          return multi ? "" : accs(r.credit);
+          return shownBelow(r.entry.id) ? "" : accs(r.credit);
         case "amount":
           return amount(r.amount);
         case "partner":
-          return multi ? "" : <PartnerCell ids={r.partners} byId={partyById} />;
+          return shownBelow(r.entry.id) ? "" : <PartnerCell ids={r.partners} byId={partyById} />;
         case "taxCode":
-          return multi ? "" : r.taxCodes.join(", ");
+          return shownBelow(r.entry.id) ? "" : r.taxCodes.join(", ");
         case "tax":
           return r.tax ? amount(r.tax) : "";
         case "status":

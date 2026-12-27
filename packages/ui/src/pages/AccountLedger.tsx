@@ -84,6 +84,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const signedAmounts = display.amounts === "signed";
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const shownBelow = (id: string) => multi || unfolded.has(id);
   const toggleLines = (id: string) =>
     setUnfolded((s) => {
       const n = new Set(s);
@@ -156,6 +157,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
     label: t(`ledger.col.${c.id}`),
     ...(["debit", "credit", "amount", "balance"].includes(c.id) ? { align: "right" as const } : {}),
     cell: (l: LedgerLineDto) => {
+      // the account lines below show accounts and amounts; the booking row keeps no., date, text, balance
+      if (shownBelow(l.entryId) && ["counter", "partner", "taxCode", "debit", "credit", "amount"].includes(c.id)) return "";
       switch (c.id) {
         case "no":
           return <span className="num">{`${l.fiscalYear}/${l.number}`}</span>;
