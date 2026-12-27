@@ -218,7 +218,15 @@ test("relaxed: edit account, amount and text on the account lines", async ({ pag
   await page.getByTestId("inline-line-1-amount").fill("15,00");
   await page.getByTestId("inline-line-0-text").fill("Zinsen Q1");
   await page.getByTestId("inline-line-1-account").fill("kasse");
-  await page.getByRole("option", { name: /105\s*Barkasse/ }).click();
+  // the dropdown floats above the table: not cut off by its scroll box or the cell
+  const option = page.getByRole("option", { name: /105\s*Barkasse/ });
+  const onTop = () =>
+    option.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("[role=option]") === el;
+    });
+  expect(await onTop()).toBe(true);
+  await option.click();
   await page.getByTestId("row-save").click();
   await expect(page.getByTestId("journal-message")).toContainText("Buchung 2026/1 gespeichert.");
   await expect(rows(page)).toHaveCount(1);
