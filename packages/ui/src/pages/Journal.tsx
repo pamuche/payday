@@ -351,7 +351,8 @@ function Journal({ companyId }: { companyId: string }) {
               }
             : {})}
           rowClass={(r) => (r.status === "posted" ? "" : "text-muted")}
-          rowStyle={(r) => markStyle([...r.debit, ...r.credit].map((n) => colorOf.get(n)).find(Boolean))}
+          // the account colour marks only its own account line, not the whole booking
+          subRowStyle={(r, i) => markStyle(colorOf.get((inline.editingId === r.entry.id && inline.draft ? inline.draft.lines : r.entry.lines)[i]?.account ?? ""))}
         />
         {rows.length > 0 && (
           <p data-testid="journal-count" className="mt-2 text-sm text-muted">

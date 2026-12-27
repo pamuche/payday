@@ -355,7 +355,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
                 }
               : {})}
             rowClass={(l) => (l.reverses ? "text-muted" : "")}
-            rowStyle={(l) => markStyle(l.counterAccounts.map((n) => colorOf.get(n)).find(Boolean))}
+            // the account colour marks only its own account line, not the whole booking
+            subRowStyle={(l, i) => markStyle(colorOf.get((inline.editingId === l.entryId && inline.draft ? inline.draft.lines : (l.entryLines ?? []))[i]?.account ?? ""))}
           />
           <dl data-testid="ledger-totals" className="mt-3 grid max-w-md grid-cols-2 gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">{t("book.debit")}</dt>

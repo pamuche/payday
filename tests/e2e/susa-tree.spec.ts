@@ -71,7 +71,7 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await expect(page.getByTestId("susa-structure")).toHaveAttribute("data-value", "positions");
   await choose(page, "susa-structure", "numbers");
 
-  // colour 590 in the chart: SuSa row and journal row are tinted
+  // colour 590 in the chart: the SuSa row is tinted; in the journal only 590's own account line
   await page.goto("/chart");
   await page.getByTestId("chart-edit-590").click();
   await page.getByTestId("acc-color-orange").click();
@@ -79,5 +79,10 @@ test("SuSa tree of all accounts, add an account, colour it", async ({ page }) =>
   await page.getByTestId("acc-save").click();
   await expect(page.getByTestId("chart-row-590")).toHaveAttribute("style", /mark-orange/);
   await page.getByRole("link", { name: "Journal" }).click();
-  await expect(page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first()).toHaveAttribute("style", /mark-orange/);
+  const row = page.getByTestId("journal-table").locator("tbody tr[data-testid^='row-']").first();
+  await expect(row).not.toHaveAttribute("style", /mark-/);
+  await row.click(); // unfold the accounts
+  const lines = page.getByTestId("account-line");
+  await expect(lines.filter({ hasText: "590" })).toHaveAttribute("style", /mark-orange/);
+  await expect(lines.filter({ hasNotText: "590" }).first()).not.toHaveAttribute("style", /mark-/);
 });

@@ -55,6 +55,8 @@ interface Props<R> {
    * values placed in the table's own columns (by column id).
    */
   subRows?: (row: R) => Partial<Record<string, ReactNode>>[];
+  /** Style of one account line (e.g. the colour of its account). */
+  subRowStyle?: (row: R, index: number) => CSSProperties | undefined;
   /** Icons at the end of a row, shown on mouse-over (and keyboard focus). */
   rowActions?: (row: R) => ReactNode;
   /** The row being edited in the table: its columns with `edit` show inputs. */
@@ -262,7 +264,7 @@ export function DataTable<R>(p: Props<R>) {
                       key={i}
                       data-testid="account-line"
                       onClick={() => !editing && p.onRowClick?.(r)}
-                      style={p.rowStyle?.(r)}
+                      style={p.subRowStyle?.(r, i)}
                       className={`${i === subs.length - 1 ? "border-b border-border" : ""} ${active || editing ? "bg-subtle" : ""} ${p.onRowClick ? "cursor-pointer" : ""}`}
                     >
                       {p.onSelect && <td />}
