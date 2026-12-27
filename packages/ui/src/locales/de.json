@@ -788,7 +788,11 @@
       "byRule": "Regel: {{name}}",
       "manual": "selbst gewählt",
       "noRule": "keine Regel",
-      "makeRule": "Regel anlegen"
+      "makeRule": "Regel anlegen",
+      "maybeBooked": "Vermutlich schon gebucht: Nr. {{booking}} vom {{date}}, {{text}}",
+      "link": "Ist diese Buchung",
+      "linked": "Der Umsatz ist mit der vorhandenen Buchung verknüpft. Es wurde nichts neu gebucht.",
+      "split": "Tilgung {{principal}} · Zins {{interest}} auf {{account}} {{name}}"
     },
     "rules": {
       "title": "Regeln",
@@ -823,8 +827,14 @@
       "from": "ab {{amount}}",
       "to": "bis {{amount}}",
       "saved": "Regel {{name}} gespeichert.",
-      "deleted": "Regel {{name}} gelöscht. Buchungen bleiben."
-    }
+      "deleted": "Regel {{name}} gelöscht. Buchungen bleiben.",
+      "interest": "Zinsen",
+      "interestAccount": "Zinskonto (nur für Darlehensraten)",
+      "interestHint": "Mit Zinskonto wird eine Rate aufgeteilt: Tilgung auf das Gegenkonto, Zins auf das Zinskonto. Die Beträge liest PayDay aus dem Verwendungszweck.",
+      "unsplit": "Bei {{n}} davon stehen Zins und Tilgung nicht passend im Verwendungszweck."
+    },
+    "unlink": "lösen",
+    "unlinkHint": "Löst den Umsatz von seiner Buchung. Die Buchung bleibt, der Umsatz ist wieder offen."
   },
   "issue": {
     "amount": "Ungültiger Betrag.",
@@ -938,6 +948,12 @@
     "rule_no_vat": "Die Firma hat keine Umsatzsteuer, deshalb kann eine Regel keinen Steuerschlüssel setzen.",
     "rule_tax_unknown": "Den Steuerschlüssel {{taxCode}} gibt es nicht.",
     "rule_stale": "Die Regeln wurden inzwischen geändert. Bitte neu laden.",
-    "bank_not_open": "Ein Umsatz ist schon gebucht, noch zu prüfen oder nicht mehr da. Es wurde nichts gebucht. Bitte neu laden."
+    "bank_not_open": "Ein Umsatz ist schon gebucht, noch zu prüfen oder nicht mehr da. Es wurde nichts gebucht. Bitte neu laden.",
+    "rule_split": "Im Verwendungszweck stehen nicht Zins und Tilgung, die zusammen den Betrag ergeben. Bitte ein Gegenkonto wählen oder von Hand buchen.",
+    "rule_interest_same": "Gegenkonto und Zinskonto müssen verschieden sein.",
+    "bank_maybe_booked": "Ein Umsatz ist vermutlich schon gebucht: Nr. {{booking}} vom {{date}}. Es wurde nichts gebucht. Bitte die Liste prüfen.",
+    "bank_link_gone": "Die Buchung passt nicht mehr zum Umsatz. Bitte neu laden.",
+    "bank_not_linked": "Der Umsatz ist mit keiner Buchung verknüpft. Bitte neu laden.",
+    "bank_transfer_twice": "Beide Seiten einer Umbuchung zwischen eigenen Bankkonten sind ausgewählt ({{date}}). Bitte nur eine Seite buchen und die andere danach verknüpfen."
   }
 }

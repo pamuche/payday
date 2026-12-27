@@ -319,6 +319,9 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | trying a rule | the count shown is exactly what is proposed after saving; the order decides |
 | refused | unknown or inactive account, the bank account itself, tax without VAT, no real condition, outdated version |
 | VAT | a rule's tax code is split off the gross amount |
+| loan instalments | three instalments are split into Zins and Tilgung to the cent; a purpose without them is never split by guess |
+| booked by hand | the payment is reported and refused without confirmation; linking posts nothing and can be taken back; no warning for reversed bookings, bookings from the bank list, other amounts or far dates |
+| own transfers | a transfer between own bank accounts is booked once and linked on both sides |
 | tenant isolation | another tenant gets 404 on every route |
 
 ### Web interface — `packages/ui/test/`
@@ -515,7 +518,7 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
-**[rules.test.ts](../tests/ledger/rules.test.ts)** — rules for bank transactions (E1 to E3): every condition, the first match counts, stored form, named mistakes, booking text, Soll and Haben of the Gegenkonto
+**[rules.test.ts](../tests/ledger/rules.test.ts)** — rules for bank transactions (E1 to E3): every condition, the first match counts, stored form, named mistakes, booking text, Soll and Haben of the Gegenkonto; Zins and Tilgung are read only when they add up to the amount; probable double bookings: none is missed (property test), a booking explains only one transaction
 
 **[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
 
@@ -584,7 +587,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 ### Browser tests — `tests/e2e/`
 
-**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; an anonymised GLS statement is booked with rules. Run: `make e2e-test F=bank`
+**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; an anonymised GLS statement is booked with rules; loan instalments are split; a payment booked by hand is linked, not booked twice. Run: `make e2e-test F=bank`
 
 **[smoke.spec.ts](../tests/e2e/smoke.spec.ts)** — runs against the app started with Docker
 

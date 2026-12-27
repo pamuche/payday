@@ -194,13 +194,98 @@ for (const h of harnesses) {
       expect(lines.map((l) => [l.account, l.side, l.amount.cents]).sort()).toEqual([["100", "credit", 14_700n], ["120", "debit", 2_347n], ["531", "debit", 12_353n]]);
     });
 
+    const ledger = () => new LedgerService(db, { tenantId: tenant, companyIds: "*", deviceId: "t" }, catalogOf(data));
+    const byHand = async (date: string, amount: string, [debit, credit] = ["531", BANK]) => {
+      const r = await call("POST", "/entries", { date, text: "von Hand", lines: [{ account: debit, side: "debit", amount }, { account: credit, side: "credit", amount }] });
+      expect(r.statusCode, r.body).toBe(201);
+      return r.json().id as string;
+    };
+    interface Full extends Prop { split?: { account: string; interest: string; principal: string }; booked?: { entryId: string; number: number } }
+    const full = async () => (await proposals()) as Full[];
+
+    it("a loan rule splits every instalment into Zins and Tilgung as the bank wrote them", async () => {
+      const loan = { name: "Darlehen", when: { purpose: ["Tilgung"] }, then: { account: "200", interest_account: "590" } };
+      expect((await call("POST", "/bank-rules/try", { rule: loan })).json()).toMatchObject({ count: 3, unsplit: 0 });
+      expect(code(await call("POST", "/bank-rules", { rule: { ...loan, then: { account: "200", interest_account: "200" } } }))).toBe("rule_interest_same");
+      expect(code(await call("POST", "/bank-rules", { rule: { ...loan, then: { account: "200", interest_account: "999" } } }))).toBe("rule_account_unknown");
+      await addRule(loan);
+      const mine = (await full()).filter((p) => p.rule);
+      // newest first; read from the XML by eye, each pair adds up to 2256.00
+      expect(mine.map((p) => [p.split?.interest, p.split?.principal])).toEqual([["133477", "92123"], ["133810", "91790"], ["134142", "91458"]]);
+      const r = await call("POST", "/bank-transactions/book", { items: mine.map((p) => ({ ...item(p), interestAccount: p.split!.account })) });
+      expect(r.statusCode, r.body).toBe(201);
+      const sum = new Map<string, bigint>();
+      for (const l of (await ledger().listEntries(company)).flatMap((e) => e.lines)) sum.set(l.account, (sum.get(l.account) ?? 0n) + (l.side === "debit" ? l.amount.cents : -l.amount.cents));
+      expect(Object.fromEntries(sum)).toEqual({ "200": 275_371n, "590": 401_429n, [BANK]: -676_800n });
+    });
+
+    it("a purpose without Zins and Tilgung is never split by guess", async () => {
+      const rule = { name: "Falsch", when: { purpose: ["Grundsteuer"] }, then: { account: "200", interest_account: "590" } };
+      expect((await call("POST", "/bank-rules/try", { rule })).json()).toMatchObject({ count: 1, unsplit: 1 });
+      await addRule(rule);
+      const p = (await full()).find((x) => x.rule)!;
+      expect(p.split).toBeUndefined();
+      expect(p.issues.map((i) => i.code)).toEqual(["rule_split"]);
+      expect(code(await call("POST", "/bank-transactions/book", { items: [{ ...item(p), interestAccount: "590" }] }))).toBe("rule_split");
+    });
+
+    it("a payment booked by hand is reported; it can be linked, taken back, or booked all the same", async () => {
+      // the statement has 306.01 out on 16 November
+      const entry = await byHand("2026-11-13", "30601");
+      const warned = async () => (await full()).filter((p) => p.booked);
+      const [p, ...more] = await warned();
+      expect(more).toEqual([]);
+      expect(p!.booked).toMatchObject({ entryId: entry, number: 1 });
+      expect(code(await call("POST", "/bank-transactions/book", { items: [item(p!)] }))).toBe("bank_maybe_booked");
+      const others = (await full()).filter((x) => !x.booked);
+      expect(code(await call("POST", `/bank-transactions/${others[0]!.id}/link`, { entryId: entry }))).toBe("bank_link_gone");
+
+      const link = () => call("POST", `/bank-transactions/${p!.id}/link`, { entryId: entry });
+      expect((await link()).statusCode).toBe(204);
+      expect(code(await link())).toBe("bank_not_open");
+      expect((await full()).some((x) => x.id === p!.id)).toBe(false);
+      expect(await ledger().listEntries(company)).toHaveLength(1); // nothing new was posted
+      expect((await call("POST", `/bank-transactions/${p!.id}/unlink`)).statusCode).toBe(204);
+      expect(code(await call("POST", `/bank-transactions/${p!.id}/unlink`))).toBe("bank_not_linked");
+      expect((await warned())[0]!.id).toBe(p!.id);
+
+      expect((await call("POST", "/bank-transactions/book", { items: [{ ...item(p!), evenIfBooked: true }] })).statusCode).toBe(201);
+    });
+
+    it("no warning for a reversed booking, a booking from the bank list, another amount or a far date", async () => {
+      const entry = await byHand("2026-11-16", "30601");
+      await call("POST", `/entries/${entry}/reverse`, { date: "2026-11-17" });
+      await byHand("2026-11-16", "30602");
+      await byHand("2026-10-01", "30601");
+      const [first] = await full();
+      await call("POST", "/bank-transactions/book", { items: [item(first!)] });
+      expect((await full()).filter((p) => p.booked)).toEqual([]);
+    });
+
+    it("a transfer between own bank accounts is booked once and linked on both sides", async () => {
+      const amount = "306.01";
+      const csv = `Buchungstag;Text;Betrag\n17.11.2026;Umbuchung;306,01\n`;
+      const config = { id: "second", name: "Zweite", bank_account: "second", csv: [{ id: "second", source: "PayDay", verified: true, delimiter: ";", date_format: "DD.MM.YYYY", amount_format: "de-DE", columns: { booking_date: "Buchungstag", purpose: "Text", amount: "Betrag" } }] };
+      expect((await call("POST", "/import-configs", { config })).statusCode).toBe(201);
+      const i = await call("POST", "/bank-imports", { fileName: "z.csv", data: Buffer.from(csv).toString("base64"), configId: "second" });
+      expect(i.statusCode, i.body).toBe(201);
+      const tx = await transactions();
+      const [out, into] = [`-${amount}`, amount].map((a) => tx.find((t) => t.amount === a.replace(".", ""))!);
+      const items = [{ id: out!.id, account: "101" }, { id: into!.id, account: BANK }];
+      expect(code(await call("POST", "/bank-transactions/book", { items }))).toBe("bank_transfer_twice");
+      expect((await call("POST", "/bank-transactions/book", { items: [items[0]] })).statusCode).toBe(201);
+      const other = (await full()).find((p) => p.id === into!.id)!;
+      expect((await call("POST", `/bank-transactions/${into!.id}/link`, { entryId: other.booked!.entryId })).statusCode).toBe(204);
+      expect((await transactions()).filter((t) => t.entryId).map((t) => t.entryId)).toEqual([other.booked!.entryId, other.booked!.entryId]);
+    });
+
     it("another tenant sees and changes nothing", async () => {
       const id = await addRule(RULES[0]!);
       const [p] = await proposals();
       const all: ["GET" | "POST" | "PUT" | "DELETE", string, object?][] = [
         ["GET", "/bank-rules"], ["GET", "/bank-proposals"], ["POST", "/bank-rules", { rule: RULES[1] }], ["POST", "/bank-rules/try", { rule: RULES[1] }],
         ["POST", "/bank-rules/order", { ids: [id] }], ["PUT", `/bank-rules/${id}`, { rule: RULES[1], expectedVersion: 1 }], ["DELETE", `/bank-rules/${id}`],
-        ["POST", "/bank-transactions/book", { items: [item(p!)] }],
+        ["POST", "/bank-transactions/book", { items: [item(p!)] }], ["POST", `/bank-transactions/${p!.id}/link`, { entryId: id }], ["POST", `/bank-transactions/${p!.id}/unlink`],
       ];
       for (const [m, path, body] of all) expect((await call(m, path, body, other)).statusCode, path).toBe(404);
       expect((await rules()).map((r) => r.version)).toEqual([1]);

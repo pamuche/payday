@@ -637,13 +637,19 @@ export class LedgerService {
     drafts: (db: Db, ctx: PostingContext) => Promise<EntryDraft[]>,
     link: (db: Db, entries: StoredEntry[]) => Promise<void>,
   ): Promise<StoredEntry[]> {
-    return this.tx(companyId, async (db) => {
-      await this.lockLedger(db, companyId);
-      const ctx = await this.loadContext(db, companyId);
+    return this.locked(companyId, async (db, ctx) => {
       const entries: StoredEntry[] = [];
       for (const d of await drafts(db, ctx)) entries.push(await this.postIn(db, companyId, d, ctx));
       await link(db, entries);
       return entries;
+    });
+  }
+
+  /** Runs `fn` while no one else can post for this company. */
+  locked<T>(companyId: string, fn: (db: Db, ctx: PostingContext) => Promise<T>): Promise<T> {
+    return this.tx(companyId, async (db) => {
+      await this.lockLedger(db, companyId);
+      return fn(db, await this.loadContext(db, companyId));
     });
   }
 

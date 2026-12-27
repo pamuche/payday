@@ -788,7 +788,11 @@
       "byRule": "Rule: {{name}}",
       "manual": "chosen by you",
       "noRule": "no rule",
-      "makeRule": "Create a rule"
+      "makeRule": "Create a rule",
+      "maybeBooked": "Probably booked already: no. {{booking}} of {{date}}, {{text}}",
+      "link": "It is this booking",
+      "linked": "The transaction is linked to the existing booking. Nothing new was booked.",
+      "split": "Principal {{principal}} · interest {{interest}} to {{account}} {{name}}"
     },
     "rules": {
       "title": "Rules",
@@ -823,8 +827,14 @@
       "from": "from {{amount}}",
       "to": "up to {{amount}}",
       "saved": "Rule {{name}} saved.",
-      "deleted": "Rule {{name}} deleted. Bookings stay."
-    }
+      "deleted": "Rule {{name}} deleted. Bookings stay.",
+      "interest": "Interest",
+      "interestAccount": "Interest account (loan instalments only)",
+      "interestHint": "With an interest account an instalment is split: principal to the counter-account, interest to the interest account. PayDay reads the amounts from the purpose.",
+      "unsplit": "For {{n}} of them the purpose has no matching interest and principal."
+    },
+    "unlink": "unlink",
+    "unlinkHint": "Unlinks the transaction from its booking. The booking stays, the transaction is open again."
   },
   "issue": {
     "amount": "Invalid amount.",
@@ -938,6 +948,12 @@
     "rule_no_vat": "The company has no VAT, so a rule can't set a tax code.",
     "rule_tax_unknown": "There is no tax code {{taxCode}}.",
     "rule_stale": "The rules were changed in the meantime. Please reload.",
-    "bank_not_open": "A transaction is already booked, still to be checked or gone. Nothing was booked. Please reload."
+    "bank_not_open": "A transaction is already booked, still to be checked or gone. Nothing was booked. Please reload.",
+    "rule_split": "The purpose names no interest and principal that add up to the amount. Please choose a counter-account or book it by hand.",
+    "rule_interest_same": "Counter-account and interest account must differ.",
+    "bank_maybe_booked": "A transaction is probably booked already: no. {{booking}} of {{date}}. Nothing was booked. Please check the list.",
+    "bank_link_gone": "The booking doesn't match the transaction any more. Please reload.",
+    "bank_not_linked": "The transaction isn't linked to a booking. Please reload.",
+    "bank_transfer_twice": "Both sides of a transfer between your own bank accounts are selected ({{date}}). Please book only one side and link the other afterwards."
   }
 }

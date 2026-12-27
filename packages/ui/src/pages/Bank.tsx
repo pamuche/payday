@@ -286,6 +286,8 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
     mutationFn: (d: { ids: string[]; decision: "new" | "duplicate" }) => bankApi(companyId).decide(d.ids, d.decision),
     onSettled: refresh,
   });
+  const qc = useQueryClient();
+  const unlink = useMutation({ mutationFn: (id: string) => bankApi(companyId).unlink(id), onSettled: () => qc.invalidateQueries() });
   const byId = new Map(rows.map((r) => [r.id, r]));
   const uncertain = rows.filter((r) => r.status === "uncertain");
   const list = filterTransactions(rows, { q, bankId, status }, lang);
@@ -304,7 +306,7 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
           </Button>
         </div>
       )}
-      <ProblemNotice error={decide.error} />
+      <ProblemNotice error={decide.error ?? unlink.error} />
       {rows.length === 0 ? (
         <EmptyState testId="bank-empty">{t("bank.emptyTransactions")}</EmptyState>
       ) : (
@@ -343,7 +345,9 @@ function Transactions({ companyId, rows, banks }: { companyId: string; rows: Sto
                   status: t(r.entryId ? "bank.status.booked" : `bank.status.${r.status}`),
                   muted: r.status === "duplicate",
                   note: r.status !== "imported" && original ? t("bank.similarTo", { date: formatDateText(original.bookingDate, lang), name: original.name ?? original.purpose }) : undefined,
-                  actions: r.status === "imported" ? undefined : <span className="flex flex-wrap gap-2 py-1">{r.status === "uncertain" && button(r, "duplicate")}{button(r, "new")}</span>,
+                  actions: r.entryId ? (
+                    <button type="button" data-testid="bank-unlink" title={t("bank.unlinkHint")} disabled={unlink.isPending} className="ml-2 min-h-6 text-xs text-muted underline-offset-2 hover:underline" onClick={() => unlink.mutate(r.id)}>{t("bank.unlink")}</button>
+                  ) : r.status === "imported" ? undefined : <span className="flex flex-wrap gap-2 py-1">{r.status === "uncertain" && button(r, "duplicate")}{button(r, "new")}</span>,
                 };
               })}
             />

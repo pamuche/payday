@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { bankApi, type Account, type BankProposalDto, type StoredBankTxDto, type TaxCode } from "../api/client";
 import { AccountPicker } from "../booking/AccountPicker";
-import { KINDS_FOR, rateOn } from "../booking/format";
+import { KINDS_FOR, formatCents, rateOn } from "../booking/format";
 import { SignedAmount } from "../components/Amount";
 import { Button, Panel } from "../components/ui";
 import { formatDateText } from "../dates";
@@ -31,7 +31,8 @@ export function Inbox({ companyId, transactions, proposals, accounts, taxCodes, 
   const vat = useHasVat();
   const qc = useQueryClient();
   const [picks, setPicks] = useState<Record<string, ManualPick>>({});
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  // the user's ticks, where they differ from the preset
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState(PAGE);
   const byId = new Map(transactions.map((x) => [x.id, x]));
   const rows = proposals.flatMap((p) => {
@@ -40,7 +41,8 @@ export function Inbox({ companyId, transactions, proposals, accounts, taxCodes, 
   });
   // only what is on the screen can be booked
   const visible = rows.slice(0, shown);
-  const chosen = visible.filter((r) => r.row.ready && !off.has(r.p.id));
+  const ticked = (r: (typeof rows)[number]) => r.row.ready && (ticks[r.p.id] ?? r.row.preset);
+  const chosen = visible.filter(ticked);
   const book = useMutation({
     mutationFn: () =>
       bankApi(companyId).book(
@@ -50,23 +52,28 @@ export function Inbox({ companyId, transactions, proposals, accounts, taxCodes, 
           text: p.text,
           ...(row.tax === "auto" ? {} : { taxCode: row.tax === "none" ? null : row.tax }),
           ...(row.byRule && p.rule ? { ruleId: p.rule.id } : {}),
+          ...(row.byRule && p.split ? { interestAccount: p.split.account } : {}),
+          ...(p.booked ? { evenIfBooked: true } : {}),
         })),
       ),
     onSuccess: (r) => {
       setPicks({});
-      setOff(new Set());
+      setTicks({});
       onMessage(t("bank.inbox.done", { n: r.length }));
     },
     // journal, balances and lists all change
     onSettled: () => qc.invalidateQueries(),
   });
   const toggle = (ids: string[], on: boolean) => {
-    const next = new Set(off);
-    for (const id of ids) if (on) next.delete(id);
-      else next.add(id);
-    setOff(next);
+    setTicks((o) => ({ ...o, ...Object.fromEntries(ids.map((id) => [id, on])) }));
   };
-  const ready = visible.filter((r) => r.row.ready).map((r) => r.p.id);
+  // "select all" leaves probable double bookings alone
+  const ready = visible.filter((r) => r.row.ready && r.row.preset).map((r) => r.p.id);
+  const link = useMutation({
+    mutationFn: (v: { id: string; entryId: string }) => bankApi(companyId).linkBooked(v.id, v.entryId),
+    onSuccess: () => onMessage(t("bank.inbox.linked")),
+    onSettled: () => qc.invalidateQueries(),
+  });
   return (
     <Panel
       title={t("bank.inbox.title", { n: rows.length })}
@@ -81,13 +88,13 @@ export function Inbox({ companyId, transactions, proposals, accounts, taxCodes, 
       ) : (
         <>
           <p className="mb-3 text-xs text-muted">{t("bank.inbox.hint")}</p>
-          <ProblemNotice error={book.error} />
+          <ProblemNotice error={book.error ?? link.error} />
           <div className="overflow-x-auto">
             <table data-testid="inbox-table" className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-muted">
                   <th className="py-1 pr-2">
-                    <input type="checkbox" data-testid="inbox-all" aria-label={t("bank.inbox.all")} disabled={ready.length === 0} checked={ready.length > 0 && chosen.length === ready.length} onChange={(e) => toggle(ready, e.target.checked)} />
+                    <input type="checkbox" data-testid="inbox-all" aria-label={t("bank.inbox.all")} disabled={ready.length === 0} checked={ready.length > 0 && ready.every((id) => ticks[id] ?? true)} onChange={(e) => toggle(ready, e.target.checked)} />
                   </th>
                   <th className="py-1 pr-3 font-normal">{t("bank.col.date")}</th>
                   <th className="py-1 pr-3 font-normal">{t("bank.inbox.transaction")}</th>
@@ -96,17 +103,26 @@ export function Inbox({ companyId, transactions, proposals, accounts, taxCodes, 
                 </tr>
               </thead>
               <tbody>
-                {visible.map(({ p, tx, row }) => {
+                {visible.map((r) => {
+                  const { p, tx, row } = r;
                   const out = tx.amount.startsWith("-");
                   const account = accounts.find((a) => a.number === row.account);
                   const codes = taxCodes.filter((c) => (KINDS_FOR[out ? "out" : "in"] as readonly string[]).includes(c.kind) && rateOn(c, tx.bookingDate));
                   return (
                     <tr key={p.id} data-testid="inbox-row" className="border-b border-border align-top">
                       <td className="py-2 pr-2">
-                        <input type="checkbox" aria-label={t("bank.inbox.select", { text: p.text })} disabled={!row.ready} checked={row.ready && !off.has(p.id)} onChange={(e) => toggle([p.id], e.target.checked)} />
+                        <input type="checkbox" aria-label={t("bank.inbox.select", { text: p.text })} disabled={!row.ready} checked={ticked(r)} onChange={(e) => toggle([p.id], e.target.checked)} />
                       </td>
                       <td className="num whitespace-nowrap py-2 pr-3 text-left!">{formatDateText(tx.bookingDate, lang)}</td>
-                      <td className="min-w-48 break-words py-2 pr-3">{p.text}</td>
+                      <td className="min-w-48 break-words py-2 pr-3">
+                        {p.text}
+                        {p.booked && (
+                          <span data-testid="inbox-booked" className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm border border-border-strong bg-subtle px-2 py-1 text-xs">
+                            <span className="min-w-0 flex-1 basis-48">{t("bank.inbox.maybeBooked", { booking: `${p.booked.fiscalYear}/${p.booked.number}`, date: formatDateText(p.booked.date, lang), text: p.booked.text })}</span>
+                            <Button data-testid="inbox-link" disabled={link.isPending} onClick={() => { onMessage(undefined); link.mutate({ id: p.id, entryId: p.booked!.entryId }); }}>{t("bank.inbox.link")}</Button>
+                          </span>
+                        )}
+                      </td>
                       <td className="num whitespace-nowrap py-2 pr-3 text-right"><SignedAmount cents={BigInt(tx.amount)} lang={lang} /></td>
                       <td className="w-72 min-w-56 py-1">
                         <AccountPicker
@@ -117,7 +133,12 @@ export function Inbox({ companyId, transactions, proposals, accounts, taxCodes, 
                           testId="inbox-account"
                           onChange={(a) => setPicks((o) => ({ ...o, [p.id]: { account: a, tax: "auto" } }))}
                         />
-                        {vat && account && !account.auto && (
+                        {row.byRule && p.split && (
+                          <span data-testid="inbox-split" className="block py-1 text-xs">
+                            {t("bank.inbox.split", { principal: formatCents(p.split.principal, lang), interest: formatCents(p.split.interest, lang), account: p.split.account, name: accounts.find((a) => a.number === p.split!.account)?.name ?? "" })}
+                          </span>
+                        )}
+                        {vat && account && !account.auto && !(row.byRule && p.split) && (
                           <select data-testid="inbox-tax" aria-label={t("book.tax")} className={`${INPUT} mt-1 w-full`} value={row.tax} onChange={(e) => setPicks((o) => ({ ...o, [p.id]: { account: row.account, tax: e.target.value } }))}>
                             <option value="auto">{t("book.noTax")}</option>
                             {row.tax === "none" && <option value="none">{t("book.noTax")}</option>}

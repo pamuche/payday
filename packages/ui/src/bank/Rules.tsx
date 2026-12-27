@@ -72,6 +72,7 @@ export function RuleList({ companyId, rules, accounts, onOpen, onMessage }: { co
               <li key={r.id} data-testid="rule-row" className="flex flex-wrap items-center gap-2 py-2 text-sm">
                 <span className="min-w-56 flex-1">
                   <span className="font-medium">{r.rule.name}</span> → {r.rule.then.account} {account?.name}
+                  {r.rule.then.interest_account && ` · ${t("bank.rules.interest")}: ${r.rule.then.interest_account} ${accounts.find((a) => a.number === r.rule.then.interest_account)?.name ?? ""}`}
                   {r.rule.then.tax_code && ` · ${r.rule.then.tax_code}`}
                   <span className="block break-words text-xs text-muted">{describe(t, r.rule, lang)} · {t("bank.rules.hits", { n: r.hits })}</span>
                 </span>
@@ -129,7 +130,7 @@ export function RuleEditor({ companyId, banks, accounts, taxCodes, start, onSave
   };
   const rule = formToRule(form, lang);
   // which transactions it catches doesn't depend on name, account or text
-  const probe = useDeferredValue(JSON.stringify({ name: "-", when: rule.when, then: { account: "-" } }));
+  const probe = useDeferredValue(JSON.stringify({ name: "-", when: rule.when, then: { account: "-", ...(form.interest ? { interest_account: form.interest } : {}) } }));
   const trial = useQuery({
     queryKey: ["bank-proposals", companyId, "try", existing?.id, probe],
     queryFn: () => api.tryRule(JSON.parse(probe) as BankRuleContent, existing?.id),
@@ -201,8 +202,10 @@ export function RuleEditor({ companyId, banks, accounts, taxCodes, start, onSave
                 </select>
               </Field>
             )}
+            <AccountPicker label={t("bank.rules.interestAccount")} accounts={accounts} value={form.interest} onChange={(a) => set({ interest: a })} testId="rule-interest" />
             <Field label={t("bank.rules.text")}>{input("text", t("bank.rules.textHint"))}</Field>
           </div>
+          <p className="mt-2 text-xs text-muted">{t("bank.rules.interestHint")}</p>
         </fieldset>
         <ProblemNotice error={hasCondition(form) ? trial.error : undefined} />
         {hasCondition(form) && trial.data && (
@@ -210,6 +213,7 @@ export function RuleEditor({ companyId, banks, accounts, taxCodes, start, onSave
             <p className="text-sm">
               {t("bank.rules.trial", { n: trial.data.count })}
               {trial.data.earlier > 0 && ` ${t("bank.rules.earlier", { n: trial.data.earlier })}`}
+              {trial.data.unsplit > 0 && ` ${t("bank.rules.unsplit", { n: trial.data.unsplit })}`}
             </p>
             {trial.data.count > 0 && (
               <details>

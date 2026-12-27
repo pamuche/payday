@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bookRow, emptyRule, formToRule, hasCondition, ruleFromTransaction, ruleToForm } from "../src/bank/ruleForm";
 
-const rule = { name: "Strom", when: { direction: "out" as const, name: ["Stadtwerke", "Müller, Hans"], purpose: ["Abschlag"], iban: "DE89370400440532013000", min: "0.05", max: "1200.50", bank: "gls" }, then: { account: "1", tax_code: null, text: "T" } };
+const rule = { name: "Strom", when: { direction: "out" as const, name: ["Stadtwerke", "Müller, Hans"], purpose: ["Abschlag"], iban: "DE89370400440532013000", min: "0.05", max: "1200.50", bank: "gls" }, then: { account: "1", interest_account: "2", tax_code: null, text: "T" } };
 
 describe("rule form", () => {
   it.each(["de", "en"] as const)("rule → form → rule changes nothing (%s)", (lang) => expect(formToRule(ruleToForm(rule, lang), lang)).toEqual(rule));
@@ -21,11 +21,12 @@ describe("rule form", () => {
   });
   it("inbox row: the user's choice goes before the proposal; problems and missing accounts can't be booked", () => {
     const p = { id: "t", text: "", rule: { id: "r", name: "R" }, account: "1", issues: [] };
-    expect(bookRow(p, undefined)).toEqual({ account: "1", tax: "auto", ready: true, byRule: true });
+    expect(bookRow(p, undefined)).toEqual({ account: "1", tax: "auto", ready: true, preset: true, byRule: true });
     expect(bookRow({ ...p, taxCode: null }, undefined).tax).toBe("none");
     expect(bookRow({ ...p, issues: [{ code: "x", message: "" }] }, undefined).ready).toBe(false);
-    expect(bookRow({ ...p, issues: [{ code: "x", message: "" }] }, { account: "2", tax: "auto" })).toEqual({ account: "2", tax: "auto", ready: true, byRule: false });
+    expect(bookRow({ ...p, issues: [{ code: "x", message: "" }] }, { account: "2", tax: "auto" })).toEqual({ account: "2", tax: "auto", ready: true, preset: true, byRule: false });
     expect(bookRow(p, { account: undefined, tax: "auto" }).ready).toBe(false);
+    expect(bookRow({ ...p, booked: { entryId: "e", number: 1, fiscalYear: "2026", date: "2026-01-01", text: "" } }, undefined)).toMatchObject({ ready: true, preset: false }); // only by hand
     expect(bookRow({ id: "t", text: "", issues: [] }, undefined).ready).toBe(false);
   });
 });

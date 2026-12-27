@@ -175,3 +175,49 @@ test("anonymised GLS statement: rule from a transaction, proposals, order, booki
   await page.getByRole("link", { name: "Journal", exact: true }).click();
   await expect(page.locator("main")).toContainText("Miete Partner 11");
 });
+
+test("loan instalments are split; a payment booked by hand is linked instead of booked twice", async ({ page }) => {
+  await companyWithBank(page, "Darlehen GmbH");
+  await page.getByRole("link", { name: "Buchen", exact: true }).click();
+  await page.getByTestId("book-date").fill("13.11.2026");
+  await page.getByTestId("book-amount").fill("306,01");
+  await page.getByTestId("book-counter").fill("531");
+  await page.keyboard.press("Enter");
+  await page.getByTestId("book-text").fill("Grundsteuer von Hand");
+  await page.getByTestId("book-post").click();
+  await expect(page.getByTestId("book-done")).toBeVisible();
+
+  await page.getByRole("link", { name: "Bank", exact: true }).click();
+  await importFile(page, "camt052/gls-anonymous-2026-q4.xml");
+  const booked = page.getByTestId("inbox-row").filter({ hasText: "Vermutlich schon gebucht" });
+  await expect(booked).toHaveCount(1);
+  await expect(booked).toContainText("vom 13.11.2026, Grundsteuer von Hand");
+  await booked.getByTestId("inbox-account").fill("531");
+  await page.keyboard.press("Enter");
+  await expect(booked.getByRole("checkbox")).toBeEnabled();
+  await expect(booked.getByRole("checkbox")).not.toBeChecked(); // never ticked by itself
+  await expect(page.getByTestId("inbox-book")).toBeDisabled();
+  await page.getByTestId("inbox-link").click();
+  await expect(page.getByTestId("bank-message")).toContainText("Es wurde nichts neu gebucht");
+  await expect(page.getByRole("heading", { name: "Zu buchen (61)" })).toBeVisible();
+  await page.getByTestId("bank-unlink").click();
+  await expect(page.getByRole("heading", { name: "Zu buchen (62)" })).toBeVisible();
+  await page.getByTestId("inbox-link").click();
+  await expect(page.getByRole("heading", { name: "Zu buchen (61)" })).toBeVisible();
+
+  await page.getByTestId("rule-new").click();
+  await page.getByTestId("rule-name").fill("Darlehen");
+  await page.getByTestId("rule-purposes").fill("Tilgung");
+  for (const [field, account] of [["rule-account", "200"], ["rule-interest", "590"]] as const) {
+    await page.getByTestId(field).fill(account);
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByTestId("rule-trial")).toContainText("Passende offene Umsätze: 3.");
+  await expect(page.getByTestId("rule-trial")).not.toContainText("Zins und Tilgung");
+  await page.getByTestId("rule-save").click();
+  await expect(page.getByTestId("inbox-split").first()).toHaveText("Tilgung 921,23 · Zins 1.334,77 auf 590 Zinsen");
+  await page.getByTestId("inbox-more").click();
+  await expect(page.getByTestId("inbox-book")).toHaveText("3 buchen");
+  await page.getByTestId("inbox-book").click();
+  await expect(page.getByTestId("bank-message")).toContainText("Gebuchte Umsätze: 3.");
+});

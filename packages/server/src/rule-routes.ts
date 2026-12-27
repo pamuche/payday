@@ -41,7 +41,22 @@ export function registerRuleRoutes(app: FastifyInstance, opts: LedgerRouteOption
     return reply.code(204).send();
   });
 
-  app.get(`${base}/bank-proposals`, async (req) => service(req).proposals(company(req)));
+  app.get(`${base}/bank-proposals`, async (req) =>
+    (await service(req).proposals(company(req))).map((p) => ({
+      ...p,
+      ...(p.split ? { split: { account: p.split.account, interest: p.split.interest.cents.toString(), principal: p.split.principal.cents.toString() } } : {}),
+      ...(p.booked ? { booked: { ...p.booked, amount: p.booked.amount.cents.toString() } } : {}),
+    })),
+  );
+  const txId = (req: FastifyRequest) => uuid((req.params as { txId: string }).txId, "transaction id");
+  app.post(`${base}/bank-transactions/:txId/link`, async (req, reply) => {
+    await service(req).linkBooked(company(req), txId(req), uuid(body(req).entryId, "entry id"));
+    return reply.code(204).send();
+  });
+  app.post(`${base}/bank-transactions/:txId/unlink`, async (req, reply) => {
+    await service(req).unlink(company(req), txId(req));
+    return reply.code(204).send();
+  });
   app.post(`${base}/bank-transactions/book`, async (req, reply) => {
     const { items } = body(req);
     if (!Array.isArray(items) || items.length === 0 || items.length > 1000) throw new RangeError("items missing or too many");
@@ -52,12 +67,15 @@ export function registerRuleRoutes(app: FastifyInstance, opts: LedgerRouteOption
         if (typeof i.account !== "string" || !i.account) throw new RangeError("account missing");
         if (i.taxCode !== undefined && i.taxCode !== null && typeof i.taxCode !== "string") throw new RangeError("invalid taxCode");
         if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > 500)) throw new RangeError("invalid text");
+        if (i.interestAccount !== undefined && (typeof i.interestAccount !== "string" || !i.interestAccount)) throw new RangeError("invalid interestAccount");
         return {
           id: uuid(i.id, "transaction id"),
           account: i.account,
           text: i.text ?? "",
           ...(i.taxCode !== undefined ? { taxCode: i.taxCode } : {}),
           ...(i.ruleId !== undefined ? { ruleId: uuid(i.ruleId, "rule id") } : {}),
+          ...(i.interestAccount !== undefined ? { interestAccount: i.interestAccount } : {}),
+          ...(i.evenIfBooked === true ? { evenIfBooked: true } : {}),
         };
       }),
     );

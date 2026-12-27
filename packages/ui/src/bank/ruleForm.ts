@@ -15,12 +15,14 @@ export interface RuleForm {
   max: string;
   bank: string;
   account: string | undefined;
+  /** Zinskonto of a loan rule. */
+  interest: string | undefined;
   /** "auto" (the account decides), "none" or a tax code. */
   tax: string;
   text: string;
 }
 
-export const emptyRule = (): RuleForm => ({ name: "", direction: "", names: "", purposes: "", iban: "", min: "", max: "", bank: "", account: undefined, tax: "auto", text: "" });
+export const emptyRule = (): RuleForm => ({ name: "", direction: "", names: "", purposes: "", iban: "", min: "", max: "", bank: "", account: undefined, interest: undefined, tax: "auto", text: "" });
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
@@ -36,6 +38,7 @@ export function ruleToForm(r: BankRuleContent, lang: "de" | "en"): RuleForm {
     max: amount(r.when.max),
     bank: r.when.bank ?? "",
     account: r.then.account,
+    interest: r.then.interest_account,
     tax: r.then.tax_code === undefined ? "auto" : (r.then.tax_code ?? "none"),
     text: r.then.text ?? "",
   };
@@ -59,7 +62,7 @@ export function formToRule(f: RuleForm, lang: "de" | "en"): BankRuleContent {
       ...(f.max.trim() ? { max: amount(f.max) } : {}),
       ...(f.bank ? { bank: f.bank } : {}),
     },
-    then: { account: f.account ?? "", ...(f.tax === "auto" ? {} : { tax_code: f.tax === "none" ? null : f.tax }), ...(f.text.trim() ? { text: f.text.trim() } : {}) },
+    then: { account: f.account ?? "", ...(f.interest ? { interest_account: f.interest } : {}), ...(f.tax === "auto" ? {} : { tax_code: f.tax === "none" ? null : f.tax }), ...(f.text.trim() ? { text: f.text.trim() } : {}) },
   };
 }
 
@@ -89,11 +92,14 @@ export interface BookRow {
   tax: string;
   /** Can be booked: has a Gegenkonto and no known problem. */
   ready: boolean;
+  /** Ticked unless the user unticks it; a probable double booking has to be ticked by hand. */
+  preset: boolean;
   /** Still the rule's proposal, not changed by the user. */
   byRule: boolean;
 }
 
 export function bookRow(p: BankProposalDto, pick: ManualPick | undefined): BookRow {
-  if (pick) return { account: pick.account, tax: pick.tax, ready: !!pick.account, byRule: false };
-  return { account: p.account, tax: p.taxCode === undefined ? "auto" : (p.taxCode ?? "none"), ready: !!p.account && p.issues.length === 0, byRule: !!p.rule };
+  const preset = !p.booked;
+  if (pick) return { account: pick.account, tax: pick.tax, ready: !!pick.account, preset, byRule: false };
+  return { account: p.account, tax: p.taxCode === undefined ? "auto" : (p.taxCode ?? "none"), ready: !!p.account && p.issues.length === 0, preset, byRule: !!p.rule };
 }

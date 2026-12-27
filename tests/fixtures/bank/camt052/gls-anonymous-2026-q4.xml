@@ -716,7 +716,7 @@
               </CdtrAgt>
             </RltdAgts>
             <RmtInf>
-              <Ustrd>Wort10 Wort11.ZINS 341,42 Wort12./Wort13. 927,95 TILGUNG PER 92.57.2026 MREF: 8095980363C886985538979046958 CRED: DE19ZZZ72462892020 IBAN:</Ustrd>
+              <Ustrd>Wort10 Wort11.ZINS 1341,42 TILG./GEB. 914,58 TILGUNG PER 92.57.2026 MREF: 8095980363C886985538979046958 CRED: DE19ZZZ72462892020 IBAN:</Ustrd>
               <Ustrd> BY04008584121888248351 BIC: HSCEVKX0XUU ABWA: Muster GmbH</Ustrd>
             </RmtInf>
           </TxDtls>
@@ -2243,7 +2243,7 @@
               </CdtrAgt>
             </RltdAgts>
             <RmtInf>
-              <Ustrd>Wort10 Wort11.ZINS 544,03 Wort12./Wort13. 435,07 TILGUNG PER 92.80.2026 MREF: 8095980363C886985538979046958 CRED: DE19ZZZ72462892020 IBAN:</Ustrd>
+              <Ustrd>Wort10 Wort11.ZINS 1338,10 TILG./GEB. 917,90 TILGUNG PER 92.80.2026 MREF: 8095980363C886985538979046958 CRED: DE19ZZZ72462892020 IBAN:</Ustrd>
               <Ustrd> BY04008584121888248351 BIC: HSCEVKX0XUU ABWA: Muster GmbH</Ustrd>
             </RmtInf>
           </TxDtls>
@@ -3774,7 +3774,7 @@
               </CdtrAgt>
             </RltdAgts>
             <RmtInf>
-              <Ustrd>Wort10 Wort11.ZINS 104,34 Wort12./Wort13. 520,10 TILGUNG PER 92.28.2026 MREF: 8095980363C886985538979046958 CRED: DE19ZZZ72462892020 IBAN:</Ustrd>
+              <Ustrd>Wort10 Wort11.ZINS 1334,77 TILG./GEB. 921,23 TILGUNG PER 92.28.2026 MREF: 8095980363C886985538979046958 CRED: DE19ZZZ72462892020 IBAN:</Ustrd>
               <Ustrd> BY04008584121888248351 BIC: HSCEVKX0XUU ABWA: Muster GmbH</Ustrd>
             </RmtInf>
           </TxDtls>
