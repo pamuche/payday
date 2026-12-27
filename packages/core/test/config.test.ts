@@ -13,14 +13,14 @@ import { BUILTIN_MODULES } from "../src/modules.js";
 const catalog: ConfigCatalog = {
   legalForms: new Set(["gmbh"]),
   sizeClasses: new Set(["kleinst", "klein", "mittel", "gross"]),
-  charts: new Set(["skr04-2026", "testframe"]),
+  charts: new Set(["skr04-2027", "testframe"]),
   taxSets: new Set(["de-ust", "de-ust-custom"]),
   modules: BUILTIN_MODULES,
 };
 const base = {
   name: "X GmbH",
   legal_form: "gmbh",
-  chart: "skr04-2026",
+  chart: "skr04-2027",
   vat: { enabled: false, valid_from: "2026-01-01" },
 };
 const issuesOf = (raw: unknown, cat: ConfigCatalog = catalog) => {

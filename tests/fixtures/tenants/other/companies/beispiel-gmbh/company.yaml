@@ -2,7 +2,7 @@
 name: "Beispiel GmbH"
 legal_form: gmbh
 size_class: auto
-chart: skr04-2026
+chart: skr04-2027
 gobd_mode: strict
 locale: en
 report_locale: de-DE

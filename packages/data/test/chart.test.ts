@@ -65,7 +65,7 @@ describe("bundled charts", () => {
     ["7600", "guv.7"],
     ["9000", "none"],
   ])("SKR04 account %s goes to %s", (n, pos) => {
-    const c = bundle.charts.get("skr04-2026")!;
+    const c = bundle.charts.get("skr04-2027")!;
     const a = c.accounts.find((x) => x.number === n);
     expect(a, n).toBeDefined();
     expect(reportPositionOf(c, a!)).toBe(pos);
@@ -81,7 +81,7 @@ describe("bundled charts", () => {
   it.skipIf(!hasSkr04)(
     "SKR04 and the test frame define the same system roles, so code never needs chart-specific numbers",
     () => {
-      const skr = Object.keys(bundle.charts.get("skr04-2026")!.roles);
+      const skr = Object.keys(bundle.charts.get("skr04-2027")!.roles);
       const test = Object.keys(bundle.charts.get("testframe")!.roles);
       expect(test.filter((r) => !skr.includes(r))).toEqual([]);
     },

@@ -123,8 +123,8 @@ for (const h of harnesses) {
     it("a company on a chart that isn't installed is skipped", async () => {
       const all = fixtureCompanies(root);
       const r = await loadFixtureCompany(app, tenant, all.get("muster-gmbh")!);
-      if (data.charts.has("skr04-2026")) expect(r.status).toBe("loaded");
-      else expect(r).toMatchObject({ status: "skipped", reason: expect.stringContaining("skr04-2026") });
+      if (data.charts.has("skr04-2027")) expect(r.status).toBe("loaded");
+      else expect(r).toMatchObject({ status: "skipped", reason: expect.stringContaining("skr04-2027") });
     });
   });
 }

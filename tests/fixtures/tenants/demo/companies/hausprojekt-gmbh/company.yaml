@@ -2,7 +2,7 @@
 name: "Hausprojekt GmbH"
 legal_form: gmbh
 size_class: kleinst
-chart: skr04-2026
+chart: skr04-2027
 gobd_mode: strict
 fiscal_year:
   start: "01-01"
