@@ -22,6 +22,7 @@ const app = await buildApp({
   // The production image ships the data folders next to the bundle (docker/server.Dockerfile).
   data: loadBundleOrThrow(readAllData(process.env.PAYDAY_DATA_DIR, process.env.PAYDAY_CHARTS_DIR)),
   deviceId,
+  documentsDir: process.env.PAYDAY_DOCUMENTS_DIR ?? "payday-documents",
   ...(localTenantId ? { localTenantId } : {}),
   ...(process.env.PAYDAY_UI_DIR ? { uiDir: process.env.PAYDAY_UI_DIR } : {}),
   logLevel: process.env.PAYDAY_LOG_LEVEL ?? "info",

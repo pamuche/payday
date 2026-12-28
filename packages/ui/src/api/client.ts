@@ -592,3 +592,72 @@ export function bankApi(companyId: string) {
     decide: (ids: string[], decision: "new" | "duplicate") => api<void>(`${c}/bank-transactions/decide`, { method: "POST", body: { ids, decision } }),
   };
 }
+
+// ---------------------------------------------------------------- documents (F1, F2, F2d, F2e)
+
+export interface LinkedBookingDto {
+  entryId: string;
+  status: "draft" | "posted";
+  date: string;
+  text: string;
+  number?: number;
+  fiscalYear?: string;
+}
+export interface DocumentDto {
+  id: string;
+  name: string;
+  sha256: string;
+  size: number;
+  mime: string;
+  createdAt: string;
+  version: number;
+  date?: string;
+  number?: string;
+  amount?: string;
+  partyId?: string;
+  note?: string;
+  bookings: LinkedBookingDto[];
+}
+export interface DocumentFieldsInput {
+  date?: string | undefined;
+  number?: string | undefined;
+  amount?: string | undefined;
+  partyId?: string | undefined;
+  note?: string | undefined;
+}
+export type ExportBasis = "booking" | "document" | "posted";
+export interface DocumentExportQuery {
+  from: string;
+  to: string;
+  by: ExportBasis;
+  account?: string;
+}
+
+export function documentsApi(companyId: string) {
+  const c = `/companies/${companyId}/documents`;
+  const params = (q: DocumentExportQuery) => new URLSearchParams(Object.entries(q).filter(([, v]) => v !== ""));
+  /** Files don't travel as JSON. */
+  const raw = async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const { tenantId } = await getSession();
+    const r = await fetch(`/api${path}`, { ...init, headers: { "x-payday-tenant": tenantId, ...init.headers } });
+    if (r.ok) return r;
+    const body = (await r.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(r.status, body?.error ?? `HTTP ${r.status}`, body);
+  };
+  return {
+    list: () => api<DocumentDto[]>(c),
+    upload: async (file: File, entryId?: string) => {
+      const q = new URLSearchParams({ name: file.name, ...(entryId ? { entryId } : {}) });
+      const r = await raw(`${c}?${q}`, { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
+      return (await r.json()) as { document: DocumentDto; existing: boolean };
+    },
+    content: async (id: string) => (await raw(`${c}/${id}/content`)).blob(),
+    update: (id: string, f: DocumentFieldsInput, expectedVersion: number) => api<DocumentDto>(`${c}/${id}`, { method: "PUT", body: { ...f, expectedVersion } }),
+    remove: (id: string) => api<void>(`${c}/${id}`, { method: "DELETE" }),
+    proposals: (id: string) => api<(LinkedBookingDto & { amount: string })[]>(`${c}/${id}/proposals`),
+    link: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links`, { method: "POST", body: { entryId } }),
+    unlink: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links/${entryId}`, { method: "DELETE" }),
+    exportPreview: (q: DocumentExportQuery) => api<{ files: number; withoutBooking: number; missing: number; names: string[] }>(`${c}/export/preview?${params(q)}`),
+    exportZip: async (q: DocumentExportQuery) => (await raw(`${c}/export?${params(q)}`)).blob(),
+  };
+}

@@ -698,13 +698,13 @@ Tests: the same file twice → 0 new; overlapping files (Jan–Mar, then Feb–A
 ### F. Belege (documents)
 | # | Feature | Phase |
 |---|---|---|
-| F1 | Upload/drag-and-drop any file (PDF, images, XML, office files), attach to one or more bookings | MVP |
-| F2 | **Internal archive:** content-addressed (SHA-256), immutable; retention 10 years | MVP |
+| F1 | Upload/drag-and-drop any file (PDF, images, XML, office files), attach to one or more bookings | MVP (done) |
+| F2 | **Internal archive:** content-addressed (SHA-256), immutable; retention 10 years. Files lie in `PAYDAY_DOCUMENTS_DIR`, outside the database: a backup needs both | MVP (done; retention period with the archive rules) |
 | F2a | **Link files anywhere on the file system** (local disk, mounted NAS/SMB share) without copying: PayDay stores path + hash and checks them (status ok / changed / missing, with a "find moved file" search by hash) | MVP |
 | F2b | **Nextcloud** via WebDAV (app password): browse and link files, or store new uploads there; same hash check | MVP |
 | F2c | Archive policy per company: in GoBD strict mode, a linked file gets an **archived copy** in the internal store at posting time (so a later change or deletion outside PayDay can't break the books); in relaxed mode linking only is allowed | MVP |
-| F2d | Document browser: list/filter by date, booking, account, counterparty, status, "without booking", "booking without document" | MVP |
-| F2e | **Document export by period:** all documents whose booking date, document date or posting date lies in a chosen range (also filtered by account, bank account, tag, with/without booking) → zip or folder, with structured file names (`2026-03-14_1234_Lieferant_119,00.pdf`) and an index CSV/ODS that lists document ↔ booking. Same function writes to a local folder or a Nextcloud folder | MVP |
+| F2d | Document browser: list/filter by date, booking, account, counterparty, status, "without booking", "booking without document" | MVP (done) |
+| F2e | **Document export by period:** all documents whose booking date, document date or posting date lies in a chosen range (also filtered by account, bank account, tag, with/without booking) → zip or folder, with structured file names (`2026-03-14_1234_Lieferant_119,00.pdf`) and an index CSV/ODS that lists document ↔ booking. Same function writes to a local folder or a Nextcloud folder | MVP (done as a zip by period and account; other filters and target folders open) |
 | F2f | Document export is part of the year report package (J8): the year's documents + index | MVP |
 | F6 | **Paperless-ngx** connector: link documents from Paperless by ID, use its tags/correspondents/dates for matching, push documents from PayDay to Paperless, open in Paperless | V1 (M11) |
 | F3 | E-Rechnung reading: ZUGFeRD/XRechnung → booking proposal (amount, tax, supplier) | V1 |

@@ -13,6 +13,7 @@ const SCREENS = [
   "/",
   "/book",
   "/bank",
+  "/documents",
   "/journal",
   "/accounts?account=590",
   "/trial-balance",

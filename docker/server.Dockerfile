@@ -13,13 +13,14 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @payday/server deploy --prod --legacy /out/app
 
 FROM node:24-bookworm-slim
-ENV NODE_ENV=production PAYDAY_UI_DIR=/app/ui PAYDAY_DATA_DIR=/app/data PAYDAY_CHARTS_DIR=/app/kontenrahmen PORT=3000
+ENV NODE_ENV=production PAYDAY_UI_DIR=/app/ui PAYDAY_DATA_DIR=/app/data PAYDAY_CHARTS_DIR=/app/kontenrahmen PAYDAY_DOCUMENTS_DIR=/var/lib/payday/documents PORT=3000
 WORKDIR /app
 COPY --from=build /out/app/node_modules ./node_modules
 COPY --from=build /src/packages/server/dist/main.js ./main.js
 COPY --from=build /out/migrations ./migrations
 COPY --from=build /out/data ./data
 COPY --from=build /src/packages/ui/dist ./ui
+RUN install -d -o node -g node -m 700 /var/lib/payday/documents
 USER node
 EXPOSE 3000
 HEALTHCHECK CMD node -e "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

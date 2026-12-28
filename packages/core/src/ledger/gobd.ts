@@ -58,6 +58,14 @@ export const GobdPolicy = {
     return mode === "relaxed";
   },
 
+  /**
+   * Whether a document may leave the archive. Not once it belonged to a booking posted in strict
+   * mode, also when that link was taken back since.
+   */
+  canDeleteDocument(everLinked: readonly Pick<PostedEntry, "hash">[]): Decision {
+    return everLinked.some((e) => e.hash !== undefined) ? deny("the document belongs to a booking posted in GoBD strict mode") : allow;
+  },
+
   /** Switching to relaxed is refused while the current fiscal year is closed. */
   canSwitchMode(
     from: GobdMode,

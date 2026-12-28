@@ -15,6 +15,9 @@ import { parse as parseYaml } from "yaml";
 //
 // accounts.csv (number;name;type[;report_position]) adds the company's own accounts to its chart; the
 // position is only needed where the chart has no number ranges.
+//
+// documents.csv (file;date;number;amount;partner;bookings) archives the files in documents/ and links them
+// to bookings ("2024/14,2024/19"). Left out where the app has no document store.
 
 export interface FixtureResult {
   name: string;
@@ -22,6 +25,7 @@ export interface FixtureResult {
   reason?: string;
   bookings: number;
   partners?: number;
+  documents?: number;
 }
 
 const rows = (text: string) =>
@@ -79,6 +83,7 @@ export async function loadFixtureCompany(app: FastifyInstance, tenantId: string,
     }
 
   let count = 0;
+  const entryIds = new Map<string, string>(); // "2024/14" → id
   const files = readdirSync(dir).filter((f) => /^bookings-.*\.csv$/.test(f)).sort();
   for (const file of files)
     for (const booking of splitBookings(rows(readFileSync(join(dir, file), "utf8")))) {
@@ -100,9 +105,37 @@ export async function loadFixtureCompany(app: FastifyInstance, tenantId: string,
       }
       const r = await call("POST", `/api/companies/${id}/entries`, { date, text, lines: [...lines.values()].map(({ cents, ...l }) => ({ ...l, amount: cents.toString() })) });
       if (r.status !== 201) throw new Error(`${file} #${nr} (${text}) refused: ${r.text}`);
+      const e = r.body as { id: string; number: number; fiscalYear: { label: string } };
+      entryIds.set(`${e.fiscalYear.label}/${e.number}`, e.id);
       count++;
     }
-  return { name, status: "loaded", bookings: count, partners: partners.size };
+  const documents = await loadDocuments(app, tenantId, id, dir, partners, entryIds);
+  return { name, status: "loaded", bookings: count, partners: partners.size, ...(documents ? { documents } : {}) };
+}
+
+async function loadDocuments(app: FastifyInstance, tenantId: string, company: string, dir: string, partners: Map<string, string>, entryIds: Map<string, string>): Promise<number> {
+  const file = join(dir, "documents.csv");
+  if (!existsSync(file)) return 0;
+  const base = `/api/companies/${company}/documents`;
+  const headers = { "x-payday-tenant": tenantId };
+  let count = 0;
+  for (const [name, date, number, amount, partner, bookings] of rows(readFileSync(file, "utf8"))) {
+    const up = await app.inject({ method: "POST", url: `${base}?name=${encodeURIComponent(name!)}`, headers: { ...headers, "content-type": "application/octet-stream" }, payload: readFileSync(join(dir, "documents", name!)) });
+    if (up.statusCode === 422 && up.body.includes('"doc_no_store"')) return 0;
+    if (up.statusCode !== 201) throw new Error(`documents.csv ${name}: refused: ${up.body}`);
+    const { id, version } = (up.json() as { document: { id: string; version: number } }).document;
+    const put = await app.inject({
+      method: "PUT", url: `${base}/${id}`, headers,
+      payload: { date, number, amount: amount!.replace(/[.,]/g, ""), partyId: partner ? partners.get(partner) : null, expectedVersion: version },
+    });
+    if (put.statusCode !== 200) throw new Error(`documents.csv ${name}: refused: ${put.body}`);
+    for (const no of (bookings ?? "").split(",").filter(Boolean)) {
+      const r = await app.inject({ method: "POST", url: `${base}/${id}/links`, headers, payload: { entryId: entryIds.get(no) } });
+      if (r.statusCode !== 201) throw new Error(`documents.csv ${name}: booking ${no} refused: ${r.body}`);
+    }
+    count++;
+  }
+  return count;
 }
 
 /** Rows that follow each other with the same nr, date and text belong together. */

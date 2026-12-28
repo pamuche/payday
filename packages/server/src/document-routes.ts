@@ -1,0 +1,128 @@
+import { Readable } from "node:stream";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { EXPORT_BASES, Money, UUID_V7_PATTERN, exportIndex, isIsoDate, type ExportFilter, type FileState } from "@payday/core";
+import { DocumentError, DocumentService, type DocumentFields, type DocumentRow, type DocumentStore } from "@payday/db";
+import { catalogOf, type LedgerRouteOptions } from "./ledger-routes.js";
+import { ZIP_MAX_BYTES, ZIP_MAX_FILES, zip, type ZipEntry } from "./zip.js";
+
+// Documents (Belege, PLAN F). Files are sent as they are (application/octet-stream). Amounts are cent strings.
+
+export const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
+
+/** The type by the first bytes, only for what the browser may show; everything else is a download. */
+export function sniffDocument(b: Uint8Array): string {
+  const head = Buffer.from(b.subarray(0, 12)).toString("latin1");
+  if (head.startsWith("%PDF-")) return "application/pdf";
+  if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (head.startsWith("RIFF") && head.slice(8) === "WEBP") return "image/webp";
+  return "application/octet-stream";
+}
+
+const plain = (d: DocumentRow) => ({ ...d, amount: d.amount?.cents.toString() });
+
+export function registerDocumentRoutes(app: FastifyInstance, opts: LedgerRouteOptions & { documents: DocumentStore | undefined }): void {
+  const catalog = catalogOf(opts.data);
+  const service = (req: FastifyRequest) => {
+    if (!opts.documents) throw new DocumentError("doc_no_store", "no document store is configured (PAYDAY_DOCUMENTS_DIR)");
+    return new DocumentService(opts.db, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId }, catalog, opts.documents);
+  };
+  const uuid = (v: unknown, name: string): string => {
+    if (typeof v !== "string" || !UUID_V7_PATTERN.test(v)) throw new RangeError(`invalid ${name}`);
+    return v;
+  };
+  const param = (req: FastifyRequest, name: string) => uuid((req.params as Record<string, string>)[name], name);
+  const company = (req: FastifyRequest) => param(req, "companyId");
+  const query = (req: FastifyRequest) => req.query as Record<string, string | undefined>;
+  const base = "/api/companies/:companyId/documents";
+
+  app.addContentTypeParser("application/octet-stream", { parseAs: "buffer", bodyLimit: DOCUMENT_MAX_BYTES }, (_req, body, done) => done(null, body));
+
+  app.get(base, async (req) => (await service(req).list(company(req))).map(plain));
+
+  app.post(base, { bodyLimit: DOCUMENT_MAX_BYTES }, async (req, reply) => {
+    const { name, entryId } = query(req);
+    // only the last part of a path, no control characters
+    const clean = (name ?? "").split(/[/\\]/).at(-1)!.replace(/\p{Cc}/gu, "").trim();
+    if (!clean || clean.length > 255) throw new RangeError("name missing or too long");
+    const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const r = await service(req).add(company(req), { name: clean, data, mime: sniffDocument(data) }, entryId === undefined ? undefined : uuid(entryId, "entryId"));
+    return reply.code(r.existing ? 200 : 201).send({ document: plain(r.document), existing: r.existing });
+  });
+
+  app.get(`${base}/:id/content`, async (req, reply) => {
+    const { document, data } = await service(req).content(company(req), param(req, "id"));
+    return reply
+      .type(document.mime)
+      .header("x-content-type-options", "nosniff")
+      .header("cache-control", "private, no-store")
+      .header("content-security-policy", "sandbox")
+      .header("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(document.name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`)
+      .send(Buffer.from(data));
+  });
+
+  app.put(`${base}/:id`, async (req) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    if (typeof b.expectedVersion !== "number") throw new RangeError("expectedVersion missing");
+    const text = (k: string, max: number): string | undefined => {
+      const v = b[k];
+      if (v === undefined || v === null || v === "") return undefined;
+      if (typeof v !== "string" || v.length > max) throw new RangeError(`invalid ${k}`);
+      return v.trim() || undefined;
+    };
+    const [date, number, amount, partyId, note] = [text("date", 10), text("number", 100), text("amount", 18), text("partyId", 36), text("note", 2000)];
+    if (amount !== undefined && !/^\d{1,16}$/.test(amount)) throw new RangeError("invalid amount");
+    const f: DocumentFields = {
+      ...(date ? { date } : {}), ...(number ? { number } : {}), ...(amount ? { amount: Money.fromCents(BigInt(amount)) } : {}),
+      ...(partyId ? { partyId: uuid(partyId, "partyId") } : {}), ...(note ? { note } : {}),
+    };
+    return plain(await service(req).update(company(req), param(req, "id"), f, b.expectedVersion));
+  });
+
+  app.delete(`${base}/:id`, async (req, reply) => {
+    await service(req).delete(company(req), param(req, "id"));
+    return reply.code(204).send();
+  });
+
+  app.get(`${base}/:id/proposals`, async (req) => (await service(req).proposals(company(req), param(req, "id"))).map((p) => ({ ...p, amount: p.amount.cents.toString() })));
+  app.post(`${base}/:id/links`, async (req, reply) =>
+    reply.code(201).send(plain(await service(req).link(company(req), param(req, "id"), uuid((req.body as { entryId?: unknown } | undefined)?.entryId, "entryId")))),
+  );
+  app.delete(`${base}/:id/links/:entryId`, async (req) => plain(await service(req).unlink(company(req), param(req, "id"), param(req, "entryId"))));
+
+  // ---------------------------------------------------------------- export by period (F2e)
+
+  const filter = (req: FastifyRequest): ExportFilter => {
+    const { from, to, by, account } = query(req);
+    const basis = EXPORT_BASES.find((x) => x === by);
+    if (!isIsoDate(from) || !isIsoDate(to) || from > to) throw new RangeError("from and to must be a period");
+    if (!basis) throw new RangeError("by must be booking, document or posted");
+    return { from, to, by: basis, ...(account ? { account } : {}) };
+  };
+
+  app.get(`${base}/export/preview`, async (req) => {
+    const { items, missing } = await service(req).planExport(company(req), filter(req));
+    return { files: items.length, withoutBooking: items.filter((i) => i.bookings.length === 0).length, missing: missing.length, names: items.slice(0, 5).map((i) => i.fileName) };
+  });
+
+  /** A zip with the files and index.csv; a missing or damaged file is named there, the rest still comes. */
+  app.get(`${base}/export`, async (req, reply) => {
+    const [svc, id, f] = [service(req), company(req), filter(req)];
+    const { items } = await svc.planExport(id, f);
+    if (items.length === 0) throw new DocumentError("doc_export_empty", "no documents in this period");
+    if (items.length >= ZIP_MAX_FILES || items.reduce((s, i) => s + (i.document as unknown as DocumentRow).size, 0) > ZIP_MAX_BYTES - 64 * 1024 * 1024)
+      throw new DocumentError("doc_export_large", "too many documents for one zip file; choose a shorter period");
+    await svc.logExport(id, f, items.length);
+    const entries = async function* (): AsyncGenerator<ZipEntry> {
+      const state = new Map<string, FileState>();
+      for (const i of items) {
+        const data = await svc.exportFile(id, i);
+        state.set(i.document.id, typeof data === "string" ? data : "ok");
+        if (typeof data !== "string") yield { name: i.fileName, data };
+      }
+      // with a byte order mark, so spreadsheets read the umlauts
+      yield { name: "index.csv", data: Buffer.from(`\ufeff${exportIndex(items, (d) => state.get(d) ?? "missing")}`, "utf8") };
+    };
+    return reply.type("application/zip").header("content-disposition", `attachment; filename="Belege_${f.from}_${f.to}.zip"`).send(Readable.from(zip(entries())));
+  });
+}

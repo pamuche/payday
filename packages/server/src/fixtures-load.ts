@@ -18,7 +18,7 @@ const db = url ? new PgDb(url) : new SqliteDb(process.env.PAYDAY_SQLITE ?? "payd
 await migrate(db);
 const deviceId = process.env.PAYDAY_DEVICE_ID ?? "server";
 const tenantId = await new AdminRepo(db, deviceId).ensureLocalTenant("Lokal");
-const app = await buildApp({ version: "fixtures", db, data: loadBundleOrThrow(readAllData()), deviceId, logLevel: "silent" });
+const app = await buildApp({ version: "fixtures", db, data: loadBundleOrThrow(readAllData()), deviceId, logLevel: "silent", ...(process.env.PAYDAY_DOCUMENTS_DIR ? { documentsDir: process.env.PAYDAY_DOCUMENTS_DIR } : {}) });
 
 const root = fileURLToPath(new URL("../../../tests/fixtures/", import.meta.url));
 const all = fixtureCompanies(root);
@@ -37,7 +37,7 @@ for (const n of wanted) {
   }
   try {
     const r = await loadFixtureCompany(app, tenantId, dir, { asNew });
-    if (r.status === "loaded") console.log(`✓ ${r.name}: created, ${r.bookings} bookings posted`);
+    if (r.status === "loaded") console.log(`✓ ${r.name}: created, ${r.bookings} bookings posted${r.documents ? `, ${r.documents} documents` : ""}`);
     else if (r.status === "exists") console.log(`• ${r.name}: already there, left unchanged (load it again as a copy: make fixtures NAME=${n} NEW=1)`);
     else console.log(`– ${r.name}: skipped, ${r.reason}`);
   } catch (e) {

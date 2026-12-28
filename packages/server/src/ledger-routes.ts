@@ -31,7 +31,7 @@ import {
 import { BankFileError } from "@payday/bank";
 import type { DataBundle } from "@payday/data";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
-import { LedgerError, LedgerService, TenantRepo, newId, systemEnv, type Db } from "@payday/db";
+import { DocumentError, LedgerError, LedgerService, TenantRepo, newId, systemEnv, type Db } from "@payday/db";
 
 /**
  * Bookkeeping API for the booking UI (M2). Every route is scoped by the tenant (header)
@@ -76,7 +76,10 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   app.setErrorHandler((err: unknown, _req, reply: FastifyReply) => {
     if (err instanceof BadRequest) return reply.code(400).send({ error: err.message });
+    // a RangeError in Fastify, but not a wrong value
+    if ((err as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(413).send({ error: "the file is too large", issues: [{ code: "file_too_large", message: "the file is too large" }] });
     if (err instanceof RangeError) return reply.code(400).send({ error: err.message });
+    if (err instanceof DocumentError) return reply.code(422).send({ error: err.message, issues: [err.issue] });
     if (err instanceof BankFileError) return reply.code(422).send({ error: err.message, issues: [err.issue] });
     if (err instanceof LedgerError) {
       const notFound = /not (found|accessible)/.test(err.message);

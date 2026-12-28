@@ -309,6 +309,20 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
 | tenant isolation | another tenant gets 404 on every route |
 
+**[documents-api.test.ts](../packages/server/test/documents-api.test.ts)** — document archive (F1, F2, F2d) and export by period (F2e), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| storing | a file is stored once under its SHA-256 and comes back unchanged; date and amount come from its name; the type comes from the content, so a web page is only ever a download; empty and too large files are refused |
+| tenant isolation | another tenant or company can't list, read, add or delete |
+| fields | version check; wrong dates and amounts are a 400; a contact named by a document can't be deleted |
+| links | proposals by amount and date, only bookings without a document; link and unlink; discarding a draft frees its document; Storno + new hands it on |
+| GoBD strict | a document that ever belonged to a posted booking can't be deleted, neither over the API nor in the database; relaxed: after unlinking it can |
+| lost or damaged files | are noticed on reading; uploading the same file again repairs them |
+| export of a quarter | files and index of Vermögen GmbH equal `tests/fixtures/expected/vermoegen-gmbh/documents-2024-q1-*.csv` (M3 exit criterion); missing and damaged files are named in the index |
+
+The sample files are written by `tests/fixtures/scripts/vermoegen_documents.py`.
+
 **[bank-inbox-api.test.ts](../packages/server/test/bank-inbox-api.test.ts)** — the import books on "Unzugeordnet" (E6), with an anonymised GLS statement, on SQLite and Postgres
 
 | Test | What it protects |
@@ -326,6 +340,8 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | tenant isolation | another tenant gets 404 on every route |
 
 ### Web interface — `packages/ui/test/`
+
+**[documents.test.ts](../packages/ui/test/documents.test.ts)** — search and filter of the document list, documents per booking
 
 **[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64; the sentence on what an import books
 
@@ -526,6 +542,8 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
+**[documents.test.ts](../tests/ledger/documents.test.ts)** — documents in the core: date and amount from a file name, proposed bookings, export by booking, document or posting date, safe and unique file names (property test), index.csv (formulas stay text), what may be deleted
+
 **[bank-booking.test.ts](../tests/ledger/bank-booking.test.ts)** — from a bank transaction to its booking (E6): booking text, Soll and Haben of the Gegenkonto; imports are posted in relaxed and saved as drafts in strict mode; probable double bookings: none is missed (property test), a booking explains only one transaction
 
 **[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
@@ -594,6 +612,8 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | no account numbers in code | `packages/core/src` and `modules/` contain no quoted 3–5 digit numbers; special accounts are found by role |
 
 ### Browser tests — `tests/e2e/`
+
+**[documents.spec.ts](../tests/e2e/documents.spec.ts)** — Belege screen (F1, F2, F2d, F2e): add files, details, link the proposed booking, search and filter, export a zip with its index, delete; attach a file in the booking drawer, find bookings without a document in the journal. Run: `make e2e-test F=documents`
 
 **[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; strict: an anonymised GLS statement becomes drafts that get their Gegenkonto and are posted together; relaxed: it is posted at once, a payment booked by hand is linked, not booked twice, and the import is undone. Run: `make e2e-test F=bank`
 

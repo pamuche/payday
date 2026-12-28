@@ -4,6 +4,8 @@ import { TenantRepo, type Db } from "@payday/db";
 import { UUID_V7_PATTERN } from "@payday/core";
 import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
+import { FileDocumentStore } from "./document-store.js";
+import { registerDocumentRoutes } from "./document-routes.js";
 import { registerBankRoutes } from "./bank-routes.js";
 import { registerInboxRoutes } from "./inbox-routes.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
@@ -20,6 +22,8 @@ export interface AppOptions {
    * Placeholder until logins (M6); in multi-tenant mode it is not set.
    */
   localTenantId?: string;
+  /** Folder of the document archive (Belege); without it documents are refused. */
+  documentsDir?: string;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
   /** Where logs go (tests pass a stream to capture them). */
@@ -118,6 +122,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     registerLedgerRoutes(app, routes); // also sets the error handler
     registerBankRoutes(app, routes);
     registerInboxRoutes(app, routes);
+    registerDocumentRoutes(app, { ...routes, documents: opts.documentsDir ? new FileDocumentStore(opts.documentsDir) : undefined });
   }
 
   if (opts.uiDir) {

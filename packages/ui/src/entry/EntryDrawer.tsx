@@ -14,6 +14,7 @@ import { Button, Notice } from "../components/ui";
 import { CloseIcon } from "../components/IconButton";
 import { useDisplay } from "../display";
 import { useHasVat } from "../vat";
+import { EntryDocuments } from "../documents/EntryDocuments";
 import { errorText } from "../pages/Journal";
 
 // One booking in a drawer from the right, the same from the journal and the Kontoblatt.
@@ -118,6 +119,7 @@ export function EntryDrawer(p: {
             </>
           )
         )}
+        {e?.status === "posted" && <EntryDocuments companyId={p.companyId} entryId={e.id} />}
       </div>
     </aside>
   );

@@ -422,6 +422,8 @@ export class LedgerService {
       if (!row) throw new LedgerError("contact not found");
       const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
       if (Number(u?.n ?? 0) > 0) throw new LedgerError("the contact has bookings and can't be deleted; deactivate it instead");
+      const [d] = await db.all<Row>("SELECT count(*) AS n FROM document WHERE party_id = ?", [id]);
+      if (Number(d?.n ?? 0) > 0) throw new LedgerError("the contact has documents and can't be deleted; deactivate it instead");
       await db.run("DELETE FROM party WHERE id = ?", [id]);
       await this.repo.logChange(db, companyId, "party", id, 2, "delete");
       await this.repo.appendAuditIn(db, { companyId, action: "delete_party", entity: "party", entityId: id, data: { name: row.name } });
@@ -689,7 +691,8 @@ export class LedgerService {
          LEFT JOIN fiscal_year f ON f.company_id = e.company_id AND f.start_date = e.fiscal_year_start
         WHERE t.company_id = ? AND t.tenant_id = ? AND t.auto_entry = t.entry_id
           AND ((e.status = 'draft' AND e.version = 1) OR (e.status = 'posted' AND e.version = 2))
-          AND NOT EXISTS (SELECT 1 FROM entry_category c WHERE c.entry_id = e.id)`,
+          AND NOT EXISTS (SELECT 1 FROM entry_category c WHERE c.entry_id = e.id)
+          AND NOT EXISTS (SELECT 1 FROM document_link d WHERE d.entry_id = e.id AND d.removed_at IS NULL)`,
       [companyId, this.ctx.tenantId],
     );
     const out = new Map<string, "draft" | "posted">();
@@ -724,6 +727,26 @@ export class LedgerService {
       [to, this.now(), this.ctx.deviceId, from, companyId, this.ctx.tenantId],
     );
     for (const r of rows) await this.repo.logChange(db, companyId, "bank_transaction", String(r.id), Number(r.version), "update");
+  }
+
+  /**
+   * Documents follow their booking: a deleted one loses them (`to` null, the record stays), a
+   * corrected one (Storno + new) hands them on and keeps them.
+   */
+  private async moveDocuments(db: Db, companyId: string, from: string, to: string | null): Promise<void> {
+    const p = [from, companyId, this.ctx.tenantId];
+    if (to === null) {
+      const gone = await db.all<Row>("UPDATE document_link SET removed_at = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE entry_id = ? AND company_id = ? AND tenant_id = ? AND removed_at IS NULL RETURNING id, version", [this.now(), this.now(), this.ctx.deviceId, ...p]);
+      for (const r of gone) await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version), "update");
+      return;
+    }
+    for (const r of await db.all<Row>("SELECT document_id FROM document_link WHERE entry_id = ? AND company_id = ? AND tenant_id = ? AND removed_at IS NULL ORDER BY id", p)) {
+      const id = newId(this.env);
+      await db.run("INSERT INTO document_link (id, tenant_id, company_id, document_id, entry_id, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+        id, this.ctx.tenantId, companyId, String(r.document_id), to, ...this.meta(),
+      ]);
+      await this.repo.logChange(db, companyId, "document_link", id, 1, "insert");
+    }
   }
 
   private async postIn(db: Db, companyId: string, draft: EntryDraft, ctx: PostingContext): Promise<StoredEntry> {
@@ -1091,6 +1114,7 @@ export class LedgerService {
     );
     await db.run("DELETE FROM journal_line WHERE entry_id = ?", [entryId]);
     await this.moveBankLink(db, companyId, entryId, null);
+    await this.moveDocuments(db, companyId, entryId, null);
     await this.repo.logChange(
       db,
       companyId,
@@ -1374,6 +1398,9 @@ export class LedgerService {
     if (own.length === 1) {
       await db.run("DELETE FROM entry_category WHERE entry_id = ? AND company_id = ?", [id, companyId]);
       await this.moveBankLink(db, companyId, id, null);
+      // the draft row goes away, so its links do too; the documents stay
+      for (const r of await db.all<Row>("DELETE FROM document_link WHERE entry_id = ? AND company_id = ? RETURNING id, version", [id, companyId]))
+        await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version) + 1, "delete");
     }
     const rows = await db.all(
       "DELETE FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft' RETURNING id",
@@ -1665,6 +1692,7 @@ export class LedgerService {
       const reversal = await this.reverseIn(db, companyId, p.id, { date: p.date, text: `Storno zu Nr. ${label} (Stapeländerung): ${p.text}` }, ctx);
       const created = await this.postIn(db, companyId, { ...target, id: newId(this.env) }, ctx);
       await this.moveBankLink(db, companyId, p.id, created.id);
+      await this.moveDocuments(db, companyId, p.id, created.id);
       result.reversal = { id: reversal.id, number: reversal.number };
       result.created = { id: created.id, number: created.number };
       result.after = { date: created.date, text: created.text, lines: created.lines };

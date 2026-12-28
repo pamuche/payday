@@ -6,6 +6,7 @@ import { AccountLedgerPage } from "./pages/AccountLedger";
 import { TrialBalancePage } from "./pages/TrialBalance";
 import { SettingsPage } from "./pages/Settings";
 import { BankPage } from "./pages/Bank";
+import { DocumentsPage } from "./pages/Documents";
 import { BookPage } from "./pages/Book";
 import { CompanySettingsPage } from "./pages/CompanySettings";
 import { ChartPage } from "./pages/Chart";
@@ -30,6 +31,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: DashboardPage }),
   createRoute({ getParentRoute: () => root, path: "/book", component: BookPage }),
   createRoute({ getParentRoute: () => root, path: "/bank", component: BankPage }),
+  createRoute({ getParentRoute: () => root, path: "/documents", component: DocumentsPage }),
   createRoute({ getParentRoute: () => root, path: "/journal", component: JournalPage }),
   createRoute({ getParentRoute: () => root, path: "/accounts", component: AccountLedgerPage, validateSearch: reportSearch }),
   createRoute({ getParentRoute: () => root, path: "/trial-balance", component: TrialBalancePage, validateSearch: reportSearch }),

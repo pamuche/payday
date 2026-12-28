@@ -1,0 +1,5 @@
+Datei;Belegdatum;Belegnummer;Geschäftspartner;Betrag;Buchungsjahr;Buchungsnummer;Buchungsdatum;Buchungstext;Buchungsbetrag;Konten;Originalname;SHA-256;Status
+2024-02-15_14_Steuerkanzlei-Berg_1500,00.pdf;2024-02-15;SB-2024-017;Steuerkanzlei Berg;1500,00;2024;14;2024-02-15;Rechnung Steuerberater Jahresabschluss 2023;1500,00;220 200;Rechnung SB-2024-017.pdf;a431378c9b1fd94c3cd02f93f47d08d94e3a708e70d0c8d2e93e204e49b134e7;ok
+2024-02-15_14_Steuerkanzlei-Berg_1500,00.pdf;2024-02-15;SB-2024-017;Steuerkanzlei Berg;1500,00;2024;19;2024-03-01;Zahlung Steuerberater Jahresabschluss 2023;1500,00;200 100;Rechnung SB-2024-017.pdf;a431378c9b1fd94c3cd02f93f47d08d94e3a708e70d0c8d2e93e204e49b134e7;ok
+2024-03-15_23_Hausverwaltung-Krause_450,00.pdf;2024-03-14;HV-24-1;Hausverwaltung Krause;450,00;2024;23;2024-03-15;Rechnung Hausverwaltung Quartal 1;450,00;531 200;Hausverwaltung Quartal 1.pdf;c185d3054fa085a3cf51da4ff1575ee968bb77aca3326a3fb9b5a270077fa991;ok
+2024-03-28_25_Sparkasse_9,90.pdf;2024-03-31;;Sparkasse;;2024;25;2024-03-28;Kontoführung 03/2024;9,90;590 100;2024-03-31 Kontoauszug.pdf;16f2d8a98dec03b1e01d3800ad8e22ee1be46506913b6973f0bcc3910d4416e6;ok

@@ -15,6 +15,8 @@ x-node: &node
   environment: &node-env
     HOME: /tmp
     DATABASE_URL: postgres://payday:payday@postgres:5432/payday
+    # document archive of the dev database (gitignored)
+    PAYDAY_DOCUMENTS_DIR: /workspace/.data/documents
 
 services:
   # Toolbox for one-off commands: pnpm install, test, lint, build …
@@ -91,6 +93,7 @@ services:
       HOME: /tmp
       DATABASE_URL: ""
       PAYDAY_SQLITE: /tmp/payday-e2e.sqlite
+      PAYDAY_DOCUMENTS_DIR: /tmp/payday-e2e-documents
       PAYDAY_DEVICE_ID: e2e
     depends_on:
       install: { condition: service_completed_successfully }

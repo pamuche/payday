@@ -16,5 +16,9 @@ test-results/
 /kontenrahmen/*
 !/kontenrahmen/README.md
 
+# document archive of the dev server
+/.data/
+payday-documents/
+
 # real bank files: never commit them (docs/WORKFLOW.md)
 /import/

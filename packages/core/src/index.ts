@@ -7,5 +7,6 @@ export * from "./categories.js";
 export * from "./config-change.js";
 export * from "./modules.js";
 export * from "./bank-booking.js";
+export * from "./documents.js";
 export * from "./ledger/index.js";
 export * from "./config-schema.js";
