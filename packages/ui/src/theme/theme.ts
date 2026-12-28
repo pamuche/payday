@@ -1,9 +1,9 @@
 import { markVars } from "./marks";
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { DEFAULT_PALETTE, PALETTES, cssVars, paletteById, type Mode } from "./palettes";
 
-// The user's theme choice: palette + light/dark/system. Stored in the browser until
-// user settings are stored on the server (logins, M6).
+// Theme: palette + light/dark/system. Each company has its own (appearance.tsx); the one stored in
+// the browser is used for a company without one, and without a company.
 
 export type ModeSetting = Mode | "system";
 export interface ThemeSetting {
@@ -43,28 +43,20 @@ export function applyTheme(t: ThemeSetting): void {
   root.style.colorScheme = mode;
 }
 
-export function useTheme(): [ThemeSetting, (t: ThemeSetting) => void] {
-  const [theme, setTheme] = useState(loadTheme);
+export function saveTheme(t: ThemeSetting): void {
+  localStorage.setItem(KEY, JSON.stringify(t));
+}
+
+/** Applies the theme and follows the system when it is set to "system". */
+export function useApplyTheme({ palette, mode }: ThemeSetting): void {
   useEffect(() => {
-    applyTheme(theme);
-    localStorage.setItem(KEY, JSON.stringify(theme));
-    localStorage.setItem("payday.dark", resolveMode(theme.mode) === "dark" ? "1" : "0");
-    if (theme.mode !== "system") return;
+    applyTheme({ palette, mode });
+    if (mode !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => applyTheme(theme);
+    const on = () => applyTheme({ palette, mode });
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, [theme]);
-  return [theme, setTheme];
+  }, [palette, mode]);
 }
 
 export { PALETTES };
-
-export const ThemeContext = createContext<[ThemeSetting, (t: ThemeSetting) => void] | undefined>(undefined);
-
-/** The current theme setting and its setter (provided by App). */
-export function useThemeSetting(): [ThemeSetting, (t: ThemeSetting) => void] {
-  const c = useContext(ThemeContext);
-  if (!c) throw new Error("useThemeSetting outside ThemeContext");
-  return c;
-}

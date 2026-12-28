@@ -450,6 +450,16 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return (await ledger(req).config(company(req))).categories;
   });
 
+  /** How the app looks for this company (colours, light/dark, lists, language); applies at once. */
+  app.put("/api/companies/:companyId/appearance", async (req, reply) => {
+    const b = req.body;
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new BadRequest("appearance must be a mapping");
+    const r = await ledger(req).setAppearance(company(req), b as Record<string, unknown>);
+    if (!r.ok) return reply.code(422).send({ error: "invalid appearance", configIssues: r.issues });
+    const c = await ledger(req).config(company(req));
+    return { ...c.appearance, locale: c.locale };
+  });
+
   /** Set category values of one booking (draft or posted). An empty value removes it. */
   app.put("/api/companies/:companyId/entries/:id/categories", async (req) => {
     const values = categoryValues((req.body as { values?: unknown } | undefined)?.values);

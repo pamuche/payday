@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openSettings } from "./helpers.js";
 
 // Dates and core error messages in the app language (M2.5): German dates TT.MM.JJJJ,
 // ISO still accepted. (German core error texts with German dates: chart.spec.ts, tax-codes.spec.ts.)
 test("date field in the app language: TT.MM.JJJJ in German, ISO in English", async ({ page }) => {
-  await createCompany(page);
+  await createCompany(page, "Zdatum GmbH");
   await page.getByRole("link", { name: "Buchen" }).click();
   await page.getByTestId("direction-out").click();
   const date = page.getByTestId("book-date");
@@ -28,12 +28,11 @@ test("date field in the app language: TT.MM.JJJJ in German, ISO in English", asy
   await expect(page.getByTestId("book-done")).toContainText("2026/1");
 
   // switch to English: the same field shows ISO, the issue English
-  await page.goto("/settings");
+  await openSettings(page, "appearance");
   await page.getByTestId("language").selectOption("en");
+  await page.waitForLoadState("networkidle");
   await page.goto("/book");
   await page.getByTestId("book-date").fill("15.12.2025");
   await page.getByTestId("book-date").blur();
   await expect(page.getByTestId("book-date")).toHaveValue("2025-12-15");
-  await page.goto("/settings");
-  await page.getByTestId("language").selectOption("de");
 });

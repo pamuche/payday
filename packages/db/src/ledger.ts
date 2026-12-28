@@ -1728,12 +1728,42 @@ export class LedgerService {
    * or value (they are hidden, and come back if the definition returns).
    */
   setCategoryDefinitions(companyId: string, categories: unknown): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
+    return this.patchConfig(companyId, "set_category_definitions", () => ({ categories }), (c) => ({ categories: c.categories }));
+  }
+
+  /** How the app looks for this company: `locale` and the `appearance` group. Nothing else changes; the same values write nothing. */
+  setAppearance(companyId: string, values: Record<string, unknown>): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
+    const { locale, ...appearance } = values;
+    const patch = { appearance, ...(locale === undefined ? {} : { locale }) };
+    return this.patchConfig(
+      companyId,
+      "set_appearance",
+      (old) => {
+        const before = (old.appearance ?? {}) as Record<string, unknown>;
+        const keys = new Set([...Object.keys(before), ...Object.keys(appearance)]);
+        const same = [...keys].every((k) => before[k] === appearance[k]) && (locale === undefined || locale === old.locale);
+        return same ? undefined : patch;
+      },
+      (c) => ({ appearance: c.appearance, locale: c.locale }),
+    );
+  }
+
+  /** Replaces some top-level settings, checked together with the whole config. */
+  private patchConfig(
+    companyId: string,
+    action: string,
+    patch: (old: Record<string, unknown>) => Record<string, unknown> | undefined,
+    audit: (c: CompanyConfig) => Record<string, unknown>,
+  ): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
     return this.tx(companyId, async (db) => {
       const [c] = await db.all<{ config: unknown; version: number }>(
         "SELECT config, version FROM company WHERE id = ? AND tenant_id = ?",
         [companyId, this.ctx.tenantId],
       );
-      const raw = { ...(json(c!.config) as Record<string, unknown>), categories };
+      const old = json(c!.config) as Record<string, unknown>;
+      const change = patch(old);
+      if (!change) return { ok: true as const };
+      const raw = { ...old, ...change };
       const parsed = parseCompanyConfig(raw, this.catalog);
       if (!parsed.ok) return { ok: false as const, issues: parsed.issues };
       const rows = await db.all<{ version: number }>(
@@ -1741,13 +1771,7 @@ export class LedgerService {
         [JSON.stringify(raw), this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId],
       );
       await this.repo.logChange(db, companyId, "company", companyId, Number(rows[0]!.version), "update");
-      await this.repo.appendAuditIn(db, {
-        companyId,
-        action: "set_category_definitions",
-        entity: "company",
-        entityId: companyId,
-        data: { categories: parsed.value.categories },
-      });
+      await this.repo.appendAuditIn(db, { companyId, action, entity: "company", entityId: companyId, data: audit(parsed.value) });
       return { ok: true as const };
     });
   }

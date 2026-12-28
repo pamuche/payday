@@ -293,6 +293,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
 | company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
+| appearance per company (A11a) | saved for one company only, nothing else in its config changes; in the list of companies and in company.yaml; the same values write nothing; unknown values are a 422; another tenant gets 404 |
 | correction from the drawer | a whole booking replaced through `/batches` gives Storno + new in strict mode; an unbalanced correction is refused (422); `replace` is for one booking only (400) |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
@@ -323,6 +324,21 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | timer | folders are checked without anybody asking |
 
 Run: `make test-file F=packages/server/test/folders-api.test.ts`
+
+**[config-bundle-api.test.ts](../packages/server/test/config-bundle-api.test.ts)** — export and import of the whole configuration (A9, 3.7), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| round trip | export → new company in an empty tenant → export gives identical files, for a company that uses every part of the bundle and for every fixture company (SKR04 where installed); the watched folder arrives paused |
+| no secrets | contacts and ids are not in the files; a PIN put into `company.yaml` is refused |
+| damaged files | no zip, cut off, newer format, changed, missing or unknown files, broken content, unknown chart or bank account: refused with the reason, nothing is written |
+| names | a taken name gets a number; a taken name asked for is refused |
+| update | the preview lists every change and writes nothing; saving does the same; nothing is deleted; a change in between is noticed |
+| posted bookings | locked VAT settings and rates are refused; roles in use stay |
+| other tenants | can neither export nor update; saving needs a preview |
+| golden values | the bundle of Monat GmbH plus its bookings gives `tests/fixtures/expected/monat-gmbh/susa-2026-01.csv` |
+
+Run: `make test-file F=packages/server/test/config-bundle-api.test.ts`
 
 **[documents-api.test.ts](../packages/server/test/documents-api.test.ts)** — document archive (F1, F2, F2d) and export by period (F2e), on SQLite and Postgres
 
@@ -441,9 +457,12 @@ The bookings and expected files are written by `tests/fixtures/scripts/hausproje
 
 | Test | What it protects |
 |---|---|
-| palettes offered | every palette is shown; Warm is preselected and its colours are applied |
-| choose palette and mode | the page colours change at once, dark mode sets the `dark` class, the choice is remembered |
-| stored values | an unknown stored palette falls back to the default; the older dark switch is still honoured |
+| palettes | the palettes on screen are exactly the ones the configuration accepts |
+| without a company | every palette is offered, Warm in system mode first; a choice changes the colours and is kept in the browser |
+| per company | each company shows its own appearance and language; one without its own shows the browser's; two quick changes are both kept and stay with their company |
+| refused change | the stored appearance comes back and the error is shown |
+| old browser settings | an unknown stored palette falls back to the default; the old dark switch is honoured |
+| sections | the section comes from the address; without a company only companies and appearance exist |
 
 **[modulesBanks.test.ts](../packages/ui/test/modulesBanks.test.ts)** — modules and bank accounts in the company settings (A11)
 
@@ -653,7 +672,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | app loads | the page shows "PayDay" and the server version from the API |
 | language switch | German ↔ English in the settings changes the texts and is remembered after reload |
 | menu | the menu links open the screens and mark the current one |
-| colour palette | a palette chosen in the settings is applied and remembered after reload |
+| appearance per company | palette and dark mode are remembered after a reload, differ in another company, come back when switching, and are in company.yaml |
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
 
@@ -696,7 +715,8 @@ Run: `make e2e-test F=booking-rows`
 | Test | What it protects |
 |---|---|
 | modules and banks | Nebenkosten without Mietverwaltung is hinted and refused; a bank account with wrong IBAN check digits is refused, with a valid (public example) IBAN it is saved and still there after a reload |
-| preview, save, locks, VAT, file | "Konfigurieren" opens the settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
+| preview, save, locks, VAT, file | a click on the company opens its settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
+| one form over all sections | entries stay when the section changes, also while the appearance is saved, and are saved together; a click on another company in "Firmen" switches to it and opens its settings; the company picker switches and stays in the section; neither works while entries are unsaved, "Verwerfen" drops them; the old address `/company-settings` still works |
 
 **[month.spec.ts](../tests/e2e/month.spec.ts)** — M2 exit criterion in the browser
 
@@ -856,6 +876,8 @@ German core error texts in the screens are checked in chart.spec.ts ("3 Stellen"
 | 119 € with VSt19 | counter-account found by search, the preview shows 100 / 19 / 119, posting gives no. 2026/1 and clears the form |
 | invalid amount | "12,3,4" is reported and cannot be posted |
 | company without VAT (C17) | no tax field is shown; the preview and the posted entry have only the two main lines |
+
+**[config-bundle.spec.ts](../tests/e2e/config-bundle.spec.ts)** — whole configuration as a zip file (A9): export; a new company from it, with a taken name refused; import into another company with preview → save; a damaged file is refused
 
 **[companies.spec.ts](../tests/e2e/companies.spec.ts)** — Settings › Firmen (A3b, A3c), with the logos in [tests/fixtures/logos/](../tests/fixtures/logos/)
 

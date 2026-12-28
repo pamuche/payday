@@ -137,7 +137,7 @@ function EntryDetail(p: {
   const lang = i18n.language === "en" ? "en" : "de";
   const qc = useQueryClient();
   const api = useMemo(() => ledgerApi(p.companyId), [p.companyId]);
-  const [display] = useDisplay();
+  const display = useDisplay();
   const e = p.entry;
   const no = `${e.fiscalYear.label}/${e.number}`;
   const vat = useHasVat();

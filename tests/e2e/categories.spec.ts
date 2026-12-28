@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany, openFilters } from "./helpers.js";
+import { createCompany, openSettings, openFilters } from "./helpers.js";
 
 // Booking categories (C14): define in the settings, set when booking, change after posting,
 // filter the journal and the SuSa.
@@ -27,7 +27,7 @@ test("categories: define, book with them, change after posting, filter journal a
   await createCompany(page, "Kategorie GmbH");
 
   // define two categories
-  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await openSettings(page, "categories");
   await page.getByTestId("category-add").click();
   await page.getByTestId("category-0").getByTestId("category-name").fill("Projekt");
   await page.getByTestId("category-0").getByTestId("category-values").fill("Neubau\nSanierung");
@@ -75,7 +75,7 @@ test("categories: define, book with them, change after posting, filter journal a
 
 test("a sixth category can't be added; a removed category's column disappears", async ({ page }) => {
   await createCompany(page, "Fünf GmbH");
-  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await openSettings(page, "categories");
   for (let i = 0; i < 5; i++) {
     await page.getByTestId("category-add").click();
     await page.getByTestId(`category-${i}`).getByTestId("category-name").fill(`K${i}`);

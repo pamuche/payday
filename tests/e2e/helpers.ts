@@ -4,7 +4,9 @@ import { expect, type Page } from "@playwright/test";
 export async function createCompany(page: Page, prefix = "E2E GmbH", opts: { vat?: boolean; relaxed?: boolean } = {}): Promise<string> {
   const name = `${prefix} ${Date.now()}`;
   await page.goto("/settings");
-  await page.getByTestId("language").selectOption("de");
+  await page.evaluate(() => localStorage.setItem("payday.language", "de"));
+  await page.reload();
+  await expect(page.getByTestId("new-company")).toContainText("Neue Firma");
   await page.getByTestId("new-company").click();
   await page.getByLabel(/^Firmenname/).fill(name);
   await page.getByLabel(/^Rechtsform/).selectOption("gmbh");
@@ -22,6 +24,13 @@ export async function createCompany(page: Page, prefix = "E2E GmbH", opts: { vat
   await page.getByTestId("setup-create").click();
   await expect(page.getByTestId("current-company")).toHaveText(name);
   return name;
+}
+
+/** Open a section of the settings for the company in use (e.g. "vat", "appearance"). */
+export async function openSettings(page: Page, section: string): Promise<void> {
+  await page.goto("/settings");
+  await page.getByTestId(`settings-nav-${section}`).click();
+  await expect(page.getByTestId(`settings-nav-${section}`)).toHaveAttribute("aria-current", "page");
 }
 
 /** Open the detailed filters ("Filter" next to search and period) if they are closed. */

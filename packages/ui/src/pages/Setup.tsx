@@ -23,7 +23,7 @@ const STEPS: { id: string; sections: Section[] }[] = [
   { id: "review", sections: [] },
 ];
 
-export const WIZARD_FIELDS = COMPANY_SETTINGS.filter((f) => f.type.kind !== "list" && f.type.kind !== "map");
+export const WIZARD_FIELDS = COMPANY_SETTINGS.filter((f) => f.type.kind !== "list" && f.type.kind !== "map" && f.section !== "appearance");
 
 export function validate(raw: Record<string, unknown>, catalog: Catalog): ConfigIssue[] {
   const r = parseCompanyConfig(raw, {
@@ -62,12 +62,12 @@ export function SetupPage() {
 }
 
 function Wizard({ catalog }: { catalog: Catalog }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { select } = useCompany();
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState<FormValues>(() => initialValues(WIZARD_FIELDS));
+  const [values, setValues] = useState<FormValues>(() => ({ ...initialValues(WIZARD_FIELDS), locale: i18n.language === "en" ? "en" : "de-DE" }));
   const [shownIssues, setShownIssues] = useState<ConfigIssue[]>([]);
 
   const options = useMemo(() => catalogOptions(catalog, t), [catalog, t]);

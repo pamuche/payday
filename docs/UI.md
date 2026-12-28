@@ -17,6 +17,8 @@ theme tokens (a lint rule refuses raw colours).
   ticked rows the `BatchBar` appears above the table.
 - **Panes** (`documents/Panes.tsx`, screen "Dokumente"): parts of one screen side by side, which the
   user moves, resizes and hides; each scrolls on its own, below each other in a narrow window.
+- **Settings** (`settings/SettingsLayout.tsx`): sections at the side, one shown at a time; a new setting
+  goes into an existing section or gets its own entry there, never a further long page.
 - **Wide tables scroll inside their own box** (`overflow-x-auto`), never the whole page.
 
 ## Changing stored data: preview → save
@@ -27,6 +29,8 @@ theme tokens (a lint rule refuses raw colours).
 2. **`ChangeTable`** lists every change: field, old value (struck through), new value.
 3. **"Speichern"** appears only after a successful check; **"Abbrechen"** leaves.
 4. **Problems** show as one error notice (`ErrorNotice`) or next to the field they belong to.
+
+The appearance (Einstellungen › Darstellung) is the exception: a choice applies and is saved at once.
 
 Creating something new (no old values) saves directly with the same buttons (`SaveActions` without
 `onCheck`). Bookings follow GoBD instead: drafts, posting, Storno, or the drawer's correction.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openSettings } from "./helpers.js";
 
 // Booking lists (journal and Kontoblatt alike): checkboxes on mouse-over, icons at the end of a
 // row, the drawer from the right, editing in the row (relaxed mode only), and the app-wide
@@ -110,7 +110,7 @@ test("relaxed: edit date, text, amount and account in the row; detailed editing 
 test("display settings: multi-line (one account per line) and one amount column with + and − apply to every list", async ({ page }) => {
   await createCompany(page, "Anzeige GmbH");
   await book(page, "10,00", "Eins");
-  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await openSettings(page, "appearance");
   await page.getByTestId("display-rows").selectOption("two");
   await page.getByTestId("display-amounts").selectOption("signed");
 
@@ -154,7 +154,7 @@ test("display settings: multi-line (one account per line) and one amount column 
   await expect(kbLines.last().locator('td[data-col="amount"]')).toHaveText("−10,00");
 
   // back to columns: Soll/Haben and S/H
-  await page.getByRole("link", { name: "Einstellungen" }).click();
+  await openSettings(page, "appearance");
   await page.getByTestId("display-amounts").selectOption("columns");
   await page.getByTestId("display-rows").selectOption("one");
   await page.getByRole("link", { name: "Kontenblätter" }).click();

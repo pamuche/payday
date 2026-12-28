@@ -52,7 +52,7 @@ function Bank({ companyId }: { companyId: string }) {
       {banks.length === 0 ? (
         <EmptyState
           testId="bank-none"
-          action={<Link to="/company-settings" search={{ id: companyId }} className="text-accent underline-offset-2 hover:underline">{t("bank.toSettings")}</Link>}
+          action={<Link to="/settings" search={{ section: "banks" }} className="text-accent underline-offset-2 hover:underline">{t("bank.toSettings")}</Link>}
         >
           {t("bank.noBanks")}
         </EmptyState>

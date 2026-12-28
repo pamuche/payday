@@ -27,18 +27,32 @@
     "language": "Sprache",
     "darkMode": "Dunkles Design",
     "lightMode": "Helles Design",
-    "subtitle": "Firmen, Darstellung und Sprache",
     "appearance": "Darstellung",
     "palette": "Farbpalette",
     "mode": "Hell / Dunkel",
     "modeSystem": "Wie das System",
-    "storedLocally": "Wird in diesem Browser gespeichert.",
+    "storedLocally": "Ohne Firma gilt die Einstellung für diesen Browser.",
     "rows": "Zeilen in Buchungslisten",
     "rowsOne": "Einzeilig",
     "rowsTwo": "Mehrzeilig (ein Konto pro Zeile)",
     "amounts": "Soll und Haben",
     "amountsColumns": "Spalten Soll und Haben (Saldo mit S/H)",
-    "amountsSigned": "Eine Spalte Betrag mit + (Soll) und − (Haben)"
+    "amountsSigned": "Eine Spalte Betrag mit + (Soll) und − (Haben)",
+    "storedWithCompany": "Gilt sofort und nur für {{company}}. Wird mit der Firmenkonfiguration exportiert.",
+    "general": "Allgemein",
+    "section": {
+      "companies": "Firmen",
+      "company": "Firma",
+      "appearance": "Darstellung",
+      "books": "Buchführung",
+      "vat": "Umsatzsteuer",
+      "banks": "Bankkonten",
+      "modules": "Module",
+      "categories": "Buchungskategorien",
+      "chart": "Kontenrahmen",
+      "taxCodes": "Steuerschlüssel",
+      "transfer": "Export und Import"
+    }
   },
   "status": {
     "server": "Server",
@@ -180,8 +194,10 @@
     "removeLogo": "Logo entfernen",
     "logoType": "Bitte ein PNG-, JPEG- oder WebP-Bild wählen.",
     "logoSize": "Das Logo darf höchstens 512 KB groß sein.",
-    "configure": "Konfigurieren",
-    "use": "Verwenden"
+    "logo": "Logo",
+    "open": "Einstellungen öffnen",
+    "locked": "Erst die Änderungen speichern oder verwerfen.",
+    "logoHint": "PNG, JPEG oder WebP, höchstens 512 KB. Wird sofort gespeichert."
   },
   "table": {
     "columns": "Spalten",
@@ -318,7 +334,6 @@
   "categories": {
     "title": "Kategorien",
     "none": "– keine –",
-    "settingsTitle": "Buchungskategorien · {{company}}",
     "help": "Bis zu 5 eigene Kategorien je Firma, z. B. Projekt, Bereich oder Förderung. Jede Buchung kann je Kategorie einen Wert tragen. Kategorien gehören nicht zum festgeschriebenen Buchungssatz und bleiben auch nach dem Buchen änderbar; jede Änderung wird protokolliert.",
     "noneDefined": "Noch keine Kategorien angelegt.",
     "new": "Neue Kategorie",
@@ -387,8 +402,6 @@
     "edit": "Stapel bearbeiten"
   },
   "companySettings": {
-    "title": "Firmeneinstellungen",
-    "back": "← Firmen",
     "notFound": "Firma nicht gefunden.",
     "section": {
       "company": "Firma",
@@ -420,7 +433,6 @@
     "importPreview": "Import aus {{name}}: bitte die Änderungen prüfen.",
     "importApply": "Import übernehmen",
     "fileHint": "Die Einstellungen als company.yaml. Ein Import wird genauso geprüft wie die Eingabe hier, und vor dem Speichern werden die Änderungen gezeigt.",
-    "otherHint": "Buchungskategorien haben eine eigene Seite und werden hier unverändert übernommen.",
     "module": {
       "anlagen": "Anlagen",
       "vertraege": "Verträge",
@@ -444,12 +456,11 @@
       "remove": "Bankkonto entfernen",
       "add": "+ Bankkonto"
     },
-    "bankHint": "Die IBAN wird beim Speichern geprüft. PINs und Zugangsdaten werden hier nie gespeichert."
+    "bankHint": "Die IBAN wird beim Speichern geprüft. PINs und Zugangsdaten werden hier nie gespeichert.",
+    "unsaved": "Nicht gespeicherte Änderungen"
   },
   "chart": {
     "title": "Kontenrahmen und Steuerschlüssel",
-    "linkHint": "Konten und Steuersätze der ausgewählten Firma.",
-    "open": "Kontenrahmen öffnen",
     "noCompany": "Bitte zuerst eine Firma auswählen.",
     "search": "Suche (Nummer oder Name)",
     "onlyActive": "Nur aktive Konten",
@@ -494,7 +505,6 @@
   },
   "taxCodes": {
     "title": "Steuerschlüssel",
-    "open": "Steuerschlüssel öffnen",
     "file": "Datei {{id}}",
     "postedUntil": "Gebucht bis {{date}}: Sätze, die bis dahin gelten, sind gesperrt.",
     "nothingPosted": "Noch nichts gebucht: alle Sätze können geändert werden.",
@@ -934,7 +944,26 @@
     "doc_known": "Der neue Inhalt ist schon ein eigenes Dokument.",
     "doc_not_archived": "Das Dokument „{{name}}“ ist nur verknüpft und noch nicht ins Archiv kopiert. Klicken Sie unter „Dokumente“ auf „Jetzt prüfen“ und buchen Sie dann erneut.",
     "doc_folder_exists": "An dieser Stelle gibt es schon einen Ordner „{{name}}“.",
-    "doc_folder_loop": "Der Ordner „{{name}}“ kann nicht in sich selbst liegen."
+    "doc_folder_loop": "Der Ordner „{{name}}“ kann nicht in sich selbst liegen.",
+    "bundle_none": "Das ist keine Konfiguration aus PayDay, oder die Zip-Datei ist beschädigt.",
+    "bundle_version": "Format-Version {{value}} wird nicht unterstützt (möglich: {{supported}}). Bitte PayDay aktualisieren.",
+    "bundle_file_missing": "Die Datei fehlt.",
+    "bundle_file_unknown": "Diese Datei gehört nicht zur Konfiguration.",
+    "bundle_file_changed": "Die Datei wurde geändert oder ist beschädigt (Prüfsumme). Nach einer gewollten Änderung den Abschnitt „files“ in manifest.yaml entfernen.",
+    "bundle_file_invalid": "Ungültiger Inhalt: {{detail}}",
+    "bundle_name_taken": "Es gibt schon eine Firma „{{name}}“.",
+    "bundle_chart_other": "company.yaml nennt den Kontenrahmen {{config}}, die Datei enthält {{chart}}.",
+    "bundle_role_missing": "Im Kontenrahmen fehlt die Rolle {{role}}.",
+    "bundle_stale": "Die Einstellungen wurden inzwischen geändert; bitte noch einmal prüfen.",
+    "bundle_kept_tax": "Der Steuerschlüssel {{code}} ist hier anders festgelegt und bleibt, weil schon gebucht wurde.",
+    "bundle_kept_accounts": "Diese Konten sind nicht in der Datei und bleiben: {{list}}",
+    "bundle_kept_roles": "Diese Rollen behalten ihr Konto, weil schon gebucht wurde: {{list}}",
+    "bundle_kept_ranges": "Die Zuordnung der Kontenbereiche zu den Berichtspositionen bleibt, weil schon gebucht wurde.",
+    "bundle_kept_layouts": "Diese Import-Layouts sind nicht in der Datei und bleiben: {{list}}",
+    "bundle_kept_folder": "Der überwachte Ordner {{path}} behält seine Einstellung.",
+    "bundle_folder_paused": "Der überwachte Ordner {{path}} ist pausiert. Bitte nur einschalten, wenn er zu dieser Firma gehört.",
+    "bundle_folder_missing": "Der überwachte Ordner {{path}} ist hier nicht lesbar und wird ausgelassen.",
+    "cfg_choice": "Erlaubt sind: {{allowed}}."
   },
   "documents": {
     "title": "Dokumente",
@@ -1098,5 +1127,21 @@
     "linked": "{{n}} Dokument(e) verknüpft.",
     "selectAll": "Alle auswählen",
     "shared": "PayDay sieht nur den freigegebenen Ordner auf dem Server. Welcher das ist, legt PAYDAY_FILES fest."
+  },
+  "bundle": {
+    "title": "Gesamte Konfiguration (Zip)",
+    "hint": "Einstellungen, Kontenrahmen mit eigenen Konten, Steuerschlüssel, Import-Layouts, Dokumentordner und Logo in einer Datei. Ohne Buchungen, Geschäftspartner, Dokumente und Zugangsdaten. Ein Import ändert und ergänzt, er löscht nichts.",
+    "export": "Konfiguration exportieren",
+    "import": "Konfiguration importieren …",
+    "create": "Aus Konfiguration anlegen …",
+    "createHint": "Eine neue Firma mit der Konfiguration einer anderen: dort unter „Konfigurieren“ exportieren, die Zip-Datei hier wählen.",
+    "previewUpdate": "Import aus {{name}}: bitte die Änderungen prüfen.",
+    "previewCreate": "Neue Firma aus {{name}}",
+    "contents": "Enthält: {{accounts}} Konten, {{taxCodes}} Steuerschlüssel, {{layouts}} Import-Layouts, {{folders}} Dokumentordner, {{watched}} überwachte Ordner",
+    "name": "Name der neuen Firma",
+    "issues": "Nicht möglich, es wurde nichts geändert:",
+    "more": "… und {{count}} weitere",
+    "apply": "Import übernehmen",
+    "createNow": "Firma anlegen"
   }
 }

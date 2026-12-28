@@ -4,12 +4,12 @@ import { ColorPicker } from "../components/ColorPicker";
 import { markStyle } from "../theme/marks";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { chartApi, ledgerApi, type AccountInput, type AccountSaveDto, type ChartAccountDto, type ChartTableDto } from "../api/client";
 import { useCompany } from "../company";
 import { useHasVat } from "../vat";
-import { Button, Notice, PageHeader, Panel } from "../components/ui";
+import { Button, Notice, Panel } from "../components/ui";
+import { SettingsLayout } from "../settings/SettingsLayout";
 
 // Chart of accounts (B2, A11): the company's own copy. Add, rename, deactivate; an account in
 // use can only be renamed, a role account stays active. The rules are core's checkAccount, applied
@@ -18,39 +18,13 @@ import { Button, Notice, PageHeader, Panel } from "../components/ui";
 const TYPES = ["asset", "liability", "equity", "revenue", "expense", "closing"] as const;
 const INPUT = "rounded-sm border border-border bg-surface px-2 py-1 text-sm text-text";
 
-export function ChartLinkPanel() {
-  const { t } = useTranslation();
-  const { current } = useCompany();
-  const vat = useHasVat();
-  return (
-    <Panel title={vat ? t("chart.title") : t("chart.titleNoVat")}>
-      <p className="mb-2 text-sm text-muted">{t("chart.linkHint")}</p>
-      {current ? (
-        <div className="flex gap-4">
-          <Link to="/chart" data-testid="open-chart" className="text-sm text-accent hover:underline">
-            {t("chart.open")}
-          </Link>
-          {vat && (
-            <Link to="/tax-codes" data-testid="open-tax-codes" className="text-sm text-accent hover:underline">
-              {t("taxCodes.open")}
-            </Link>
-          )}
-        </div>
-      ) : (
-        <p className="text-sm text-muted">{t("chart.noCompany")}</p>
-      )}
-    </Panel>
-  );
-}
-
 export function ChartPage() {
   const { t } = useTranslation();
   const { current } = useCompany();
   return (
-    <>
-      <PageHeader title={t("chart.title")} subtitle={current?.name} />
+    <SettingsLayout active="chart">
       {current ? <ChartEditor key={current.id} companyId={current.id} /> : <Notice>{t("chart.noCompany")}</Notice>}
-    </>
+    </SettingsLayout>
   );
 }
 

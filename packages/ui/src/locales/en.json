@@ -27,18 +27,32 @@
     "language": "Language",
     "darkMode": "Dark mode",
     "lightMode": "Light mode",
-    "subtitle": "Companies, appearance and language",
     "appearance": "Appearance",
     "palette": "Colour palette",
     "mode": "Light / dark",
     "modeSystem": "Follow system",
-    "storedLocally": "Saved in this browser.",
+    "storedLocally": "Without a company, the setting applies to this browser.",
     "rows": "Rows in booking lists",
     "rowsOne": "One line",
     "rowsTwo": "Multi-line (one account per line)",
     "amounts": "Debit and credit",
     "amountsColumns": "Debit and credit columns (balance with S/H)",
-    "amountsSigned": "One amount column with + (debit) and − (credit)"
+    "amountsSigned": "One amount column with + (debit) and − (credit)",
+    "storedWithCompany": "Applies at once and only to {{company}}. Exported with the company configuration.",
+    "general": "General",
+    "section": {
+      "companies": "Companies",
+      "company": "Company",
+      "appearance": "Appearance",
+      "books": "Accounting",
+      "vat": "VAT",
+      "banks": "Bank accounts",
+      "modules": "Modules",
+      "categories": "Categories",
+      "chart": "Chart of accounts",
+      "taxCodes": "Tax codes",
+      "transfer": "Export and import"
+    }
   },
   "status": {
     "server": "Server",
@@ -180,8 +194,10 @@
     "removeLogo": "Remove logo",
     "logoType": "Please choose a PNG, JPEG or WebP image.",
     "logoSize": "The logo may be at most 512 KB.",
-    "configure": "Configure",
-    "use": "Use"
+    "logo": "Logo",
+    "open": "Open the settings",
+    "locked": "Save or discard the changes first.",
+    "logoHint": "PNG, JPEG or WebP, at most 512 KB. Saved at once."
   },
   "table": {
     "columns": "Columns",
@@ -318,7 +334,6 @@
   "categories": {
     "title": "Categories",
     "none": "– none –",
-    "settingsTitle": "Booking categories · {{company}}",
     "help": "Up to 5 categories per company, e.g. project, area or funding. Each booking can carry one value per category. Categories are not part of the posted record and stay editable after posting; every change is logged.",
     "noneDefined": "No categories yet.",
     "new": "New category",
@@ -387,8 +402,6 @@
     "edit": "Edit as batch"
   },
   "companySettings": {
-    "title": "Company settings",
-    "back": "← Companies",
     "notFound": "Company not found.",
     "section": {
       "company": "Company",
@@ -420,7 +433,6 @@
     "importPreview": "Import from {{name}}: please check the changes.",
     "importApply": "Apply import",
     "fileHint": "The settings as company.yaml. An import is checked like the input here, and the changes are shown before saving.",
-    "otherHint": "Booking categories have their own page and are kept unchanged here.",
     "module": {
       "anlagen": "Anlagen",
       "vertraege": "Contracts",
@@ -444,12 +456,11 @@
       "remove": "Remove bank account",
       "add": "+ Bank account"
     },
-    "bankHint": "The IBAN is checked when saving. PINs and credentials are never stored here."
+    "bankHint": "The IBAN is checked when saving. PINs and credentials are never stored here.",
+    "unsaved": "Unsaved changes"
   },
   "chart": {
     "title": "Chart of accounts and tax codes",
-    "linkHint": "The selected company's accounts and tax rates.",
-    "open": "Open chart of accounts",
     "noCompany": "Please select a company first.",
     "search": "Search (number or name)",
     "onlyActive": "Active accounts only",
@@ -494,7 +505,6 @@
   },
   "taxCodes": {
     "title": "Tax codes",
-    "open": "Open tax codes",
     "file": "File {{id}}",
     "postedUntil": "Posted up to {{date}}: rates in force until then are locked.",
     "nothingPosted": "Nothing posted yet: all rates can change.",
@@ -934,7 +944,26 @@
     "doc_known": "The new content is a document of its own already.",
     "doc_not_archived": "The document “{{name}}” is only linked and not copied into the archive yet. Click “Check now” under “Documents”, then post again.",
     "doc_folder_exists": "There is already a folder “{{name}}” at this place.",
-    "doc_folder_loop": "The folder “{{name}}” can’t lie in itself."
+    "doc_folder_loop": "The folder “{{name}}” can’t lie in itself.",
+    "bundle_none": "This is no PayDay configuration, or the zip file is damaged.",
+    "bundle_version": "Format version {{value}} is not supported (possible: {{supported}}). Please update PayDay.",
+    "bundle_file_missing": "The file is missing.",
+    "bundle_file_unknown": "This file doesn't belong to the configuration.",
+    "bundle_file_changed": "The file was changed or is damaged (checksum). After an intended change, remove the section “files” in manifest.yaml.",
+    "bundle_file_invalid": "Invalid content: {{detail}}",
+    "bundle_name_taken": "There is already a company “{{name}}”.",
+    "bundle_chart_other": "company.yaml names the chart {{config}}, the file holds {{chart}}.",
+    "bundle_role_missing": "The chart lacks the role {{role}}.",
+    "bundle_stale": "The settings were changed in the meantime; please check again.",
+    "bundle_kept_tax": "The tax code {{code}} is defined differently here and stays, because bookings are posted.",
+    "bundle_kept_accounts": "These accounts are not in the file and stay: {{list}}",
+    "bundle_kept_roles": "These roles keep their account, because bookings are posted: {{list}}",
+    "bundle_kept_ranges": "The assignment of account ranges to report positions stays, because bookings are posted.",
+    "bundle_kept_layouts": "These import layouts are not in the file and stay: {{list}}",
+    "bundle_kept_folder": "The watched folder {{path}} keeps its setting.",
+    "bundle_folder_paused": "The watched folder {{path}} is paused. Switch it on only if it belongs to this company.",
+    "bundle_folder_missing": "The watched folder {{path}} can't be read here and is left out.",
+    "cfg_choice": "Allowed: {{allowed}}."
   },
   "documents": {
     "title": "Documents",
@@ -1098,5 +1127,21 @@
     "linked": "{{n}} document(s) linked.",
     "selectAll": "Select all",
     "shared": "PayDay only sees the shared folder on the server. PAYDAY_FILES decides which one that is."
+  },
+  "bundle": {
+    "title": "Whole configuration (zip)",
+    "hint": "Settings, chart with your own accounts, tax codes, import layouts, document folders and logo in one file. Without bookings, partners, documents and credentials. An import changes and adds, it deletes nothing.",
+    "export": "Export configuration",
+    "import": "Import configuration …",
+    "create": "Create from configuration …",
+    "createHint": "A new company with the configuration of another one: export it there under “Configure”, then choose the zip file here.",
+    "previewUpdate": "Import from {{name}}: please check the changes.",
+    "previewCreate": "New company from {{name}}",
+    "contents": "Contains: {{accounts}} accounts, {{taxCodes}} tax codes, {{layouts}} import layouts, {{folders}} document folders, {{watched}} watched folders",
+    "name": "Name of the new company",
+    "issues": "Not possible, nothing was changed:",
+    "more": "… and {{count}} more",
+    "apply": "Apply import",
+    "createNow": "Create company"
   }
 }

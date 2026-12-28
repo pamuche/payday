@@ -84,7 +84,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
     queryFn: () => api.ledger(account!, range!.from, range!.to, catFilter),
     enabled: !!account && !!range,
   });
-  const [display] = useDisplay();
+  const display = useDisplay();
   const signedAmounts = display.amounts === "signed";
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());

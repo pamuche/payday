@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_TABS, activate, closeTab, duplicateTab, hrefTitle, initialTabs, moveTab, openTab, parseTabs, rename, setHref, setState,
+  MAX_TABS, activate, closeTab, duplicateTab, hrefTitle, initialTabs, moveTab, openTab, parseTabs, rename, setHref, setState, showTab,
 } from "../src/tabs/model";
 import { addItem, emptyMenu, parseMenu, removeItem, renameItem, shiftItem } from "../src/tabs/menu";
 
 const ids = (s: { tabs: { id: string }[] }) => s.tabs.map((t) => t.id).join(",");
 
 describe("tabs", () => {
+  it("showing an address uses the tab with that screen, else a new one, else the active one", () => {
+    let s = openTab(initialTabs("/", "a"), "/journal", "b");
+    expect(showTab(s, "/", "x")).toMatchObject({ active: "a", tabs: [{ id: "a" }, { id: "b" }] });
+    expect(showTab(s, "/journal?q=a", "x")).toMatchObject({ active: "b", tabs: [{ id: "a" }, { id: "b", href: "/journal?q=a" }] });
+    expect(showTab(s, "/settings", "x")).toMatchObject({ active: "x", tabs: [{ id: "a" }, { id: "b" }, { id: "x", href: "/settings" }] });
+    for (let i = s.tabs.length; i < MAX_TABS; i++) s = openTab(s, `/t${i}`, `t${i}`);
+    const full = showTab(s, "/settings", "x");
+    expect(full.tabs).toHaveLength(MAX_TABS);
+    expect(full.tabs.find((t) => t.id === full.active)?.href).toBe("/settings");
+  });
+
   it("opens after the active tab and activates it, or in the background", () => {
     let s = initialTabs("/", "a");
     s = openTab(s, "/journal", "b");

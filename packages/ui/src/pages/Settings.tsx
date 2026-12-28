@@ -1,16 +1,17 @@
-import { useDisplay, type DisplaySetting } from "../display";
+import { useState } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { LANGUAGES, setLanguage, type Language } from "../i18n";
-import {
-  PALETTES,
-  resolveMode,
-  useThemeSetting,
-  type ModeSetting,
-} from "../theme/theme";
-import { PageHeader, Panel } from "../components/ui";
-import { CompaniesPanel } from "./Companies";
+import { useAppearance } from "../appearance";
+import { useCompany } from "../company";
+import type { DisplaySetting } from "../display";
+import { LANGUAGES, type Language } from "../i18n";
+import { PALETTES, resolveMode, type ModeSetting } from "../theme/theme";
+import { ErrorNotice } from "../components/SaveFlow";
+import { Panel } from "../components/ui";
+import { SettingsLayout, settingsSection } from "../settings/SettingsLayout";
+import { CompaniesPanel, LogoPanel } from "./Companies";
 import { CategoriesPanel } from "./Categories";
-import { ChartLinkPanel } from "./Chart";
+import { CompanySettings, isConfigSection } from "./CompanySettings";
 
 const SWATCHES = [
   "nav",
@@ -22,27 +23,33 @@ const SWATCHES = [
 ] as const;
 
 export function SettingsPage() {
-  const { t } = useTranslation();
+  const { section: name } = useSearch({ strict: false }) as { section?: string };
+  const { current } = useCompany();
+  const section = settingsSection(name, !!current);
+  const config = isConfigSection(section) ? section : undefined;
+  // Once opened, the form stays (hidden) while other sections are shown: entries aren't lost.
+  const [opened, setOpened] = useState(false);
+  if (config && !opened) setOpened(true);
+  const [dirty, setDirty] = useState(false);
   return (
-    <>
-      <PageHeader title={t("nav.settings")} subtitle={t("settings.subtitle")} />
-      <div className="flex max-w-4xl flex-col gap-4">
-        <CompaniesPanel />
-        <CategoriesPanel />
-        <ChartLinkPanel />
-        <AppearancePanel />
-      </div>
-    </>
+    <SettingsLayout active={section} locked={dirty}>
+      {section === "companies" && <CompaniesPanel locked={dirty} />}
+      {section === "appearance" && <AppearancePanel />}
+      {section === "categories" && <CategoriesPanel />}
+      {current && section === "company" && <LogoPanel company={current} />}
+      {current && opened && <CompanySettings key={current.id} id={current.id} section={config} onDirty={setDirty} />}
+    </SettingsLayout>
   );
 }
 
-/** Palette, light/dark and language (per user, stored in the browser). */
+/** Palette, light/dark, booking lists and language of the company in use. A choice applies at once. */
 export function AppearancePanel() {
-  const { t, i18n } = useTranslation();
-  const [theme, setTheme] = useThemeSetting();
-  const [display, setDisplay] = useDisplay();
-  const lang = (i18n.language === "en" ? "en" : "de") as Language;
-  const mode = resolveMode(theme.mode);
+  const { t } = useTranslation();
+  const { current } = useCompany();
+  const { shown, ready, change, error } = useAppearance();
+  if (!ready) return null;
+  const lang = shown.language;
+  const mode = resolveMode(shown.mode);
   return (
     <Panel title={t("settings.appearance")}>
       <fieldset>
@@ -54,7 +61,7 @@ export function AppearancePanel() {
           role="radiogroup"
         >
           {PALETTES.map((p) => {
-            const active = p.id === theme.palette;
+            const active = p.id === shown.palette;
             return (
               <button
                 key={p.id}
@@ -62,7 +69,7 @@ export function AppearancePanel() {
                 role="radio"
                 aria-checked={active}
                 data-testid={`palette-${p.id}`}
-                onClick={() => setTheme({ ...theme, palette: p.id })}
+                onClick={() => change({ palette: p.id })}
                 className={`flex flex-col gap-2 rounded-md border p-2 text-left ${active ? "border-accent ring-2 ring-accent" : "border-border hover:border-border-strong"}`}
               >
                 <span
@@ -88,9 +95,9 @@ export function AppearancePanel() {
           {t("settings.mode")}
           <select
             data-testid="mode"
-            value={theme.mode}
+            value={shown.mode}
             onChange={(e) =>
-              setTheme({ ...theme, mode: e.target.value as ModeSetting })
+              change({ mode: e.target.value as ModeSetting })
             }
             className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text"
           >
@@ -103,8 +110,8 @@ export function AppearancePanel() {
           {t("settings.rows")}
           <select
             data-testid="display-rows"
-            value={display.rows}
-            onChange={(e) => setDisplay({ ...display, rows: e.target.value as DisplaySetting["rows"] })}
+            value={shown.rows}
+            onChange={(e) => change({ rows: e.target.value as DisplaySetting["rows"] })}
             className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text"
           >
             <option value="one">{t("settings.rowsOne")}</option>
@@ -115,8 +122,8 @@ export function AppearancePanel() {
           {t("settings.amounts")}
           <select
             data-testid="display-amounts"
-            value={display.amounts}
-            onChange={(e) => setDisplay({ ...display, amounts: e.target.value as DisplaySetting["amounts"] })}
+            value={shown.amounts}
+            onChange={(e) => change({ amounts: e.target.value as DisplaySetting["amounts"] })}
             className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text"
           >
             <option value="columns">{t("settings.amountsColumns")}</option>
@@ -128,7 +135,7 @@ export function AppearancePanel() {
           <select
             data-testid="language"
             value={lang}
-            onChange={(e) => setLanguage(e.target.value as Language)}
+            onChange={(e) => change({ language: e.target.value as Language })}
             className="min-h-9 rounded-sm border border-border-strong bg-surface px-2 text-text"
           >
             {Object.entries(LANGUAGES).map(([code, name]) => (
@@ -139,7 +146,8 @@ export function AppearancePanel() {
           </select>
         </label>
       </div>
-      <p className="mt-3 text-xs text-muted">{t("settings.storedLocally")}</p>
+      <p className="mt-3 text-xs text-muted">{current ? t("settings.storedWithCompany", { company: current.name }) : t("settings.storedLocally")}</p>
+      <ErrorNotice error={error} />
     </Panel>
   );
 }

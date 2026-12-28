@@ -128,11 +128,12 @@ Legend: **MVP** = needed for the first productive year. **V1** = next release. *
 | A4a | Consolidated overview across your companies (balances and results side by side, no consolidation bookings) | V1 |
 | A5 | Backup/restore (encrypted file), automatic daily backup | MVP |
 | A10 | **Import from other finance software** via an `Importer` plugin interface (see 3.8): GnuCash first, then DATEV, Lexware/Buhl (CSV), Ledger/hledger/Beancount, SEPA/CSV generic | V1 (M7) |
-| A9 | **Company configuration export/import** (see 3.7): the whole configuration of a company as one file bundle, to copy a setup to a new company or server, keep it in git, or review it | MVP |
+| A9 | **Company configuration export/import** (see 3.7): the whole configuration of a company as one file bundle, to copy a setup to a new company or server, keep it in git, or review it. **Done in M3** for everything that can be configured so far | MVP |
 | A6 | **Rechtsform as a profile file** (see 3.5): **GmbH** bundled. Other legal forms (e.g. UG with its gesetzliche Rücklage) can be added later as profile files | MVP (GmbH) |
 | A7 | **Größenklasse** from a data file of thresholds (§267/§267a HGB). Chosen in setup or computed; at each closing PayDay checks the last two years and warns when the class changes | MVP |
 | A8 | **GoBD mode switch** per company (see 3.2) | MVP |
 | A11 | **Settings screens for every configuration file** (see 3.13): forms generated from one schema per file, same validation as file import, preview of changes, "ab wann?" for dated settings, view/export/import the file on every screen | MVP (M2), polish M6 |
+| A11a | **Appearance per company:** colour palette, light/dark, rows and Soll/Haben in booking lists, and the app language are stored with the company (`appearance` and `locale` in `company.yaml`) and part of the config export. A choice applies at once, without a preview. What a company has not set comes from the browser. **Done in M3** | MVP |
 
 ### B. Chart of accounts
 | # | Feature | Phase |
@@ -431,7 +432,14 @@ muster-gmbh-config/
   users.yaml             # optional: members and roles (by e-mail), no passwords
 ```
 
-- **Never exported:** passwords, PINs, app passwords, tokens, FinTS product ID. The import asks for them, or they are entered later.
+**State (M3):** `manifest.yaml`, `company.yaml` (also names the Rechtsform; there is no `legal-form.yaml`), `chart/` (with `colors.yaml` for account colours), `tax-codes/<id>.yaml`, `import-layouts/<id>.yaml` (D6), `documents.yaml` (folder tree and watched folders) and the logo. The other files above come with their features; a new kind of file raises `format_version` in `manifest.yaml`. Code: `packages/db/src/config-bundle.ts`.
+
+- The import runs in one transaction, and the preview is the same run rolled back. It adds and changes but never deletes: accounts and import layouts missing in the bundle stay and are named.
+- With posted bookings, roles in use, tax code definitions and the report ranges stay as they are (named in the preview); a change to locked settings or rates is refused.
+- Watched folders arrive paused, so two companies never import the same bank file.
+- The chart (e.g. SKR04) must be installed on the target server too.
+- Checksums find damaged files. After editing a bundle by hand, remove `files` from `manifest.yaml`.
+- **Never exported:** contacts, passwords, PINs, app passwords, tokens, FinTS product ID. The import asks for them, or they are entered later.
 - **Import** creates a new company from the bundle, or updates an existing one (with a diff preview; changes to chart, VAT or fiscal year follow the valid-from rules of 3.6).
 - Validated as a whole before anything is written; a clear error list on failure.
 - Same YAML/CSV formats as the fixtures (7.3), so a fixture company is simply a config bundle plus bookings.
@@ -612,6 +620,8 @@ Every configuration file can be edited **in the app or as a file**, with the sam
 | tax code file (3.6) | codes with rate periods as a timeline, "neuer Satz ab …" |
 | rules, contracts, dashboard | their own editors (E, C7, L) |
 
+**Layout:** "Firmen" is only for choosing: a click on a company switches to it and opens its settings; everything about one company, also its logo, is in its own sections, with a company picker above them. One screen "Einstellungen" with the sections at the side, one shown at a time: "Firmen" (general) and, for the company in use, Firma, Darstellung, Buchführung, Umsatzsteuer, Bankkonten, Module, Buchungskategorien, Kontenrahmen, Steuerschlüssel, Export und Import. The `company.yaml` sections are one form: entries stay when the section changes and are checked and saved together.
+
 Comfort:
 - Dated settings ask **"ab wann?"** and show their history as a timeline.
 - Every save shows a **preview of the change**; it is audit-logged.
@@ -660,7 +670,7 @@ Tests: every schema's form and file import accept and refuse the same inputs (pr
 | D3 | Bank setup wizard: search by BLZ/BIC from the bank directory, auto-detect the FinTS URL, choose the TAN method in plain language | V1 (M10) |
 | D4 | Clear error messages in German that say what the user has to do ("Bitte in der App bestätigen", "PIN gesperrt"), not raw FinTS return codes | V1 (M10) |
 | D5 | Fallback adapter: AqBanking via `aqbanking-cli` (separate process) for banks where python-fints fails | V1 (M10, if needed) |
-| D6 | **File import** (the MVP's only bank path): CAMT.053/.052 (zip), MT940, CSV with column mapping presets (GLS, DKB, ING first; others as data files). Also a watched import folder (done; imports without a preview). **First version in M3:** screen "Bank" with preview → import, one transaction per account movement (collective bookings are not split), EUR only. The ING layout still has to be compared with a real export (`verified: false`, shown as a hint). **Own import configurations:** an unknown CSV is set up on the Bank screen (sample file → separator, formats, columns → live preview → save), kept per company, and saved as or loaded from a YAML file in the format of `packages/data/banks/*.yaml`; the config export (3.7) has to include them. When the reading of a bundled layout changes, give it a new layout id, because duplicate detection compares transactions by layout. Not yet: watched folder. | MVP |
+| D6 | **File import** (the MVP's only bank path): CAMT.053/.052 (zip), MT940, CSV with column mapping presets (GLS, DKB, ING first; others as data files). Also a watched import folder (done; imports without a preview). **First version in M3:** screen "Bank" with preview → import, one transaction per account movement (collective bookings are not split), EUR only. The ING layout still has to be compared with a real export (`verified: false`, shown as a hint). **Own import configurations:** an unknown CSV is set up on the Bank screen (sample file → separator, formats, columns → live preview → save), kept per company, and saved as or loaded from a YAML file in the format of `packages/data/banks/*.yaml`; the config export (3.7) has to include them. When the reading of a bundled layout changes, give it a new layout id, because duplicate detection compares transactions by layout. | MVP |
 | D7 | **Duplicate detection across all imports and sources** (file now, FinTS later): see D7 details below | MVP |
 | D7a | **Balance check:** where the file contains opening/closing balances (CAMT, MT940, most CSV), PayDay checks start balance + transactions = end balance and that it continues the last imported balance; a gap or overlap in the date range is shown ("Lücke 03.–07.04.") | MVP |
 | D7b | Import history per bank account: which file, period, number of new / duplicate / uncertain transactions; an import can be undone as long as none of its transactions is posted | MVP |

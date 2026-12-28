@@ -11,6 +11,8 @@ import { parseMenu, type MenuState } from "./menu";
 interface TabsCtx {
   set: M.TabSet;
   open: (href: string, background?: boolean) => void;
+  /** Switch to another company and show `href` there in a new tab. */
+  openIn: (companyId: string, href: string) => void;
   close: (id: string) => void;
   duplicate: (id: string) => void;
   activate: (id: string) => void;
@@ -38,7 +40,8 @@ export function useGo() {
 }
 
 export function TabsProvider({ children }: { children: ReactNode }) {
-  const companyId = useCompany().current?.id ?? "none";
+  const { current, select } = useCompany();
+  const companyId = current?.id ?? "none";
   const href = useRouterState({ select: (s) => s.location.href });
   const go = useGo();
   const [menu, setMenu] = useMenuState();
@@ -84,6 +87,13 @@ export function TabsProvider({ children }: { children: ReactNode }) {
     open: (h, background = false) => {
       const next = update((s) => M.openTab(s, h, newEntryId(), background));
       if (!background && next.active !== set.active) go(h);
+    },
+    openIn: (id, h) => {
+      const stored = sets[id] ?? M.parseTabs(localStorage.getItem(tabsKey(id)));
+      const next = stored ? M.showTab(stored, h, newEntryId()) : M.initialTabs(h, newEntryId());
+      localStorage.setItem(tabsKey(id), JSON.stringify(next));
+      setSets((o) => ({ ...o, [id]: next }));
+      select(id); // the switch below then goes to that company's active tab
     },
     duplicate: (id) => void update((s) => M.duplicateTab(s, id, newEntryId())),
     close: (id) => {

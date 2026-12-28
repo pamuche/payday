@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  APPEARANCE_VALUES,
   COMPANY_CONFIG_KEYS,
   NESTED_CONFIG_KEYS,
   parseCompanyConfig,
@@ -107,6 +108,11 @@ describe("settings schema matches the config parser", () => {
       () => children(field(COMPANY_SETTINGS, "categories")),
       NESTED_CONFIG_KEYS.category,
     ],
+    [
+      "appearance",
+      () => children(field(COMPANY_SETTINGS, "appearance")),
+      NESTED_CONFIG_KEYS.appearance,
+    ],
   ] as const)("same keys in %s", (_, fields, keys) => {
     expect(
       fields()
@@ -117,6 +123,8 @@ describe("settings schema matches the config parser", () => {
 
   it("unknown keys are refused at every level", () => {
     expect(issues({ ...base, colour: 1 })).toContain("colour");
+    expect(issues({ ...base, appearance: { colour: "red" } })).toContain("appearance.colour");
+    expect(issues({ ...base, appearance: "dark" })).toContain("appearance");
     expect(
       issues({ ...base, vat: { ...vatOn, filing_periode: "monthly" } }),
     ).toContain("vat.filing_periode");
@@ -146,6 +154,13 @@ describe("settings schema matches the config parser", () => {
         ["de-DE", "en"],
         (v) => ({ ...base, report_locale: v }),
       ],
+      ...Object.entries(APPEARANCE_VALUES).map(
+        ([k, values]): [string, readonly string[], (v: string) => unknown] => [
+          `appearance.${k}`,
+          values,
+          (v) => ({ ...base, appearance: { [k]: v } }),
+        ],
+      ),
       [
         "vat.method",
         ["soll", "ist"],

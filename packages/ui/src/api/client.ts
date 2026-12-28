@@ -45,14 +45,25 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return body as T;
 }
 
+/** What the company has set itself (company.yaml: `appearance` and `locale`). */
+export interface CompanyAppearance {
+  palette?: string;
+  mode?: string;
+  rows?: string;
+  amounts?: string;
+  locale?: string;
+}
+
 export interface Company {
   id: string;
   name: string;
   hasLogo: boolean;
   version: number;
+  appearance?: CompanyAppearance;
 }
 
 export const companiesApi = {
+  setAppearance: (id: string, body: CompanyAppearance) => api<CompanyAppearance>(`/companies/${id}/appearance`, { method: "PUT", body }),
   list: () => api<Company[]>("/companies"),
   logo: (id: string) => api<{ mime: string; data: string }>(`/companies/${id}/logo`),
   setLogo: (id: string, base64: string) => api<{ mime: string }>(`/companies/${id}/logo`, { method: "PUT", body: { data: base64 } }),
@@ -117,6 +128,40 @@ export function settingsApi(companyId: string) {
     },
   };
 }
+
+export interface BundleResultDto {
+  ok: boolean;
+  companyId?: string;
+  name: string;
+  issues: ConfigIssueDto[];
+  notes: ConfigIssueDto[];
+  changes: ConfigChangeDto[];
+  contents: { accounts: number; taxCodes: number; layouts: number; folders: number; watched: number };
+  token: string;
+}
+
+/** The whole configuration as one zip file (A9). A refused import (422) is returned, not thrown. */
+export const bundleApi = {
+  download: async (companyId: string): Promise<{ name: string; blob: Blob }> => {
+    const { tenantId } = await getSession();
+    const r = await fetch(`/api/companies/${companyId}/config/bundle`, { headers: { "x-payday-tenant": tenantId } });
+    if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`, null);
+    return { name: /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "config.zip", blob: await r.blob() };
+  },
+  /** Without `token` a preview; a save sends the token of the preview. */
+  load: async (file: File, o: { companyId?: string | undefined; name?: string | undefined; token?: string | undefined }): Promise<BundleResultDto> => {
+    const { tenantId } = await getSession();
+    const q = new URLSearchParams({ ...(o.token ? { token: o.token } : { preview: "1" }), ...(o.name ? { name: o.name } : {}) });
+    const r = await fetch(`/api${o.companyId ? `/companies/${o.companyId}/config/bundle` : "/config-bundles"}?${q}`, {
+      method: "POST",
+      headers: { "x-payday-tenant": tenantId, "content-type": "application/octet-stream" },
+      body: file,
+    });
+    const body = (await r.json().catch(() => null)) as (BundleResultDto & { error?: string }) | null;
+    if ((r.ok || r.status === 422) && body?.contents) return body;
+    throw new ApiError(r.status, body?.error ?? `HTTP ${r.status}`, body);
+  },
+};
 
 export interface ChartAccountDto {
   number: string;

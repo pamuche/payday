@@ -47,7 +47,7 @@ export function TrialBalancePage() {
 }
 
 export function Balance({ cents, lang }: { cents: string | bigint; lang: "de" | "en" }) {
-  const [display] = useDisplay();
+  const display = useDisplay();
   const s = saldo(BigInt(cents));
   if (display.amounts === "signed") return <SignedAmount cents={BigInt(cents)} lang={lang} />;
   return (

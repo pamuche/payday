@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext } from "react";
 
 // App-wide display choices for every list of bookings (journal, Kontoblatt, SuSa), set in
-// Einstellungen › Darstellung. Stored in the browser until user settings move to the server (M6).
+// Einstellungen › Darstellung, per company (appearance.tsx).
 
 export interface DisplaySetting {
   /** One line per booking, or a second line with more information. */
@@ -21,7 +21,7 @@ export function parseDisplay(raw: unknown): DisplaySetting {
   };
 }
 
-function load(): DisplaySetting {
+export function loadDisplay(): DisplaySetting {
   try {
     return parseDisplay(JSON.parse(localStorage.getItem(KEY) ?? "null"));
   } catch {
@@ -29,12 +29,9 @@ function load(): DisplaySetting {
   }
 }
 
-const Ctx = createContext<[DisplaySetting, (d: DisplaySetting) => void]>([DEFAULT_DISPLAY, () => undefined]);
-
-export function DisplayProvider({ children }: { children: ReactNode }) {
-  const [d, setD] = useState(load);
-  useEffect(() => localStorage.setItem(KEY, JSON.stringify(d)), [d]);
-  return <Ctx.Provider value={[d, setD]}>{children}</Ctx.Provider>;
+export function saveDisplay(d: DisplaySetting): void {
+  localStorage.setItem(KEY, JSON.stringify(d));
 }
 
-export const useDisplay = () => useContext(Ctx);
+export const DisplayContext = createContext<DisplaySetting>(DEFAULT_DISPLAY);
+export const useDisplay = () => useContext(DisplayContext);

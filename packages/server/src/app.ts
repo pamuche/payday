@@ -8,6 +8,7 @@ import { FileDocumentStore } from "./document-store.js";
 import { registerDocumentRoutes } from "./document-routes.js";
 import { registerFolderRoutes, sourcesIn, watchFolders } from "./folder-routes.js";
 import { registerBankRoutes } from "./bank-routes.js";
+import { registerConfigRoutes } from "./config-routes.js";
 import { registerInboxRoutes } from "./inbox-routes.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
 import { checkLogo, LOGO_MAX_BYTES } from "./logo.js";
@@ -99,7 +100,10 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       companyIds: "*",
       deviceId: opts.deviceId ?? "server",
     });
-    return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name, hasLogo: c.has_logo, version: c.version }));
+    return (await repo.listCompanies()).map((c) => {
+      const { appearance, locale } = c.config as { appearance?: object; locale?: string };
+      return { id: c.id, name: c.name, hasLogo: c.has_logo, version: c.version, appearance: { ...appearance, ...(locale ? { locale } : {}) } };
+    });
   });
 
   // Company logo (PLAN A3c). JSON with base64, so the UI can send it with the tenant header.
@@ -154,6 +158,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     };
     registerDocumentRoutes(app, files);
     registerFolderRoutes(app, files);
+    registerConfigRoutes(app, { ...routes, version: opts.version, sourceOf: files.sourceOf });
     if (opts.watchSeconds && opts.filesDir && opts.documentsDir) {
       const stop = watchFolders(files, opts.watchSeconds, (e) => app.log.error(e));
       app.addHook("onClose", stop);

@@ -11,7 +11,8 @@ test("a new company is set up with the wizard and selected", async ({ page }) =>
 // the VAT details only once VAT is switched on.
 test("VAT step: one heading, defaults, details only when switched on", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByTestId("language").selectOption("de");
+  await page.evaluate(() => localStorage.setItem("payday.language", "de"));
+  await page.reload();
   await page.getByTestId("new-company").click();
   await page.getByLabel(/^Firmenname/).fill(`USt GmbH ${Date.now()}`);
   await page.getByLabel(/^Rechtsform/).selectOption("gmbh");

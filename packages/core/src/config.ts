@@ -41,6 +41,14 @@ export interface BankSetting {
   sync?: { onStart: boolean; everyHours?: number };
 }
 
+/** How the app looks while the company is in use. A missing value: the browser's own setting. */
+export interface AppearanceSetting {
+  palette?: string;
+  mode?: string;
+  rows?: string;
+  amounts?: string;
+}
+
 export interface CompanyConfig {
   name: string;
   legalForm: string;
@@ -49,6 +57,7 @@ export interface CompanyConfig {
   gobdMode: GobdMode;
   locale: string;
   reportLocale: string;
+  appearance: AppearanceSetting;
   fiscalYear: FiscalCalendarSettings;
   /** VAT settings over time, ascending by validFrom. */
   vat: VatSetting[];
@@ -99,6 +108,7 @@ export const COMPANY_CONFIG_KEYS = [
   "gobd_mode",
   "locale",
   "report_locale",
+  "appearance",
   "fiscal_year",
   "vat",
   "modules",
@@ -116,6 +126,7 @@ export const NESTED_CONFIG_KEYS = {
   bank: ["id", "bank", "iban", "account", "connector", "sync"],
   sync: ["on_start", "every_hours"],
   category: CATEGORY_KEYS,
+  appearance: ["palette", "mode", "rows", "amounts"],
 } as const;
 
 function unknownKeys(obj: Record<string, unknown>, allowed: readonly string[], path: string, bad: Bad): void {
@@ -124,6 +135,13 @@ function unknownKeys(obj: Record<string, unknown>, allowed: readonly string[], p
 
 /** Languages the app and its reports are translated into. Add one here when its translation exists. */
 export const SUPPORTED_LOCALES = ["de-DE", "en"] as const;
+/** Allowed values of `appearance`. The palettes' colours live with the screens (packages/ui, theme/palettes.ts). */
+export const APPEARANCE_VALUES = {
+  palette: ["warm", "klar", "salbei", "ozean", "bordeaux"],
+  mode: ["system", "light", "dark"],
+  rows: ["one", "two"],
+  amounts: ["columns", "signed"],
+} as const;
 const FILING: readonly FilingPeriod[] = ["monthly", "quarterly", "yearly"];
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -181,6 +199,7 @@ export function parseCompanyConfig(
   ] as const)
     if (v && !(SUPPORTED_LOCALES as readonly string[]).includes(v)) bad(k, `invalid locale ${v} (supported: ${SUPPORTED_LOCALES.join(", ")})`, "cfg_locale", { value: v, supported: SUPPORTED_LOCALES.join(", ") });
 
+  const appearance = readAppearance(raw.appearance, bad);
   const fiscalYear = readFiscalYear(raw.fiscal_year, bad);
   const vat = readVat(raw.vat, cat.taxSets, bad);
   const modules = readModules(raw.modules, cat.modules, bad);
@@ -202,6 +221,7 @@ export function parseCompanyConfig(
       gobdMode,
       locale,
       reportLocale,
+      appearance,
       fiscalYear,
       vat,
       modules,
@@ -209,6 +229,21 @@ export function parseCompanyConfig(
       categories,
     },
   };
+}
+
+function readAppearance(raw: unknown, bad: Bad): AppearanceSetting {
+  const out: AppearanceSetting = {};
+  if (raw === undefined) return out;
+  if (!isObj(raw)) return (bad("appearance", "expected a mapping", "cfg_mapping"), out);
+  unknownKeys(raw, NESTED_CONFIG_KEYS.appearance, "appearance", bad);
+  for (const k of NESTED_CONFIG_KEYS.appearance) {
+    const v = raw[k];
+    if (v === undefined) continue;
+    const allowed: readonly unknown[] = APPEARANCE_VALUES[k];
+    if (allowed.includes(v)) out[k] = v as string;
+    else bad(`appearance.${k}`, `must be one of ${allowed.join(", ")}`, "cfg_choice", { allowed: allowed.join(", ") });
+  }
+  return out;
 }
 
 function readFiscalYear(

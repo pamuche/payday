@@ -8,7 +8,7 @@ import { SettingsPage } from "./pages/Settings";
 import { BankPage } from "./pages/Bank";
 import { DocumentsPage } from "./pages/Documents";
 import { BookPage } from "./pages/Book";
-import { CompanySettingsPage } from "./pages/CompanySettings";
+import { OldCompanySettingsPage } from "./pages/CompanySettings";
 import { ChartPage } from "./pages/Chart";
 import { TaxCodesPage } from "./pages/TaxCodes";
 import { PartnersPage } from "./pages/Partners";
@@ -35,7 +35,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/journal", component: JournalPage }),
   createRoute({ getParentRoute: () => root, path: "/accounts", component: AccountLedgerPage, validateSearch: reportSearch }),
   createRoute({ getParentRoute: () => root, path: "/trial-balance", component: TrialBalancePage, validateSearch: reportSearch }),
-  createRoute({ getParentRoute: () => root, path: "/settings", component: SettingsPage }),
+  createRoute({ getParentRoute: () => root, path: "/settings", component: SettingsPage, validateSearch: (s: Record<string, unknown>): { section?: string | undefined } => ({ section: str(s.section) }) }),
   createRoute({ getParentRoute: () => root, path: "/setup", component: SetupPage }),
   createRoute({ getParentRoute: () => root, path: "/chart", component: ChartPage }),
   createRoute({ getParentRoute: () => root, path: "/partners", component: PartnersPage }),
@@ -43,7 +43,7 @@ const routes = [
   createRoute({
     getParentRoute: () => root,
     path: "/company-settings",
-    component: CompanySettingsPage,
+    component: OldCompanySettingsPage,
     validateSearch: (s: Record<string, unknown>) => ({ id: typeof s.id === "string" ? s.id : "" }),
   }),
 ];

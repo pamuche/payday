@@ -7,3 +7,4 @@ export * from "./bank-import.js";
 export * from "./bank-inbox.js";
 export * from "./documents.js";
 export * from "./folders.js";
+export * from "./config-bundle.js";

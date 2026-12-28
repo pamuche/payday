@@ -129,7 +129,7 @@ function Journal({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string }>();
   const [store, setStore] = useLayoutStore("journal", COLS);
-  const [display] = useDisplay();
+  const display = useDisplay();
   const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
