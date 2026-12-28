@@ -262,6 +262,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | Test | What it protects |
 |---|---|
 | `/health`, `/api/version` | return 200 without a tenant |
+| `/health` without a database | answers 503 when the database can't be reached or doesn't answer in time, and 200 again once it does; the error goes to the log only; a hanging check isn't started twice |
 | `/api` without tenant | 400 when the tenant is missing or invalid |
 | each tenant sees only its own companies | isolation through the API |
 | logs never contain secrets | PIN, password, TAN, token, authorization header and cookies never reach the log; normal values stay |
@@ -377,6 +378,14 @@ The sample files are written by `tests/fixtures/scripts/vermoegen_documents.py`.
 | Debitoren and Kreditoren | for Monat GmbH (January 2026) and every year of Vermögen GmbH, the balance per Personenkonto and the SuSa equal `tests/fixtures/expected/<company>/personenkonten-*.csv` and `susa-*.csv` (calculated outside PayDay, awaiting the owner's review); every Sammelkonto line has a contact, and the Personenkonten add up to the Sammelkonto |
 | SKR04 copies | where SKR04 2027 is installed: "Monat GmbH SKR04" and "Vermögen GmbH SKR04" (the same bookings, accounts renumbered by `account-map.csv`) load and give the renumbered expected SuSa and Personenkonten of `tests/fixtures/expected/*-skr04/`; skipped in CI |
 | load again as a copy | with `--new` (`make fixtures … NEW=1`) a company that is already there is loaded as "… (2)", then "… (3)"; without it, it is left unchanged |
+
+**[fixtures-reset.test.ts](../packages/server/test/fixtures-reset.test.ts)** — `make fixtures-reset` (Postgres only)
+
+| Test | What it protects |
+|---|---|
+| only the dev database | the production database, other hosts or names, and SQLite are refused |
+| confirmation | only the typed word "delete" is a yes; an empty answer, "yes" or no terminal is a no |
+| delete and load again | posted bookings, contacts, folders and archived files are gone, other files stay; the tenant keeps its id, so a running app goes on working; the fixture loads again from booking 1; the protection of posted bookings is still in place |
 
 **[fixture-hausprojekt.test.ts](../packages/server/test/fixture-hausprojekt.test.ts)** — Hausprojekt GmbH (2023–2026, SKR04, GoBD relaxed), on SQLite and Postgres
 

@@ -31,6 +31,8 @@ export interface AppOptions {
   watchSeconds?: number;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
+  /** How long /health waits for the database (default 2 s). */
+  healthTimeoutMs?: number;
   /** Where logs go (tests pass a stream to capture them). */
   logStream?: NodeJS.WritableStream;
   logLevel?: string;
@@ -52,7 +54,25 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     },
   });
 
-  app.get("/health", async () => ({ status: "ok" }));
+  // Healthy only when the database answers. A check that hangs is waited for, not started again.
+  let checking: Promise<unknown> | undefined;
+  app.get("/health", async (req, reply) => {
+    if (!opts.db) return { status: "ok" };
+    checking ??= opts.db.all("SELECT 1").finally(() => (checking = undefined));
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("the database doesn't answer")), opts.healthTimeoutMs ?? 2000);
+    });
+    try {
+      await Promise.race([checking, late]);
+      return { status: "ok" };
+    } catch (err) {
+      req.log.error({ reason: err instanceof Error ? err.message : String(err) }, "health check: database down");
+      return reply.code(503).send({ status: "unavailable", database: "down" });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
   app.get("/api/version", async () => ({ name: "PayDay", version: opts.version }));
 
   // Tenant context. Placeholder until real logins arrive (M7): the tenant
