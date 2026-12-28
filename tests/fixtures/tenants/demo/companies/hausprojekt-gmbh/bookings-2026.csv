@@ -1,391 +1,522 @@
 nr;date;text;debit;credit;gross;tax_code;partner
-1;2026-01-01;Miete 01/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-1;2026-01-01;Miete 01/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-2;2026-01-01;Miete 01/2026 Paul Dietz;1800;4004;405,00;;dietz
-2;2026-01-01;Miete 01/2026 Paul Dietz;1800;4024;155,00;;dietz
-3;2026-01-01;Miete 01/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-3;2026-01-01;Miete 01/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-4;2026-01-02;Miete 01/2026 Deniz Bayram;1800;4002;535,00;;bayram
-4;2026-01-02;Miete 01/2026 Deniz Bayram;1800;4022;195,00;;bayram
-5;2026-01-02;Miete 01/2026 Hanne Greve;1800;4007;460,00;;greve
-5;2026-01-02;Miete 01/2026 Hanne Greve;1800;4027;175,00;;greve
-6;2026-01-02;Miete 01/2026 Till Koller;1800;4011;710,00;;koller
-6;2026-01-02;Miete 01/2026 Till Koller;1800;4031;245,00;;koller
-7;2026-01-03;Miete 01/2026 Lucia Castro;1800;4003;630,00;;castro
-7;2026-01-03;Miete 01/2026 Lucia Castro;1800;4023;220,00;;castro
-8;2026-01-03;Miete 01/2026 Amadou Fofana;1800;4006;555,00;;fofana
-8;2026-01-03;Miete 01/2026 Amadou Fofana;1800;4026;200,00;;fofana
-9;2026-01-04;Miete 01/2026 Rosa Engel;1800;4005;740,00;;engel
-9;2026-01-04;Miete 01/2026 Rosa Engel;1800;4025;255,00;;engel
-10;2026-01-04;Miete 01/2026 Okka Jansen;1800;4010;430,00;;jansen
-10;2026-01-04;Miete 01/2026 Okka Jansen;1800;4030;165,00;;jansen
-11;2026-01-05;Miete 01/2026 Samir Haddad;1800;4008;675,00;;haddad
-11;2026-01-05;Miete 01/2026 Samir Haddad;1800;4028;235,00;;haddad
-12;2026-01-10;Gebäudeversicherung 2026;6400;1800;3.795,00;;versicherung
-13;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Carla Domin;3573;1800;375,00;;dk03
-14;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Frauke Gerdes;3576;1800;1.000,00;;dk06
-15;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Karim Lahlou;3581;1800;525,00;;dk11
-16;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Pia Quast;3586;1800;125,00;;dk16
-17;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Wiebke Zander;3590;1800;265,56;;dk20
-18;2026-01-15;Abschlag Strom 01/2026;6326;1800;124,00;;strom
-19;2026-01-15;Abschlag Fernwärme 01/2026;6321;1800;1.090,00;;waerme
-20;2026-01-20;Telefon und Internet 01/2026;6805;1800;39,95;;telekom
-21;2026-01-25;Treppenhausreinigung 01/2026;6330;1800;186,00;;reinigung
-22;2026-01-31;Kreditrate 01/2026: Tilgung und Zins;3171;1800;1.559,21;;bank
-22;2026-01-31;Kreditrate 01/2026: Tilgung und Zins;7325;1800;2.124,12;;bank
-23;2026-02-01;Miete 02/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-23;2026-02-01;Miete 02/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-24;2026-02-01;Miete 02/2026 Paul Dietz;1800;4004;405,00;;dietz
-24;2026-02-01;Miete 02/2026 Paul Dietz;1800;4024;155,00;;dietz
-25;2026-02-01;Miete 02/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-25;2026-02-01;Miete 02/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-26;2026-02-02;Miete 02/2026 Deniz Bayram;1800;4002;535,00;;bayram
-26;2026-02-02;Miete 02/2026 Deniz Bayram;1800;4022;195,00;;bayram
-27;2026-02-02;Miete 02/2026 Hanne Greve;1800;4007;460,00;;greve
-27;2026-02-02;Miete 02/2026 Hanne Greve;1800;4027;175,00;;greve
-28;2026-02-02;Miete 02/2026 Till Koller;1800;4011;710,00;;koller
-28;2026-02-02;Miete 02/2026 Till Koller;1800;4031;245,00;;koller
-29;2026-02-03;Miete 02/2026 Lucia Castro;1800;4003;630,00;;castro
-29;2026-02-03;Miete 02/2026 Lucia Castro;1800;4023;220,00;;castro
-30;2026-02-03;Miete 02/2026 Amadou Fofana;1800;4006;555,00;;fofana
-30;2026-02-03;Miete 02/2026 Amadou Fofana;1800;4026;200,00;;fofana
-31;2026-02-04;Miete 02/2026 Rosa Engel;1800;4005;740,00;;engel
-31;2026-02-04;Miete 02/2026 Rosa Engel;1800;4025;255,00;;engel
-32;2026-02-04;Miete 02/2026 Okka Jansen;1800;4010;430,00;;jansen
-32;2026-02-04;Miete 02/2026 Okka Jansen;1800;4030;165,00;;jansen
-33;2026-02-05;Miete 02/2026 Samir Haddad;1800;4008;675,00;;haddad
-33;2026-02-05;Miete 02/2026 Samir Haddad;1800;4028;235,00;;haddad
-34;2026-02-10;Abschlag Wasser und Abwasser 01-02/2026;6327;1800;522,00;;wasser
-35;2026-02-11;Rohrbruch Wohnung 03;6336;1800;2.147,65;;sanitaer
-36;2026-02-15;Abschlag Strom 02/2026;6326;1800;124,00;;strom
-37;2026-02-15;Abschlag Fernwärme 02/2026;6321;1800;1.090,00;;waerme
-38;2026-02-15;Grundsteuer 1. Quartal 2026;6341;1800;731,60;;stadt
-39;2026-02-15;Straßenreinigung 1. Quartal 2026;6342;1800;96,40;;stadt
-40;2026-02-20;Telefon und Internet 02/2026;6805;1800;39,95;;telekom
-41;2026-02-20;Jahresabrechnung Strom 2025;6326;1800;22,90;;strom
-42;2026-02-22;Jahresabrechnung Fernwärme 2025;6321;1800;237,45;;waerme
-43;2026-02-25;Treppenhausreinigung 02/2026;6330;1800;186,00;;reinigung
-44;2026-02-28;Kreditrate 02/2026: Tilgung und Zins;3171;1800;1.563,36;;bank
-44;2026-02-28;Kreditrate 02/2026: Tilgung und Zins;7325;1800;2.119,97;;bank
-45;2026-03-01;Miete 03/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-45;2026-03-01;Miete 03/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-46;2026-03-01;Miete 03/2026 Paul Dietz;1800;4004;405,00;;dietz
-46;2026-03-01;Miete 03/2026 Paul Dietz;1800;4024;155,00;;dietz
-47;2026-03-01;Miete 03/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-47;2026-03-01;Miete 03/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-48;2026-03-02;Miete 03/2026 Deniz Bayram;1800;4002;535,00;;bayram
-48;2026-03-02;Miete 03/2026 Deniz Bayram;1800;4022;195,00;;bayram
-49;2026-03-02;Miete 03/2026 Hanne Greve;1800;4007;460,00;;greve
-49;2026-03-02;Miete 03/2026 Hanne Greve;1800;4027;175,00;;greve
-50;2026-03-02;Miete 03/2026 Till Koller;1800;4011;710,00;;koller
-50;2026-03-02;Miete 03/2026 Till Koller;1800;4031;245,00;;koller
-51;2026-03-03;Miete 03/2026 Lucia Castro;1800;4003;630,00;;castro
-51;2026-03-03;Miete 03/2026 Lucia Castro;1800;4023;220,00;;castro
-52;2026-03-03;Miete 03/2026 Amadou Fofana;1800;4006;555,00;;fofana
-52;2026-03-03;Miete 03/2026 Amadou Fofana;1800;4026;200,00;;fofana
-53;2026-03-04;Miete 03/2026 Rosa Engel;1800;4005;740,00;;engel
-53;2026-03-04;Miete 03/2026 Rosa Engel;1800;4025;255,00;;engel
-54;2026-03-04;Miete 03/2026 Okka Jansen;1800;4010;430,00;;jansen
-54;2026-03-04;Miete 03/2026 Okka Jansen;1800;4030;165,00;;jansen
-55;2026-03-05;Miete 03/2026 Samir Haddad;1800;4008;675,00;;haddad
-55;2026-03-05;Miete 03/2026 Samir Haddad;1800;4028;235,00;;haddad
-56;2026-03-15;Abschlag Strom 03/2026;6326;1800;124,00;;strom
-57;2026-03-15;Abschlag Fernwärme 03/2026;6321;1800;1.090,00;;waerme
-58;2026-03-20;Telefon und Internet 03/2026;6805;1800;39,95;;telekom
-59;2026-03-25;Treppenhausreinigung 03/2026;6330;1800;186,00;;reinigung
-60;2026-03-28;Müllabfuhr 1. Quartal 2026;6328;1800;440,40;;abfall
-61;2026-03-30;Kontoführung 1. Quartal 2026;6855;1800;28,50;;bank
-62;2026-03-31;Kreditrate 03/2026: Tilgung und Zins;3171;1800;1.567,53;;bank
-62;2026-03-31;Kreditrate 03/2026: Tilgung und Zins;7325;1800;2.115,80;;bank
-63;2026-04-01;Miete 04/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-63;2026-04-01;Miete 04/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-64;2026-04-01;Miete 04/2026 Paul Dietz;1800;4004;405,00;;dietz
-64;2026-04-01;Miete 04/2026 Paul Dietz;1800;4024;155,00;;dietz
-65;2026-04-01;Miete 04/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-65;2026-04-01;Miete 04/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-66;2026-04-02;Miete 04/2026 Deniz Bayram;1800;4002;535,00;;bayram
-66;2026-04-02;Miete 04/2026 Deniz Bayram;1800;4022;195,00;;bayram
-67;2026-04-02;Miete 04/2026 Hanne Greve;1800;4007;460,00;;greve
-67;2026-04-02;Miete 04/2026 Hanne Greve;1800;4027;175,00;;greve
-68;2026-04-02;Miete 04/2026 Till Koller;1800;4011;710,00;;koller
-68;2026-04-02;Miete 04/2026 Till Koller;1800;4031;245,00;;koller
-69;2026-04-03;Miete 04/2026 Lucia Castro;1800;4003;630,00;;castro
-69;2026-04-03;Miete 04/2026 Lucia Castro;1800;4023;220,00;;castro
-70;2026-04-03;Miete 04/2026 Amadou Fofana;1800;4006;555,00;;fofana
-70;2026-04-03;Miete 04/2026 Amadou Fofana;1800;4026;200,00;;fofana
-71;2026-04-04;Miete 04/2026 Rosa Engel;1800;4005;740,00;;engel
-71;2026-04-04;Miete 04/2026 Rosa Engel;1800;4025;255,00;;engel
-72;2026-04-04;Miete 04/2026 Okka Jansen;1800;4010;430,00;;jansen
-72;2026-04-04;Miete 04/2026 Okka Jansen;1800;4030;165,00;;jansen
-73;2026-04-05;Miete 04/2026 Samir Haddad;1800;4008;675,00;;haddad
-73;2026-04-05;Miete 04/2026 Samir Haddad;1800;4028;235,00;;haddad
-74;2026-04-10;Abschlag Wasser und Abwasser 03-04/2026;6327;1800;522,00;;wasser
-75;2026-04-15;Abschlag Strom 04/2026;6326;1800;124,00;;strom
-76;2026-04-15;Abschlag Fernwärme 04/2026;6321;1800;1.090,00;;waerme
-77;2026-04-20;Telefon und Internet 04/2026;6805;1800;39,95;;telekom
-78;2026-04-25;Treppenhausreinigung 04/2026;6330;1800;186,00;;reinigung
-79;2026-04-30;Kreditrate 04/2026: Tilgung und Zins;3171;1800;1.571,71;;bank
-79;2026-04-30;Kreditrate 04/2026: Tilgung und Zins;7325;1800;2.111,62;;bank
-80;2026-05-01;Miete 05/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-80;2026-05-01;Miete 05/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-81;2026-05-01;Miete 05/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-81;2026-05-01;Miete 05/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-82;2026-05-02;Miete 05/2026 Deniz Bayram;1800;4002;535,00;;bayram
-82;2026-05-02;Miete 05/2026 Deniz Bayram;1800;4022;195,00;;bayram
-83;2026-05-02;Miete 05/2026 Hanne Greve;1800;4007;460,00;;greve
-83;2026-05-02;Miete 05/2026 Hanne Greve;1800;4027;175,00;;greve
-84;2026-05-02;Miete 05/2026 Till Koller;1800;4011;710,00;;koller
-84;2026-05-02;Miete 05/2026 Till Koller;1800;4031;245,00;;koller
-85;2026-05-03;Miete 05/2026 Lucia Castro;1800;4003;630,00;;castro
-85;2026-05-03;Miete 05/2026 Lucia Castro;1800;4023;220,00;;castro
-86;2026-05-03;Miete 05/2026 Amadou Fofana;1800;4006;555,00;;fofana
-86;2026-05-03;Miete 05/2026 Amadou Fofana;1800;4026;200,00;;fofana
-87;2026-05-04;Miete 05/2026 Rosa Engel;1800;4005;740,00;;engel
-87;2026-05-04;Miete 05/2026 Rosa Engel;1800;4025;255,00;;engel
-88;2026-05-04;Miete 05/2026 Okka Jansen;1800;4010;430,00;;jansen
-88;2026-05-04;Miete 05/2026 Okka Jansen;1800;4030;165,00;;jansen
-89;2026-05-05;Miete 05/2026 Samir Haddad;1800;4008;675,00;;haddad
-89;2026-05-05;Miete 05/2026 Samir Haddad;1800;4028;235,00;;haddad
-90;2026-05-15;Abschlag Strom 05/2026;6326;1800;124,00;;strom
-91;2026-05-15;Abschlag Fernwärme 05/2026;6321;1800;1.090,00;;waerme
-92;2026-05-15;Grundsteuer 2. Quartal 2026;6341;1800;731,60;;stadt
-93;2026-05-15;Straßenreinigung 2. Quartal 2026;6342;1800;96,40;;stadt
-94;2026-05-20;Telefon und Internet 05/2026;6805;1800;39,95;;telekom
-95;2026-05-25;Treppenhausreinigung 05/2026;6330;1800;186,00;;reinigung
-96;2026-05-28;Miete 05/2026 Paul Dietz;1800;4004;405,00;;dietz
-96;2026-05-28;Miete 05/2026 Paul Dietz;1800;4024;155,00;;dietz
-97;2026-05-31;Kreditrate 05/2026: Tilgung und Zins;3171;1800;1.575,90;;bank
-97;2026-05-31;Kreditrate 05/2026: Tilgung und Zins;7325;1800;2.107,43;;bank
-98;2026-06-01;Miete 06/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-98;2026-06-01;Miete 06/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-99;2026-06-01;Miete 06/2026 Paul Dietz;1800;4004;405,00;;dietz
-99;2026-06-01;Miete 06/2026 Paul Dietz;1800;4024;155,00;;dietz
-100;2026-06-01;Miete 06/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-100;2026-06-01;Miete 06/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-101;2026-06-02;Miete 06/2026 Deniz Bayram;1800;4002;535,00;;bayram
-101;2026-06-02;Miete 06/2026 Deniz Bayram;1800;4022;195,00;;bayram
-102;2026-06-02;Miete 06/2026 Hanne Greve;1800;4007;460,00;;greve
-102;2026-06-02;Miete 06/2026 Hanne Greve;1800;4027;175,00;;greve
-103;2026-06-02;Miete 06/2026 Till Koller;1800;4011;710,00;;koller
-103;2026-06-02;Miete 06/2026 Till Koller;1800;4031;245,00;;koller
-104;2026-06-03;Miete 06/2026 Lucia Castro;1800;4003;630,00;;castro
-104;2026-06-03;Miete 06/2026 Lucia Castro;1800;4023;220,00;;castro
-105;2026-06-03;Miete 06/2026 Amadou Fofana;1800;4006;555,00;;fofana
-105;2026-06-03;Miete 06/2026 Amadou Fofana;1800;4026;200,00;;fofana
-106;2026-06-04;Miete 06/2026 Rosa Engel;1800;4005;740,00;;engel
-106;2026-06-04;Miete 06/2026 Rosa Engel;1800;4025;255,00;;engel
-107;2026-06-04;Miete 06/2026 Okka Jansen;1800;4010;430,00;;jansen
-107;2026-06-04;Miete 06/2026 Okka Jansen;1800;4030;165,00;;jansen
-108;2026-06-05;Miete 06/2026 Samir Haddad;1800;4008;675,00;;haddad
-108;2026-06-05;Miete 06/2026 Samir Haddad;1800;4028;235,00;;haddad
-109;2026-06-10;Abschlag Wasser und Abwasser 05-06/2026;6327;1800;522,00;;wasser
-110;2026-06-12;Jahresabschluss 2025;6827;1800;2.000,00;;steuerberatung
-111;2026-06-15;Abschlag Strom 06/2026;6326;1800;124,00;;strom
-112;2026-06-15;Abschlag Fernwärme 06/2026;6321;1800;1.090,00;;waerme
-113;2026-06-20;Telefon und Internet 06/2026;6805;1800;39,95;;telekom
-114;2026-06-25;Treppenhausreinigung 06/2026;6330;1800;186,00;;reinigung
-115;2026-06-28;Müllabfuhr 2. Quartal 2026;6328;1800;440,40;;abfall
-116;2026-06-30;Kontoführung 2. Quartal 2026;6855;1800;28,50;;bank
-117;2026-06-30;Kreditrate 06/2026: Tilgung und Zins;3171;1800;1.580,11;;bank
-117;2026-06-30;Kreditrate 06/2026: Tilgung und Zins;7325;1800;2.103,22;;bank
-118;2026-07-01;Miete 07/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-118;2026-07-01;Miete 07/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-119;2026-07-01;Miete 07/2026 Paul Dietz;1800;4004;405,00;;dietz
-119;2026-07-01;Miete 07/2026 Paul Dietz;1800;4024;155,00;;dietz
-120;2026-07-01;Miete 07/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-120;2026-07-01;Miete 07/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-121;2026-07-02;Miete 07/2026 Deniz Bayram;1800;4002;535,00;;bayram
-121;2026-07-02;Miete 07/2026 Deniz Bayram;1800;4022;195,00;;bayram
-122;2026-07-02;Miete 07/2026 Hanne Greve;1800;4007;460,00;;greve
-122;2026-07-02;Miete 07/2026 Hanne Greve;1800;4027;175,00;;greve
-123;2026-07-02;Miete 07/2026 Till Koller;1800;4011;710,00;;koller
-123;2026-07-02;Miete 07/2026 Till Koller;1800;4031;245,00;;koller
-124;2026-07-03;Miete 07/2026 Lucia Castro;1800;4003;630,00;;castro
-124;2026-07-03;Miete 07/2026 Lucia Castro;1800;4023;220,00;;castro
-125;2026-07-03;Miete 07/2026 Amadou Fofana;1800;4006;555,00;;fofana
-125;2026-07-03;Miete 07/2026 Amadou Fofana;1800;4026;200,00;;fofana
-126;2026-07-04;Miete 07/2026 Rosa Engel;1800;4005;740,00;;engel
-126;2026-07-04;Miete 07/2026 Rosa Engel;1800;4025;255,00;;engel
-127;2026-07-04;Miete 07/2026 Okka Jansen;1800;4010;430,00;;jansen
-127;2026-07-04;Miete 07/2026 Okka Jansen;1800;4030;165,00;;jansen
-128;2026-07-05;Miete 07/2026 Samir Haddad;1800;4008;675,00;;haddad
-128;2026-07-05;Miete 07/2026 Samir Haddad;1800;4028;235,00;;haddad
-129;2026-07-15;Abschlag Strom 07/2026;6326;1800;124,00;;strom
-130;2026-07-15;Abschlag Fernwärme 07/2026;6321;1800;1.090,00;;waerme
-131;2026-07-20;Telefon und Internet 07/2026;6805;1800;39,95;;telekom
-132;2026-07-25;Treppenhausreinigung 07/2026;6330;1800;186,00;;reinigung
-133;2026-07-31;Kreditrate 07/2026: Tilgung und Zins;3171;1800;1.584,32;;bank
-133;2026-07-31;Kreditrate 07/2026: Tilgung und Zins;7325;1800;2.099,01;;bank
-134;2026-08-01;Miete 08/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-134;2026-08-01;Miete 08/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-135;2026-08-01;Miete 08/2026 Paul Dietz;1800;4004;405,00;;dietz
-135;2026-08-01;Miete 08/2026 Paul Dietz;1800;4024;155,00;;dietz
-136;2026-08-01;Miete 08/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-136;2026-08-01;Miete 08/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-137;2026-08-02;Miete 08/2026 Deniz Bayram;1800;4002;535,00;;bayram
-137;2026-08-02;Miete 08/2026 Deniz Bayram;1800;4022;195,00;;bayram
-138;2026-08-02;Miete 08/2026 Hanne Greve;1800;4007;460,00;;greve
-138;2026-08-02;Miete 08/2026 Hanne Greve;1800;4027;175,00;;greve
-139;2026-08-02;Miete 08/2026 Till Koller;1800;4011;710,00;;koller
-139;2026-08-02;Miete 08/2026 Till Koller;1800;4031;245,00;;koller
-140;2026-08-03;Miete 08/2026 Lucia Castro;1800;4003;630,00;;castro
-140;2026-08-03;Miete 08/2026 Lucia Castro;1800;4023;220,00;;castro
-141;2026-08-03;Miete 08/2026 Amadou Fofana;1800;4006;555,00;;fofana
-141;2026-08-03;Miete 08/2026 Amadou Fofana;1800;4026;200,00;;fofana
-142;2026-08-04;Miete 08/2026 Rosa Engel;1800;4005;740,00;;engel
-142;2026-08-04;Miete 08/2026 Rosa Engel;1800;4025;255,00;;engel
-143;2026-08-04;Miete 08/2026 Okka Jansen;1800;4010;430,00;;jansen
-143;2026-08-04;Miete 08/2026 Okka Jansen;1800;4030;165,00;;jansen
-144;2026-08-05;Miete 08/2026 Samir Haddad;1800;4008;675,00;;haddad
-144;2026-08-05;Miete 08/2026 Samir Haddad;1800;4028;235,00;;haddad
-145;2026-08-10;Abschlag Wasser und Abwasser 07-08/2026;6327;1800;522,00;;wasser
-146;2026-08-15;Abschlag Strom 08/2026;6326;1800;124,00;;strom
-147;2026-08-15;Abschlag Fernwärme 08/2026;6321;1800;1.090,00;;waerme
-148;2026-08-15;Grundsteuer 3. Quartal 2026;6341;1800;731,60;;stadt
-149;2026-08-15;Straßenreinigung 3. Quartal 2026;6342;1800;96,40;;stadt
-150;2026-08-19;Dachrinne erneuert;6336;1800;3.320,00;;dach
-151;2026-08-20;Telefon und Internet 08/2026;6805;1800;39,95;;telekom
-152;2026-08-25;Treppenhausreinigung 08/2026;6330;1800;186,00;;reinigung
-153;2026-08-31;Kreditrate 08/2026: Tilgung und Zins;3171;1800;1.588,54;;bank
-153;2026-08-31;Kreditrate 08/2026: Tilgung und Zins;7325;1800;2.094,79;;bank
-154;2026-09-01;Miete 09/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-154;2026-09-01;Miete 09/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-155;2026-09-01;Miete 09/2026 Paul Dietz;1800;4004;405,00;;dietz
-155;2026-09-01;Miete 09/2026 Paul Dietz;1800;4024;155,00;;dietz
-156;2026-09-01;Miete 09/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-156;2026-09-01;Miete 09/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-157;2026-09-02;Miete 09/2026 Deniz Bayram;1800;4002;535,00;;bayram
-157;2026-09-02;Miete 09/2026 Deniz Bayram;1800;4022;195,00;;bayram
-158;2026-09-02;Miete 09/2026 Hanne Greve;1800;4007;460,00;;greve
-158;2026-09-02;Miete 09/2026 Hanne Greve;1800;4027;175,00;;greve
-159;2026-09-02;Miete 09/2026 Till Koller;1800;4011;710,00;;koller
-159;2026-09-02;Miete 09/2026 Till Koller;1800;4031;245,00;;koller
-160;2026-09-03;Miete 09/2026 Lucia Castro;1800;4003;630,00;;castro
-160;2026-09-03;Miete 09/2026 Lucia Castro;1800;4023;220,00;;castro
-161;2026-09-03;Miete 09/2026 Amadou Fofana;1800;4006;555,00;;fofana
-161;2026-09-03;Miete 09/2026 Amadou Fofana;1800;4026;200,00;;fofana
-162;2026-09-04;Miete 09/2026 Rosa Engel;1800;4005;740,00;;engel
-162;2026-09-04;Miete 09/2026 Rosa Engel;1800;4025;255,00;;engel
-163;2026-09-04;Miete 09/2026 Okka Jansen;1800;4010;430,00;;jansen
-163;2026-09-04;Miete 09/2026 Okka Jansen;1800;4030;165,00;;jansen
-164;2026-09-05;Miete 09/2026 Samir Haddad;1800;4008;675,00;;haddad
-164;2026-09-05;Miete 09/2026 Samir Haddad;1800;4028;235,00;;haddad
-165;2026-09-15;Abschlag Strom 09/2026;6326;1800;124,00;;strom
-166;2026-09-15;Abschlag Fernwärme 09/2026;6321;1800;1.090,00;;waerme
-167;2026-09-20;Telefon und Internet 09/2026;6805;1800;39,95;;telekom
-168;2026-09-25;Treppenhausreinigung 09/2026;6330;1800;186,00;;reinigung
-169;2026-09-28;Müllabfuhr 3. Quartal 2026;6328;1800;440,40;;abfall
-170;2026-09-30;Kontoführung 3. Quartal 2026;6855;1800;28,50;;bank
-171;2026-09-30;Kreditrate 09/2026: Tilgung und Zins;3171;1800;1.592,78;;bank
-171;2026-09-30;Kreditrate 09/2026: Tilgung und Zins;7325;1800;2.090,55;;bank
-172;2026-09-30;Zinsen 2026 Direktdarlehen Nele Otten bis zur Rückzahlung;7321;3584;22,82;;dk14
-173;2026-09-30;Rückzahlung Direktdarlehen Nele Otten;3584;1800;6.106,96;;dk14
-174;2026-10-01;Miete 10/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-174;2026-10-01;Miete 10/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-175;2026-10-01;Miete 10/2026 Paul Dietz;1800;4004;405,00;;dietz
-175;2026-10-01;Miete 10/2026 Paul Dietz;1800;4024;155,00;;dietz
-176;2026-10-01;Miete 10/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-176;2026-10-01;Miete 10/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-177;2026-10-02;Miete 10/2026 Deniz Bayram;1800;4002;535,00;;bayram
-177;2026-10-02;Miete 10/2026 Deniz Bayram;1800;4022;195,00;;bayram
-178;2026-10-02;Miete 10/2026 Hanne Greve;1800;4007;460,00;;greve
-178;2026-10-02;Miete 10/2026 Hanne Greve;1800;4027;175,00;;greve
-179;2026-10-02;Miete 10/2026 Till Koller;1800;4011;710,00;;koller
-179;2026-10-02;Miete 10/2026 Till Koller;1800;4031;245,00;;koller
-180;2026-10-03;Miete 10/2026 Lucia Castro;1800;4003;630,00;;castro
-180;2026-10-03;Miete 10/2026 Lucia Castro;1800;4023;220,00;;castro
-181;2026-10-03;Miete 10/2026 Amadou Fofana;1800;4006;555,00;;fofana
-181;2026-10-03;Miete 10/2026 Amadou Fofana;1800;4026;200,00;;fofana
-182;2026-10-04;Miete 10/2026 Rosa Engel;1800;4005;740,00;;engel
-182;2026-10-04;Miete 10/2026 Rosa Engel;1800;4025;255,00;;engel
-183;2026-10-04;Miete 10/2026 Okka Jansen;1800;4010;430,00;;jansen
-183;2026-10-04;Miete 10/2026 Okka Jansen;1800;4030;165,00;;jansen
-184;2026-10-05;Miete 10/2026 Samir Haddad;1800;4008;675,00;;haddad
-184;2026-10-05;Miete 10/2026 Samir Haddad;1800;4028;235,00;;haddad
-185;2026-10-10;Abschlag Wasser und Abwasser 09-10/2026;6327;1800;522,00;;wasser
-186;2026-10-15;Abschlag Strom 10/2026;6326;1800;124,00;;strom
-187;2026-10-15;Abschlag Fernwärme 10/2026;6321;1800;1.090,00;;waerme
-188;2026-10-20;Telefon und Internet 10/2026;6805;1800;39,95;;telekom
-189;2026-10-25;Treppenhausreinigung 10/2026;6330;1800;186,00;;reinigung
-190;2026-10-31;Kreditrate 10/2026: Tilgung und Zins;3171;1800;1.597,03;;bank
-190;2026-10-31;Kreditrate 10/2026: Tilgung und Zins;7325;1800;2.086,30;;bank
-191;2026-11-01;Miete 11/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-191;2026-11-01;Miete 11/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-192;2026-11-01;Miete 11/2026 Paul Dietz;1800;4004;405,00;;dietz
-192;2026-11-01;Miete 11/2026 Paul Dietz;1800;4024;155,00;;dietz
-193;2026-11-01;Miete 11/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-193;2026-11-01;Miete 11/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-194;2026-11-02;Miete 11/2026 Deniz Bayram;1800;4002;535,00;;bayram
-194;2026-11-02;Miete 11/2026 Deniz Bayram;1800;4022;195,00;;bayram
-195;2026-11-02;Miete 11/2026 Hanne Greve;1800;4007;460,00;;greve
-195;2026-11-02;Miete 11/2026 Hanne Greve;1800;4027;175,00;;greve
-196;2026-11-02;Miete 11/2026 Till Koller;1800;4011;710,00;;koller
-196;2026-11-02;Miete 11/2026 Till Koller;1800;4031;245,00;;koller
-197;2026-11-03;Miete 11/2026 Lucia Castro;1800;4003;630,00;;castro
-197;2026-11-03;Miete 11/2026 Lucia Castro;1800;4023;220,00;;castro
-198;2026-11-03;Miete 11/2026 Amadou Fofana;1800;4006;555,00;;fofana
-198;2026-11-03;Miete 11/2026 Amadou Fofana;1800;4026;200,00;;fofana
-199;2026-11-04;Miete 11/2026 Rosa Engel;1800;4005;740,00;;engel
-199;2026-11-04;Miete 11/2026 Rosa Engel;1800;4025;255,00;;engel
-200;2026-11-04;Miete 11/2026 Okka Jansen;1800;4010;430,00;;jansen
-200;2026-11-04;Miete 11/2026 Okka Jansen;1800;4030;165,00;;jansen
-201;2026-11-05;Miete 11/2026 Samir Haddad;1800;4008;675,00;;haddad
-201;2026-11-05;Miete 11/2026 Samir Haddad;1800;4028;235,00;;haddad
-202;2026-11-15;Abschlag Strom 11/2026;6326;1800;124,00;;strom
-203;2026-11-15;Abschlag Fernwärme 11/2026;6321;1800;1.090,00;;waerme
-204;2026-11-15;Grundsteuer 4. Quartal 2026;6341;1800;731,60;;stadt
-205;2026-11-15;Straßenreinigung 4. Quartal 2026;6342;1800;96,40;;stadt
-206;2026-11-20;Telefon und Internet 11/2026;6805;1800;39,95;;telekom
-207;2026-11-25;Treppenhausreinigung 11/2026;6330;1800;186,00;;reinigung
-208;2026-11-30;Kreditrate 11/2026: Tilgung und Zins;3171;1800;1.601,29;;bank
-208;2026-11-30;Kreditrate 11/2026: Tilgung und Zins;7325;1800;2.082,04;;bank
-209;2026-12-01;Miete 12/2026 Nora Albrecht;1800;4001;495,00;;albrecht
-209;2026-12-01;Miete 12/2026 Nora Albrecht;1800;4021;185,00;;albrecht
-210;2026-12-01;Miete 12/2026 Paul Dietz;1800;4004;405,00;;dietz
-210;2026-12-01;Miete 12/2026 Paul Dietz;1800;4024;155,00;;dietz
-211;2026-12-01;Miete 12/2026 Mila Ivanova;1800;4009;595,00;;ivanova
-211;2026-12-01;Miete 12/2026 Mila Ivanova;1800;4029;210,00;;ivanova
-212;2026-12-02;Miete 12/2026 Deniz Bayram;1800;4002;535,00;;bayram
-212;2026-12-02;Miete 12/2026 Deniz Bayram;1800;4022;195,00;;bayram
-213;2026-12-02;Miete 12/2026 Hanne Greve;1800;4007;460,00;;greve
-213;2026-12-02;Miete 12/2026 Hanne Greve;1800;4027;175,00;;greve
-214;2026-12-02;Miete 12/2026 Till Koller;1800;4011;710,00;;koller
-214;2026-12-02;Miete 12/2026 Till Koller;1800;4031;245,00;;koller
-215;2026-12-03;Miete 12/2026 Lucia Castro;1800;4003;630,00;;castro
-215;2026-12-03;Miete 12/2026 Lucia Castro;1800;4023;220,00;;castro
-216;2026-12-03;Miete 12/2026 Amadou Fofana;1800;4006;555,00;;fofana
-216;2026-12-03;Miete 12/2026 Amadou Fofana;1800;4026;200,00;;fofana
-217;2026-12-04;Miete 12/2026 Rosa Engel;1800;4005;740,00;;engel
-217;2026-12-04;Miete 12/2026 Rosa Engel;1800;4025;255,00;;engel
-218;2026-12-04;Miete 12/2026 Okka Jansen;1800;4010;430,00;;jansen
-218;2026-12-04;Miete 12/2026 Okka Jansen;1800;4030;165,00;;jansen
-219;2026-12-05;Miete 12/2026 Samir Haddad;1800;4008;675,00;;haddad
-219;2026-12-05;Miete 12/2026 Samir Haddad;1800;4028;235,00;;haddad
-220;2026-12-10;Abschlag Wasser und Abwasser 11-12/2026;6327;1800;522,00;;wasser
-221;2026-12-15;Abschlag Strom 12/2026;6326;1800;124,00;;strom
-222;2026-12-15;Abschlag Fernwärme 12/2026;6321;1800;1.090,00;;waerme
-223;2026-12-20;Telefon und Internet 12/2026;6805;1800;39,95;;telekom
-224;2026-12-25;Treppenhausreinigung 12/2026;6330;1800;186,00;;reinigung
-225;2026-12-28;Müllabfuhr 4. Quartal 2026;6328;1800;440,40;;abfall
-226;2026-12-30;Kontoführung 4. Quartal 2026;6855;1800;28,50;;bank
-227;2026-12-31;Kreditrate 12/2026: Tilgung und Zins;3171;1800;1.605,56;;bank
-227;2026-12-31;Kreditrate 12/2026: Tilgung und Zins;7325;1800;2.077,77;;bank
-228;2026-12-31;Zinsen 2026 Direktdarlehen Anke Brandt;7321;3571;309,07;;dk01
-229;2026-12-31;Zinsen 2026 Direktdarlehen Bernd Cordes;7321;3572;50,75;;dk02
-230;2026-12-31;Zinsen 2026 Direktdarlehen Carla Domin;7321;3573;375,00;;dk03
-231;2026-12-31;Zinsen 2026 Direktdarlehen Elif Findik;7321;3575;205,29;;dk05
-232;2026-12-31;Zinsen 2026 Direktdarlehen Frauke Gerdes;7321;3576;1.000,00;;dk06
-233;2026-12-31;Zinsen 2026 Direktdarlehen Gregor Heine;7321;3577;125,65;;dk07
-234;2026-12-31;Zinsen 2026 Direktdarlehen Hatice Inan;7321;3578;162,17;;dk08
-235;2026-12-31;Zinsen 2026 Direktdarlehen Ingo Jahnke;7321;3579;412,10;;dk09
-236;2026-12-31;Zinsen 2026 Direktdarlehen Jule Kramer;7321;3580;61,36;;dk10
-237;2026-12-31;Zinsen 2026 Direktdarlehen Karim Lahlou;7321;3581;525,00;;dk11
-238;2026-12-31;Zinsen 2026 Direktdarlehen Lena Mohr;7321;3582;226,65;;dk12
-239;2026-12-31;Zinsen 2026 Direktdarlehen Matthis Nolte;7321;3583;618,15;;dk13
-240;2026-12-31;Zinsen 2026 Direktdarlehen Osman Polat;7321;3585;184,99;;dk15
-241;2026-12-31;Zinsen 2026 Direktdarlehen Pia Quast;7321;3586;125,00;;dk16
-242;2026-12-31;Zinsen 2026 Direktdarlehen Ralf Sander;7321;3587;281,45;;dk17
-243;2026-12-31;Zinsen 2026 Direktdarlehen Selma Thies;7321;3588;231,51;;dk18
-244;2026-12-31;Zinsen 2026 Direktdarlehen Uwe Voss;7321;3589;91,09;;dk19
-245;2026-12-31;Zinsen 2026 Direktdarlehen Wiebke Zander;7321;3590;400,00;;dk20
-246;2026-12-31;Abschreibung Wohnhaus 2026 (2 %);6221;0301;17.730,00;;
+1;2026-01-01;Miete 01/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+1;2026-01-01;Miete 01/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+2;2026-01-01;Miete 01/2026 Deniz Bayram;1200;4002;535,00;;bayram
+2;2026-01-01;Miete 01/2026 Deniz Bayram;1200;4022;195,00;;bayram
+3;2026-01-01;Miete 01/2026 Lucia Castro;1200;4003;630,00;;castro
+3;2026-01-01;Miete 01/2026 Lucia Castro;1200;4023;220,00;;castro
+4;2026-01-01;Miete 01/2026 Paul Dietz;1200;4004;405,00;;dietz
+4;2026-01-01;Miete 01/2026 Paul Dietz;1200;4024;155,00;;dietz
+5;2026-01-01;Miete 01/2026 Rosa Engel;1200;4005;740,00;;engel
+5;2026-01-01;Miete 01/2026 Rosa Engel;1200;4025;255,00;;engel
+6;2026-01-01;Miete 01/2026 Amadou Fofana;1200;4006;555,00;;fofana
+6;2026-01-01;Miete 01/2026 Amadou Fofana;1200;4026;200,00;;fofana
+7;2026-01-01;Miete 01/2026 Hanne Greve;1200;4007;460,00;;greve
+7;2026-01-01;Miete 01/2026 Hanne Greve;1200;4027;175,00;;greve
+8;2026-01-01;Miete 01/2026 Samir Haddad;1200;4008;675,00;;haddad
+8;2026-01-01;Miete 01/2026 Samir Haddad;1200;4028;235,00;;haddad
+9;2026-01-01;Miete 01/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+9;2026-01-01;Miete 01/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+10;2026-01-01;Miete 01/2026 Okka Jansen;1200;4010;430,00;;jansen
+10;2026-01-01;Miete 01/2026 Okka Jansen;1200;4030;165,00;;jansen
+11;2026-01-01;Miete 01/2026 Till Koller;1200;4011;710,00;;koller
+11;2026-01-01;Miete 01/2026 Till Koller;1200;4031;245,00;;koller
+12;2026-01-01;Mieteingang 01/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+13;2026-01-01;Mieteingang 01/2026 Paul Dietz;1800;1200;560,00;;dietz
+14;2026-01-01;Mieteingang 01/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+15;2026-01-02;Mieteingang 01/2026 Deniz Bayram;1800;1200;730,00;;bayram
+16;2026-01-02;Mieteingang 01/2026 Hanne Greve;1800;1200;635,00;;greve
+17;2026-01-02;Mieteingang 01/2026 Till Koller;1800;1200;955,00;;koller
+18;2026-01-03;Mieteingang 01/2026 Lucia Castro;1800;1200;850,00;;castro
+19;2026-01-03;Mieteingang 01/2026 Amadou Fofana;1800;1200;755,00;;fofana
+20;2026-01-04;Mieteingang 01/2026 Rosa Engel;1800;1200;995,00;;engel
+21;2026-01-04;Mieteingang 01/2026 Okka Jansen;1800;1200;595,00;;jansen
+22;2026-01-05;Mieteingang 01/2026 Samir Haddad;1800;1200;910,00;;haddad
+23;2026-01-10;Gebäudeversicherung 2026;6400;1800;3.795,00;;versicherung
+24;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Carla Domin;3573;1800;375,00;;dk03
+25;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Frauke Gerdes;3576;1800;1.000,00;;dk06
+26;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Karim Lahlou;3581;1800;525,00;;dk11
+27;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Pia Quast;3586;1800;125,00;;dk16
+28;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Wiebke Zander;3590;1800;265,56;;dk20
+29;2026-01-15;Abschlag Strom 01/2026;6326;1800;124,00;;strom
+30;2026-01-15;Abschlag Fernwärme 01/2026;6321;1800;1.090,00;;waerme
+31;2026-01-20;Telefon und Internet 01/2026;6805;1800;39,95;;telekom
+32;2026-01-25;Treppenhausreinigung 01/2026;6330;1800;186,00;;reinigung
+33;2026-01-31;Kreditrate 01/2026: Tilgung und Zins;3171;1800;1.559,21;;bank
+33;2026-01-31;Kreditrate 01/2026: Tilgung und Zins;7325;1800;2.124,12;;bank
+34;2026-02-01;Miete 02/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+34;2026-02-01;Miete 02/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+35;2026-02-01;Miete 02/2026 Deniz Bayram;1200;4002;535,00;;bayram
+35;2026-02-01;Miete 02/2026 Deniz Bayram;1200;4022;195,00;;bayram
+36;2026-02-01;Miete 02/2026 Lucia Castro;1200;4003;630,00;;castro
+36;2026-02-01;Miete 02/2026 Lucia Castro;1200;4023;220,00;;castro
+37;2026-02-01;Miete 02/2026 Paul Dietz;1200;4004;405,00;;dietz
+37;2026-02-01;Miete 02/2026 Paul Dietz;1200;4024;155,00;;dietz
+38;2026-02-01;Miete 02/2026 Rosa Engel;1200;4005;740,00;;engel
+38;2026-02-01;Miete 02/2026 Rosa Engel;1200;4025;255,00;;engel
+39;2026-02-01;Miete 02/2026 Amadou Fofana;1200;4006;555,00;;fofana
+39;2026-02-01;Miete 02/2026 Amadou Fofana;1200;4026;200,00;;fofana
+40;2026-02-01;Miete 02/2026 Hanne Greve;1200;4007;460,00;;greve
+40;2026-02-01;Miete 02/2026 Hanne Greve;1200;4027;175,00;;greve
+41;2026-02-01;Miete 02/2026 Samir Haddad;1200;4008;675,00;;haddad
+41;2026-02-01;Miete 02/2026 Samir Haddad;1200;4028;235,00;;haddad
+42;2026-02-01;Miete 02/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+42;2026-02-01;Miete 02/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+43;2026-02-01;Miete 02/2026 Okka Jansen;1200;4010;430,00;;jansen
+43;2026-02-01;Miete 02/2026 Okka Jansen;1200;4030;165,00;;jansen
+44;2026-02-01;Miete 02/2026 Till Koller;1200;4011;710,00;;koller
+44;2026-02-01;Miete 02/2026 Till Koller;1200;4031;245,00;;koller
+45;2026-02-01;Mieteingang 02/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+46;2026-02-01;Mieteingang 02/2026 Paul Dietz;1800;1200;560,00;;dietz
+47;2026-02-01;Mieteingang 02/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+48;2026-02-02;Mieteingang 02/2026 Deniz Bayram;1800;1200;730,00;;bayram
+49;2026-02-02;Mieteingang 02/2026 Hanne Greve;1800;1200;635,00;;greve
+50;2026-02-02;Mieteingang 02/2026 Till Koller;1800;1200;955,00;;koller
+51;2026-02-03;Mieteingang 02/2026 Lucia Castro;1800;1200;850,00;;castro
+52;2026-02-03;Mieteingang 02/2026 Amadou Fofana;1800;1200;755,00;;fofana
+53;2026-02-04;Mieteingang 02/2026 Rosa Engel;1800;1200;995,00;;engel
+54;2026-02-04;Mieteingang 02/2026 Okka Jansen;1800;1200;595,00;;jansen
+55;2026-02-05;Mieteingang 02/2026 Samir Haddad;1800;1200;910,00;;haddad
+56;2026-02-10;Abschlag Wasser und Abwasser 01-02/2026;6327;1800;522,00;;wasser
+57;2026-02-11;Rohrbruch Wohnung 03;6336;1800;2.147,65;;sanitaer
+58;2026-02-15;Abschlag Strom 02/2026;6326;1800;124,00;;strom
+59;2026-02-15;Abschlag Fernwärme 02/2026;6321;1800;1.090,00;;waerme
+60;2026-02-15;Grundsteuer 1. Quartal 2026;6341;1800;731,60;;stadt
+61;2026-02-15;Straßenreinigung 1. Quartal 2026;6342;1800;96,40;;stadt
+62;2026-02-20;Telefon und Internet 02/2026;6805;1800;39,95;;telekom
+63;2026-02-20;Jahresabrechnung Strom 2025;6326;1800;22,90;;strom
+64;2026-02-22;Jahresabrechnung Fernwärme 2025;6321;1800;237,45;;waerme
+65;2026-02-25;Treppenhausreinigung 02/2026;6330;1800;186,00;;reinigung
+66;2026-02-28;Kreditrate 02/2026: Tilgung und Zins;3171;1800;1.563,36;;bank
+66;2026-02-28;Kreditrate 02/2026: Tilgung und Zins;7325;1800;2.119,97;;bank
+67;2026-03-01;Miete 03/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+67;2026-03-01;Miete 03/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+68;2026-03-01;Miete 03/2026 Deniz Bayram;1200;4002;535,00;;bayram
+68;2026-03-01;Miete 03/2026 Deniz Bayram;1200;4022;195,00;;bayram
+69;2026-03-01;Miete 03/2026 Lucia Castro;1200;4003;630,00;;castro
+69;2026-03-01;Miete 03/2026 Lucia Castro;1200;4023;220,00;;castro
+70;2026-03-01;Miete 03/2026 Paul Dietz;1200;4004;405,00;;dietz
+70;2026-03-01;Miete 03/2026 Paul Dietz;1200;4024;155,00;;dietz
+71;2026-03-01;Miete 03/2026 Rosa Engel;1200;4005;740,00;;engel
+71;2026-03-01;Miete 03/2026 Rosa Engel;1200;4025;255,00;;engel
+72;2026-03-01;Miete 03/2026 Amadou Fofana;1200;4006;555,00;;fofana
+72;2026-03-01;Miete 03/2026 Amadou Fofana;1200;4026;200,00;;fofana
+73;2026-03-01;Miete 03/2026 Hanne Greve;1200;4007;460,00;;greve
+73;2026-03-01;Miete 03/2026 Hanne Greve;1200;4027;175,00;;greve
+74;2026-03-01;Miete 03/2026 Samir Haddad;1200;4008;675,00;;haddad
+74;2026-03-01;Miete 03/2026 Samir Haddad;1200;4028;235,00;;haddad
+75;2026-03-01;Miete 03/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+75;2026-03-01;Miete 03/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+76;2026-03-01;Miete 03/2026 Okka Jansen;1200;4010;430,00;;jansen
+76;2026-03-01;Miete 03/2026 Okka Jansen;1200;4030;165,00;;jansen
+77;2026-03-01;Miete 03/2026 Till Koller;1200;4011;710,00;;koller
+77;2026-03-01;Miete 03/2026 Till Koller;1200;4031;245,00;;koller
+78;2026-03-01;Mieteingang 03/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+79;2026-03-01;Mieteingang 03/2026 Paul Dietz;1800;1200;560,00;;dietz
+80;2026-03-01;Mieteingang 03/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+81;2026-03-02;Mieteingang 03/2026 Deniz Bayram;1800;1200;730,00;;bayram
+82;2026-03-02;Mieteingang 03/2026 Hanne Greve;1800;1200;635,00;;greve
+83;2026-03-02;Mieteingang 03/2026 Till Koller;1800;1200;955,00;;koller
+84;2026-03-03;Mieteingang 03/2026 Lucia Castro;1800;1200;850,00;;castro
+85;2026-03-03;Mieteingang 03/2026 Amadou Fofana;1800;1200;755,00;;fofana
+86;2026-03-04;Mieteingang 03/2026 Rosa Engel;1800;1200;995,00;;engel
+87;2026-03-04;Mieteingang 03/2026 Okka Jansen;1800;1200;595,00;;jansen
+88;2026-03-05;Mieteingang 03/2026 Samir Haddad;1800;1200;910,00;;haddad
+89;2026-03-15;Abschlag Strom 03/2026;6326;1800;124,00;;strom
+90;2026-03-15;Abschlag Fernwärme 03/2026;6321;1800;1.090,00;;waerme
+91;2026-03-20;Telefon und Internet 03/2026;6805;1800;39,95;;telekom
+92;2026-03-25;Treppenhausreinigung 03/2026;6330;1800;186,00;;reinigung
+93;2026-03-28;Müllabfuhr 1. Quartal 2026;6328;1800;440,40;;abfall
+94;2026-03-30;Kontoführung 1. Quartal 2026;6855;1800;28,50;;bank
+95;2026-03-31;Kreditrate 03/2026: Tilgung und Zins;3171;1800;1.567,53;;bank
+95;2026-03-31;Kreditrate 03/2026: Tilgung und Zins;7325;1800;2.115,80;;bank
+96;2026-04-01;Miete 04/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+96;2026-04-01;Miete 04/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+97;2026-04-01;Miete 04/2026 Deniz Bayram;1200;4002;535,00;;bayram
+97;2026-04-01;Miete 04/2026 Deniz Bayram;1200;4022;195,00;;bayram
+98;2026-04-01;Miete 04/2026 Lucia Castro;1200;4003;630,00;;castro
+98;2026-04-01;Miete 04/2026 Lucia Castro;1200;4023;220,00;;castro
+99;2026-04-01;Miete 04/2026 Paul Dietz;1200;4004;405,00;;dietz
+99;2026-04-01;Miete 04/2026 Paul Dietz;1200;4024;155,00;;dietz
+100;2026-04-01;Miete 04/2026 Rosa Engel;1200;4005;740,00;;engel
+100;2026-04-01;Miete 04/2026 Rosa Engel;1200;4025;255,00;;engel
+101;2026-04-01;Miete 04/2026 Amadou Fofana;1200;4006;555,00;;fofana
+101;2026-04-01;Miete 04/2026 Amadou Fofana;1200;4026;200,00;;fofana
+102;2026-04-01;Miete 04/2026 Hanne Greve;1200;4007;460,00;;greve
+102;2026-04-01;Miete 04/2026 Hanne Greve;1200;4027;175,00;;greve
+103;2026-04-01;Miete 04/2026 Samir Haddad;1200;4008;675,00;;haddad
+103;2026-04-01;Miete 04/2026 Samir Haddad;1200;4028;235,00;;haddad
+104;2026-04-01;Miete 04/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+104;2026-04-01;Miete 04/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+105;2026-04-01;Miete 04/2026 Okka Jansen;1200;4010;430,00;;jansen
+105;2026-04-01;Miete 04/2026 Okka Jansen;1200;4030;165,00;;jansen
+106;2026-04-01;Miete 04/2026 Till Koller;1200;4011;710,00;;koller
+106;2026-04-01;Miete 04/2026 Till Koller;1200;4031;245,00;;koller
+107;2026-04-01;Mieteingang 04/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+108;2026-04-01;Mieteingang 04/2026 Paul Dietz;1800;1200;560,00;;dietz
+109;2026-04-01;Mieteingang 04/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+110;2026-04-02;Mieteingang 04/2026 Deniz Bayram;1800;1200;730,00;;bayram
+111;2026-04-02;Mieteingang 04/2026 Hanne Greve;1800;1200;635,00;;greve
+112;2026-04-02;Mieteingang 04/2026 Till Koller;1800;1200;955,00;;koller
+113;2026-04-03;Mieteingang 04/2026 Lucia Castro;1800;1200;850,00;;castro
+114;2026-04-03;Mieteingang 04/2026 Amadou Fofana;1800;1200;755,00;;fofana
+115;2026-04-04;Mieteingang 04/2026 Rosa Engel;1800;1200;995,00;;engel
+116;2026-04-04;Mieteingang 04/2026 Okka Jansen;1800;1200;595,00;;jansen
+117;2026-04-05;Mieteingang 04/2026 Samir Haddad;1800;1200;910,00;;haddad
+118;2026-04-10;Abschlag Wasser und Abwasser 03-04/2026;6327;1800;522,00;;wasser
+119;2026-04-15;Abschlag Strom 04/2026;6326;1800;124,00;;strom
+120;2026-04-15;Abschlag Fernwärme 04/2026;6321;1800;1.090,00;;waerme
+121;2026-04-20;Telefon und Internet 04/2026;6805;1800;39,95;;telekom
+122;2026-04-25;Treppenhausreinigung 04/2026;6330;1800;186,00;;reinigung
+123;2026-04-30;Kreditrate 04/2026: Tilgung und Zins;3171;1800;1.571,71;;bank
+123;2026-04-30;Kreditrate 04/2026: Tilgung und Zins;7325;1800;2.111,62;;bank
+124;2026-05-01;Miete 05/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+124;2026-05-01;Miete 05/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+125;2026-05-01;Miete 05/2026 Deniz Bayram;1200;4002;535,00;;bayram
+125;2026-05-01;Miete 05/2026 Deniz Bayram;1200;4022;195,00;;bayram
+126;2026-05-01;Miete 05/2026 Lucia Castro;1200;4003;630,00;;castro
+126;2026-05-01;Miete 05/2026 Lucia Castro;1200;4023;220,00;;castro
+127;2026-05-01;Miete 05/2026 Paul Dietz;1200;4004;405,00;;dietz
+127;2026-05-01;Miete 05/2026 Paul Dietz;1200;4024;155,00;;dietz
+128;2026-05-01;Miete 05/2026 Rosa Engel;1200;4005;740,00;;engel
+128;2026-05-01;Miete 05/2026 Rosa Engel;1200;4025;255,00;;engel
+129;2026-05-01;Miete 05/2026 Amadou Fofana;1200;4006;555,00;;fofana
+129;2026-05-01;Miete 05/2026 Amadou Fofana;1200;4026;200,00;;fofana
+130;2026-05-01;Miete 05/2026 Hanne Greve;1200;4007;460,00;;greve
+130;2026-05-01;Miete 05/2026 Hanne Greve;1200;4027;175,00;;greve
+131;2026-05-01;Miete 05/2026 Samir Haddad;1200;4008;675,00;;haddad
+131;2026-05-01;Miete 05/2026 Samir Haddad;1200;4028;235,00;;haddad
+132;2026-05-01;Miete 05/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+132;2026-05-01;Miete 05/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+133;2026-05-01;Miete 05/2026 Okka Jansen;1200;4010;430,00;;jansen
+133;2026-05-01;Miete 05/2026 Okka Jansen;1200;4030;165,00;;jansen
+134;2026-05-01;Miete 05/2026 Till Koller;1200;4011;710,00;;koller
+134;2026-05-01;Miete 05/2026 Till Koller;1200;4031;245,00;;koller
+135;2026-05-01;Mieteingang 05/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+136;2026-05-01;Mieteingang 05/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+137;2026-05-02;Mieteingang 05/2026 Deniz Bayram;1800;1200;730,00;;bayram
+138;2026-05-02;Mieteingang 05/2026 Hanne Greve;1800;1200;635,00;;greve
+139;2026-05-02;Mieteingang 05/2026 Till Koller;1800;1200;955,00;;koller
+140;2026-05-03;Mieteingang 05/2026 Lucia Castro;1800;1200;850,00;;castro
+141;2026-05-03;Mieteingang 05/2026 Amadou Fofana;1800;1200;755,00;;fofana
+142;2026-05-04;Mieteingang 05/2026 Rosa Engel;1800;1200;995,00;;engel
+143;2026-05-04;Mieteingang 05/2026 Okka Jansen;1800;1200;595,00;;jansen
+144;2026-05-05;Mieteingang 05/2026 Samir Haddad;1800;1200;910,00;;haddad
+145;2026-05-15;Abschlag Strom 05/2026;6326;1800;124,00;;strom
+146;2026-05-15;Abschlag Fernwärme 05/2026;6321;1800;1.090,00;;waerme
+147;2026-05-15;Grundsteuer 2. Quartal 2026;6341;1800;731,60;;stadt
+148;2026-05-15;Straßenreinigung 2. Quartal 2026;6342;1800;96,40;;stadt
+149;2026-05-20;Telefon und Internet 05/2026;6805;1800;39,95;;telekom
+150;2026-05-25;Treppenhausreinigung 05/2026;6330;1800;186,00;;reinigung
+151;2026-05-28;Mieteingang 05/2026 Paul Dietz;1800;1200;560,00;;dietz
+152;2026-05-31;Kreditrate 05/2026: Tilgung und Zins;3171;1800;1.575,90;;bank
+152;2026-05-31;Kreditrate 05/2026: Tilgung und Zins;7325;1800;2.107,43;;bank
+153;2026-06-01;Miete 06/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+153;2026-06-01;Miete 06/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+154;2026-06-01;Miete 06/2026 Deniz Bayram;1200;4002;535,00;;bayram
+154;2026-06-01;Miete 06/2026 Deniz Bayram;1200;4022;195,00;;bayram
+155;2026-06-01;Miete 06/2026 Lucia Castro;1200;4003;630,00;;castro
+155;2026-06-01;Miete 06/2026 Lucia Castro;1200;4023;220,00;;castro
+156;2026-06-01;Miete 06/2026 Paul Dietz;1200;4004;405,00;;dietz
+156;2026-06-01;Miete 06/2026 Paul Dietz;1200;4024;155,00;;dietz
+157;2026-06-01;Miete 06/2026 Rosa Engel;1200;4005;740,00;;engel
+157;2026-06-01;Miete 06/2026 Rosa Engel;1200;4025;255,00;;engel
+158;2026-06-01;Miete 06/2026 Amadou Fofana;1200;4006;555,00;;fofana
+158;2026-06-01;Miete 06/2026 Amadou Fofana;1200;4026;200,00;;fofana
+159;2026-06-01;Miete 06/2026 Hanne Greve;1200;4007;460,00;;greve
+159;2026-06-01;Miete 06/2026 Hanne Greve;1200;4027;175,00;;greve
+160;2026-06-01;Miete 06/2026 Samir Haddad;1200;4008;675,00;;haddad
+160;2026-06-01;Miete 06/2026 Samir Haddad;1200;4028;235,00;;haddad
+161;2026-06-01;Miete 06/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+161;2026-06-01;Miete 06/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+162;2026-06-01;Miete 06/2026 Okka Jansen;1200;4010;430,00;;jansen
+162;2026-06-01;Miete 06/2026 Okka Jansen;1200;4030;165,00;;jansen
+163;2026-06-01;Miete 06/2026 Till Koller;1200;4011;710,00;;koller
+163;2026-06-01;Miete 06/2026 Till Koller;1200;4031;245,00;;koller
+164;2026-06-01;Mieteingang 06/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+165;2026-06-01;Mieteingang 06/2026 Paul Dietz;1800;1200;560,00;;dietz
+166;2026-06-01;Mieteingang 06/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+167;2026-06-02;Mieteingang 06/2026 Deniz Bayram;1800;1200;730,00;;bayram
+168;2026-06-02;Mieteingang 06/2026 Hanne Greve;1800;1200;635,00;;greve
+169;2026-06-02;Mieteingang 06/2026 Till Koller;1800;1200;955,00;;koller
+170;2026-06-03;Mieteingang 06/2026 Lucia Castro;1800;1200;850,00;;castro
+171;2026-06-03;Mieteingang 06/2026 Amadou Fofana;1800;1200;755,00;;fofana
+172;2026-06-04;Mieteingang 06/2026 Rosa Engel;1800;1200;995,00;;engel
+173;2026-06-04;Mieteingang 06/2026 Okka Jansen;1800;1200;595,00;;jansen
+174;2026-06-05;Mieteingang 06/2026 Samir Haddad;1800;1200;910,00;;haddad
+175;2026-06-10;Abschlag Wasser und Abwasser 05-06/2026;6327;1800;522,00;;wasser
+176;2026-06-12;Jahresabschluss 2025;6827;1800;2.000,00;;steuerberatung
+177;2026-06-15;Abschlag Strom 06/2026;6326;1800;124,00;;strom
+178;2026-06-15;Abschlag Fernwärme 06/2026;6321;1800;1.090,00;;waerme
+179;2026-06-20;Telefon und Internet 06/2026;6805;1800;39,95;;telekom
+180;2026-06-25;Treppenhausreinigung 06/2026;6330;1800;186,00;;reinigung
+181;2026-06-28;Müllabfuhr 2. Quartal 2026;6328;1800;440,40;;abfall
+182;2026-06-30;Kontoführung 2. Quartal 2026;6855;1800;28,50;;bank
+183;2026-06-30;Kreditrate 06/2026: Tilgung und Zins;3171;1800;1.580,11;;bank
+183;2026-06-30;Kreditrate 06/2026: Tilgung und Zins;7325;1800;2.103,22;;bank
+184;2026-07-01;Miete 07/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+184;2026-07-01;Miete 07/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+185;2026-07-01;Miete 07/2026 Deniz Bayram;1200;4002;535,00;;bayram
+185;2026-07-01;Miete 07/2026 Deniz Bayram;1200;4022;195,00;;bayram
+186;2026-07-01;Miete 07/2026 Lucia Castro;1200;4003;630,00;;castro
+186;2026-07-01;Miete 07/2026 Lucia Castro;1200;4023;220,00;;castro
+187;2026-07-01;Miete 07/2026 Paul Dietz;1200;4004;405,00;;dietz
+187;2026-07-01;Miete 07/2026 Paul Dietz;1200;4024;155,00;;dietz
+188;2026-07-01;Miete 07/2026 Rosa Engel;1200;4005;740,00;;engel
+188;2026-07-01;Miete 07/2026 Rosa Engel;1200;4025;255,00;;engel
+189;2026-07-01;Miete 07/2026 Amadou Fofana;1200;4006;555,00;;fofana
+189;2026-07-01;Miete 07/2026 Amadou Fofana;1200;4026;200,00;;fofana
+190;2026-07-01;Miete 07/2026 Hanne Greve;1200;4007;460,00;;greve
+190;2026-07-01;Miete 07/2026 Hanne Greve;1200;4027;175,00;;greve
+191;2026-07-01;Miete 07/2026 Samir Haddad;1200;4008;675,00;;haddad
+191;2026-07-01;Miete 07/2026 Samir Haddad;1200;4028;235,00;;haddad
+192;2026-07-01;Miete 07/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+192;2026-07-01;Miete 07/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+193;2026-07-01;Miete 07/2026 Okka Jansen;1200;4010;430,00;;jansen
+193;2026-07-01;Miete 07/2026 Okka Jansen;1200;4030;165,00;;jansen
+194;2026-07-01;Miete 07/2026 Till Koller;1200;4011;710,00;;koller
+194;2026-07-01;Miete 07/2026 Till Koller;1200;4031;245,00;;koller
+195;2026-07-01;Mieteingang 07/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+196;2026-07-01;Mieteingang 07/2026 Paul Dietz;1800;1200;560,00;;dietz
+197;2026-07-01;Mieteingang 07/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+198;2026-07-02;Mieteingang 07/2026 Deniz Bayram;1800;1200;730,00;;bayram
+199;2026-07-02;Mieteingang 07/2026 Hanne Greve;1800;1200;635,00;;greve
+200;2026-07-02;Mieteingang 07/2026 Till Koller;1800;1200;955,00;;koller
+201;2026-07-03;Mieteingang 07/2026 Lucia Castro;1800;1200;850,00;;castro
+202;2026-07-03;Mieteingang 07/2026 Amadou Fofana;1800;1200;755,00;;fofana
+203;2026-07-04;Mieteingang 07/2026 Rosa Engel;1800;1200;995,00;;engel
+204;2026-07-04;Mieteingang 07/2026 Okka Jansen;1800;1200;595,00;;jansen
+205;2026-07-05;Mieteingang 07/2026 Samir Haddad;1800;1200;910,00;;haddad
+206;2026-07-15;Abschlag Strom 07/2026;6326;1800;124,00;;strom
+207;2026-07-15;Abschlag Fernwärme 07/2026;6321;1800;1.090,00;;waerme
+208;2026-07-20;Telefon und Internet 07/2026;6805;1800;39,95;;telekom
+209;2026-07-25;Treppenhausreinigung 07/2026;6330;1800;186,00;;reinigung
+210;2026-07-31;Kreditrate 07/2026: Tilgung und Zins;3171;1800;1.584,32;;bank
+210;2026-07-31;Kreditrate 07/2026: Tilgung und Zins;7325;1800;2.099,01;;bank
+211;2026-08-01;Miete 08/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+211;2026-08-01;Miete 08/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+212;2026-08-01;Miete 08/2026 Deniz Bayram;1200;4002;535,00;;bayram
+212;2026-08-01;Miete 08/2026 Deniz Bayram;1200;4022;195,00;;bayram
+213;2026-08-01;Miete 08/2026 Lucia Castro;1200;4003;630,00;;castro
+213;2026-08-01;Miete 08/2026 Lucia Castro;1200;4023;220,00;;castro
+214;2026-08-01;Miete 08/2026 Paul Dietz;1200;4004;405,00;;dietz
+214;2026-08-01;Miete 08/2026 Paul Dietz;1200;4024;155,00;;dietz
+215;2026-08-01;Miete 08/2026 Rosa Engel;1200;4005;740,00;;engel
+215;2026-08-01;Miete 08/2026 Rosa Engel;1200;4025;255,00;;engel
+216;2026-08-01;Miete 08/2026 Amadou Fofana;1200;4006;555,00;;fofana
+216;2026-08-01;Miete 08/2026 Amadou Fofana;1200;4026;200,00;;fofana
+217;2026-08-01;Miete 08/2026 Hanne Greve;1200;4007;460,00;;greve
+217;2026-08-01;Miete 08/2026 Hanne Greve;1200;4027;175,00;;greve
+218;2026-08-01;Miete 08/2026 Samir Haddad;1200;4008;675,00;;haddad
+218;2026-08-01;Miete 08/2026 Samir Haddad;1200;4028;235,00;;haddad
+219;2026-08-01;Miete 08/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+219;2026-08-01;Miete 08/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+220;2026-08-01;Miete 08/2026 Okka Jansen;1200;4010;430,00;;jansen
+220;2026-08-01;Miete 08/2026 Okka Jansen;1200;4030;165,00;;jansen
+221;2026-08-01;Miete 08/2026 Till Koller;1200;4011;710,00;;koller
+221;2026-08-01;Miete 08/2026 Till Koller;1200;4031;245,00;;koller
+222;2026-08-01;Mieteingang 08/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+223;2026-08-01;Mieteingang 08/2026 Paul Dietz;1800;1200;560,00;;dietz
+224;2026-08-01;Mieteingang 08/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+225;2026-08-02;Mieteingang 08/2026 Deniz Bayram;1800;1200;730,00;;bayram
+226;2026-08-02;Mieteingang 08/2026 Hanne Greve;1800;1200;635,00;;greve
+227;2026-08-02;Mieteingang 08/2026 Till Koller;1800;1200;955,00;;koller
+228;2026-08-03;Mieteingang 08/2026 Lucia Castro;1800;1200;850,00;;castro
+229;2026-08-03;Mieteingang 08/2026 Amadou Fofana;1800;1200;755,00;;fofana
+230;2026-08-04;Mieteingang 08/2026 Rosa Engel;1800;1200;995,00;;engel
+231;2026-08-04;Mieteingang 08/2026 Okka Jansen;1800;1200;595,00;;jansen
+232;2026-08-05;Mieteingang 08/2026 Samir Haddad;1800;1200;910,00;;haddad
+233;2026-08-10;Abschlag Wasser und Abwasser 07-08/2026;6327;1800;522,00;;wasser
+234;2026-08-15;Abschlag Strom 08/2026;6326;1800;124,00;;strom
+235;2026-08-15;Abschlag Fernwärme 08/2026;6321;1800;1.090,00;;waerme
+236;2026-08-15;Grundsteuer 3. Quartal 2026;6341;1800;731,60;;stadt
+237;2026-08-15;Straßenreinigung 3. Quartal 2026;6342;1800;96,40;;stadt
+238;2026-08-19;Dachrinne erneuert;6336;1800;3.320,00;;dach
+239;2026-08-20;Telefon und Internet 08/2026;6805;1800;39,95;;telekom
+240;2026-08-25;Treppenhausreinigung 08/2026;6330;1800;186,00;;reinigung
+241;2026-08-31;Kreditrate 08/2026: Tilgung und Zins;3171;1800;1.588,54;;bank
+241;2026-08-31;Kreditrate 08/2026: Tilgung und Zins;7325;1800;2.094,79;;bank
+242;2026-09-01;Miete 09/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+242;2026-09-01;Miete 09/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+243;2026-09-01;Miete 09/2026 Deniz Bayram;1200;4002;535,00;;bayram
+243;2026-09-01;Miete 09/2026 Deniz Bayram;1200;4022;195,00;;bayram
+244;2026-09-01;Miete 09/2026 Lucia Castro;1200;4003;630,00;;castro
+244;2026-09-01;Miete 09/2026 Lucia Castro;1200;4023;220,00;;castro
+245;2026-09-01;Miete 09/2026 Paul Dietz;1200;4004;405,00;;dietz
+245;2026-09-01;Miete 09/2026 Paul Dietz;1200;4024;155,00;;dietz
+246;2026-09-01;Miete 09/2026 Rosa Engel;1200;4005;740,00;;engel
+246;2026-09-01;Miete 09/2026 Rosa Engel;1200;4025;255,00;;engel
+247;2026-09-01;Miete 09/2026 Amadou Fofana;1200;4006;555,00;;fofana
+247;2026-09-01;Miete 09/2026 Amadou Fofana;1200;4026;200,00;;fofana
+248;2026-09-01;Miete 09/2026 Hanne Greve;1200;4007;460,00;;greve
+248;2026-09-01;Miete 09/2026 Hanne Greve;1200;4027;175,00;;greve
+249;2026-09-01;Miete 09/2026 Samir Haddad;1200;4008;675,00;;haddad
+249;2026-09-01;Miete 09/2026 Samir Haddad;1200;4028;235,00;;haddad
+250;2026-09-01;Miete 09/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+250;2026-09-01;Miete 09/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+251;2026-09-01;Miete 09/2026 Okka Jansen;1200;4010;430,00;;jansen
+251;2026-09-01;Miete 09/2026 Okka Jansen;1200;4030;165,00;;jansen
+252;2026-09-01;Miete 09/2026 Till Koller;1200;4011;710,00;;koller
+252;2026-09-01;Miete 09/2026 Till Koller;1200;4031;245,00;;koller
+253;2026-09-01;Mieteingang 09/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+254;2026-09-01;Mieteingang 09/2026 Paul Dietz;1800;1200;560,00;;dietz
+255;2026-09-01;Mieteingang 09/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+256;2026-09-02;Mieteingang 09/2026 Deniz Bayram;1800;1200;730,00;;bayram
+257;2026-09-02;Mieteingang 09/2026 Hanne Greve;1800;1200;635,00;;greve
+258;2026-09-02;Mieteingang 09/2026 Till Koller;1800;1200;955,00;;koller
+259;2026-09-03;Mieteingang 09/2026 Lucia Castro;1800;1200;850,00;;castro
+260;2026-09-03;Mieteingang 09/2026 Amadou Fofana;1800;1200;755,00;;fofana
+261;2026-09-04;Mieteingang 09/2026 Rosa Engel;1800;1200;995,00;;engel
+262;2026-09-04;Mieteingang 09/2026 Okka Jansen;1800;1200;595,00;;jansen
+263;2026-09-05;Mieteingang 09/2026 Samir Haddad;1800;1200;910,00;;haddad
+264;2026-09-15;Abschlag Strom 09/2026;6326;1800;124,00;;strom
+265;2026-09-15;Abschlag Fernwärme 09/2026;6321;1800;1.090,00;;waerme
+266;2026-09-20;Telefon und Internet 09/2026;6805;1800;39,95;;telekom
+267;2026-09-25;Treppenhausreinigung 09/2026;6330;1800;186,00;;reinigung
+268;2026-09-28;Müllabfuhr 3. Quartal 2026;6328;1800;440,40;;abfall
+269;2026-09-30;Kontoführung 3. Quartal 2026;6855;1800;28,50;;bank
+270;2026-09-30;Kreditrate 09/2026: Tilgung und Zins;3171;1800;1.592,78;;bank
+270;2026-09-30;Kreditrate 09/2026: Tilgung und Zins;7325;1800;2.090,55;;bank
+271;2026-09-30;Zinsen 2026 Direktdarlehen Nele Otten bis zur Rückzahlung;7321;3584;22,82;;dk14
+272;2026-09-30;Rückzahlung Direktdarlehen Nele Otten;3584;1800;6.106,96;;dk14
+273;2026-10-01;Miete 10/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+273;2026-10-01;Miete 10/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+274;2026-10-01;Miete 10/2026 Deniz Bayram;1200;4002;535,00;;bayram
+274;2026-10-01;Miete 10/2026 Deniz Bayram;1200;4022;195,00;;bayram
+275;2026-10-01;Miete 10/2026 Lucia Castro;1200;4003;630,00;;castro
+275;2026-10-01;Miete 10/2026 Lucia Castro;1200;4023;220,00;;castro
+276;2026-10-01;Miete 10/2026 Paul Dietz;1200;4004;405,00;;dietz
+276;2026-10-01;Miete 10/2026 Paul Dietz;1200;4024;155,00;;dietz
+277;2026-10-01;Miete 10/2026 Rosa Engel;1200;4005;740,00;;engel
+277;2026-10-01;Miete 10/2026 Rosa Engel;1200;4025;255,00;;engel
+278;2026-10-01;Miete 10/2026 Amadou Fofana;1200;4006;555,00;;fofana
+278;2026-10-01;Miete 10/2026 Amadou Fofana;1200;4026;200,00;;fofana
+279;2026-10-01;Miete 10/2026 Hanne Greve;1200;4007;460,00;;greve
+279;2026-10-01;Miete 10/2026 Hanne Greve;1200;4027;175,00;;greve
+280;2026-10-01;Miete 10/2026 Samir Haddad;1200;4008;675,00;;haddad
+280;2026-10-01;Miete 10/2026 Samir Haddad;1200;4028;235,00;;haddad
+281;2026-10-01;Miete 10/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+281;2026-10-01;Miete 10/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+282;2026-10-01;Miete 10/2026 Okka Jansen;1200;4010;430,00;;jansen
+282;2026-10-01;Miete 10/2026 Okka Jansen;1200;4030;165,00;;jansen
+283;2026-10-01;Miete 10/2026 Till Koller;1200;4011;710,00;;koller
+283;2026-10-01;Miete 10/2026 Till Koller;1200;4031;245,00;;koller
+284;2026-10-01;Mieteingang 10/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+285;2026-10-01;Mieteingang 10/2026 Paul Dietz;1800;1200;560,00;;dietz
+286;2026-10-01;Mieteingang 10/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+287;2026-10-02;Mieteingang 10/2026 Deniz Bayram;1800;1200;730,00;;bayram
+288;2026-10-02;Mieteingang 10/2026 Hanne Greve;1800;1200;635,00;;greve
+289;2026-10-02;Mieteingang 10/2026 Till Koller;1800;1200;955,00;;koller
+290;2026-10-03;Mieteingang 10/2026 Lucia Castro;1800;1200;850,00;;castro
+291;2026-10-03;Mieteingang 10/2026 Amadou Fofana;1800;1200;755,00;;fofana
+292;2026-10-04;Mieteingang 10/2026 Rosa Engel;1800;1200;995,00;;engel
+293;2026-10-04;Mieteingang 10/2026 Okka Jansen;1800;1200;595,00;;jansen
+294;2026-10-05;Mieteingang 10/2026 Samir Haddad;1800;1200;910,00;;haddad
+295;2026-10-10;Abschlag Wasser und Abwasser 09-10/2026;6327;1800;522,00;;wasser
+296;2026-10-15;Abschlag Strom 10/2026;6326;1800;124,00;;strom
+297;2026-10-15;Abschlag Fernwärme 10/2026;6321;1800;1.090,00;;waerme
+298;2026-10-20;Telefon und Internet 10/2026;6805;1800;39,95;;telekom
+299;2026-10-25;Treppenhausreinigung 10/2026;6330;1800;186,00;;reinigung
+300;2026-10-31;Kreditrate 10/2026: Tilgung und Zins;3171;1800;1.597,03;;bank
+300;2026-10-31;Kreditrate 10/2026: Tilgung und Zins;7325;1800;2.086,30;;bank
+301;2026-11-01;Miete 11/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+301;2026-11-01;Miete 11/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+302;2026-11-01;Miete 11/2026 Deniz Bayram;1200;4002;535,00;;bayram
+302;2026-11-01;Miete 11/2026 Deniz Bayram;1200;4022;195,00;;bayram
+303;2026-11-01;Miete 11/2026 Lucia Castro;1200;4003;630,00;;castro
+303;2026-11-01;Miete 11/2026 Lucia Castro;1200;4023;220,00;;castro
+304;2026-11-01;Miete 11/2026 Paul Dietz;1200;4004;405,00;;dietz
+304;2026-11-01;Miete 11/2026 Paul Dietz;1200;4024;155,00;;dietz
+305;2026-11-01;Miete 11/2026 Rosa Engel;1200;4005;740,00;;engel
+305;2026-11-01;Miete 11/2026 Rosa Engel;1200;4025;255,00;;engel
+306;2026-11-01;Miete 11/2026 Amadou Fofana;1200;4006;555,00;;fofana
+306;2026-11-01;Miete 11/2026 Amadou Fofana;1200;4026;200,00;;fofana
+307;2026-11-01;Miete 11/2026 Hanne Greve;1200;4007;460,00;;greve
+307;2026-11-01;Miete 11/2026 Hanne Greve;1200;4027;175,00;;greve
+308;2026-11-01;Miete 11/2026 Samir Haddad;1200;4008;675,00;;haddad
+308;2026-11-01;Miete 11/2026 Samir Haddad;1200;4028;235,00;;haddad
+309;2026-11-01;Miete 11/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+309;2026-11-01;Miete 11/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+310;2026-11-01;Miete 11/2026 Okka Jansen;1200;4010;430,00;;jansen
+310;2026-11-01;Miete 11/2026 Okka Jansen;1200;4030;165,00;;jansen
+311;2026-11-01;Miete 11/2026 Till Koller;1200;4011;710,00;;koller
+311;2026-11-01;Miete 11/2026 Till Koller;1200;4031;245,00;;koller
+312;2026-11-01;Mieteingang 11/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+313;2026-11-01;Mieteingang 11/2026 Paul Dietz;1800;1200;560,00;;dietz
+314;2026-11-01;Mieteingang 11/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+315;2026-11-02;Mieteingang 11/2026 Deniz Bayram;1800;1200;730,00;;bayram
+316;2026-11-02;Mieteingang 11/2026 Hanne Greve;1800;1200;635,00;;greve
+317;2026-11-02;Mieteingang 11/2026 Till Koller;1800;1200;955,00;;koller
+318;2026-11-03;Mieteingang 11/2026 Lucia Castro;1800;1200;850,00;;castro
+319;2026-11-03;Mieteingang 11/2026 Amadou Fofana;1800;1200;755,00;;fofana
+320;2026-11-04;Mieteingang 11/2026 Rosa Engel;1800;1200;995,00;;engel
+321;2026-11-04;Mieteingang 11/2026 Okka Jansen;1800;1200;595,00;;jansen
+322;2026-11-05;Mieteingang 11/2026 Samir Haddad;1800;1200;910,00;;haddad
+323;2026-11-15;Abschlag Strom 11/2026;6326;1800;124,00;;strom
+324;2026-11-15;Abschlag Fernwärme 11/2026;6321;1800;1.090,00;;waerme
+325;2026-11-15;Grundsteuer 4. Quartal 2026;6341;1800;731,60;;stadt
+326;2026-11-15;Straßenreinigung 4. Quartal 2026;6342;1800;96,40;;stadt
+327;2026-11-20;Telefon und Internet 11/2026;6805;1800;39,95;;telekom
+328;2026-11-25;Treppenhausreinigung 11/2026;6330;1800;186,00;;reinigung
+329;2026-11-30;Kreditrate 11/2026: Tilgung und Zins;3171;1800;1.601,29;;bank
+329;2026-11-30;Kreditrate 11/2026: Tilgung und Zins;7325;1800;2.082,04;;bank
+330;2026-12-01;Miete 12/2026 Nora Albrecht;1200;4001;495,00;;albrecht
+330;2026-12-01;Miete 12/2026 Nora Albrecht;1200;4021;185,00;;albrecht
+331;2026-12-01;Miete 12/2026 Deniz Bayram;1200;4002;535,00;;bayram
+331;2026-12-01;Miete 12/2026 Deniz Bayram;1200;4022;195,00;;bayram
+332;2026-12-01;Miete 12/2026 Lucia Castro;1200;4003;630,00;;castro
+332;2026-12-01;Miete 12/2026 Lucia Castro;1200;4023;220,00;;castro
+333;2026-12-01;Miete 12/2026 Paul Dietz;1200;4004;405,00;;dietz
+333;2026-12-01;Miete 12/2026 Paul Dietz;1200;4024;155,00;;dietz
+334;2026-12-01;Miete 12/2026 Rosa Engel;1200;4005;740,00;;engel
+334;2026-12-01;Miete 12/2026 Rosa Engel;1200;4025;255,00;;engel
+335;2026-12-01;Miete 12/2026 Amadou Fofana;1200;4006;555,00;;fofana
+335;2026-12-01;Miete 12/2026 Amadou Fofana;1200;4026;200,00;;fofana
+336;2026-12-01;Miete 12/2026 Hanne Greve;1200;4007;460,00;;greve
+336;2026-12-01;Miete 12/2026 Hanne Greve;1200;4027;175,00;;greve
+337;2026-12-01;Miete 12/2026 Samir Haddad;1200;4008;675,00;;haddad
+337;2026-12-01;Miete 12/2026 Samir Haddad;1200;4028;235,00;;haddad
+338;2026-12-01;Miete 12/2026 Mila Ivanova;1200;4009;595,00;;ivanova
+338;2026-12-01;Miete 12/2026 Mila Ivanova;1200;4029;210,00;;ivanova
+339;2026-12-01;Miete 12/2026 Okka Jansen;1200;4010;430,00;;jansen
+339;2026-12-01;Miete 12/2026 Okka Jansen;1200;4030;165,00;;jansen
+340;2026-12-01;Miete 12/2026 Till Koller;1200;4011;710,00;;koller
+340;2026-12-01;Miete 12/2026 Till Koller;1200;4031;245,00;;koller
+341;2026-12-01;Mieteingang 12/2026 Nora Albrecht;1800;1200;680,00;;albrecht
+342;2026-12-01;Mieteingang 12/2026 Mila Ivanova;1800;1200;805,00;;ivanova
+343;2026-12-02;Mieteingang 12/2026 Deniz Bayram;1800;1200;730,00;;bayram
+344;2026-12-02;Mieteingang 12/2026 Till Koller;1800;1200;955,00;;koller
+345;2026-12-03;Mieteingang 12/2026 Lucia Castro;1800;1200;850,00;;castro
+346;2026-12-03;Mieteingang 12/2026 Amadou Fofana;1800;1200;755,00;;fofana
+347;2026-12-04;Mieteingang 12/2026 Rosa Engel;1800;1200;995,00;;engel
+348;2026-12-04;Mieteingang 12/2026 Okka Jansen;1800;1200;595,00;;jansen
+349;2026-12-05;Mieteingang 12/2026 Samir Haddad;1800;1200;910,00;;haddad
+350;2026-12-10;Abschlag Wasser und Abwasser 11-12/2026;6327;1800;522,00;;wasser
+351;2026-12-15;Teilzahlung Miete 12/2026 Paul Dietz;1800;1200;200,00;;dietz
+352;2026-12-15;Abschlag Strom 12/2026;6326;1800;124,00;;strom
+353;2026-12-15;Abschlag Fernwärme 12/2026;6321;1800;1.090,00;;waerme
+354;2026-12-20;Telefon und Internet 12/2026;6805;1800;39,95;;telekom
+355;2026-12-25;Treppenhausreinigung 12/2026;6330;1800;186,00;;reinigung
+356;2026-12-28;Müllabfuhr 4. Quartal 2026;6328;1800;440,40;;abfall
+357;2026-12-30;Kontoführung 4. Quartal 2026;6855;1800;28,50;;bank
+358;2026-12-31;Kreditrate 12/2026: Tilgung und Zins;3171;1800;1.605,56;;bank
+358;2026-12-31;Kreditrate 12/2026: Tilgung und Zins;7325;1800;2.077,77;;bank
+359;2026-12-31;Zinsen 2026 Direktdarlehen Anke Brandt;7321;3571;309,07;;dk01
+360;2026-12-31;Zinsen 2026 Direktdarlehen Bernd Cordes;7321;3572;50,75;;dk02
+361;2026-12-31;Zinsen 2026 Direktdarlehen Carla Domin;7321;3573;375,00;;dk03
+362;2026-12-31;Zinsen 2026 Direktdarlehen Elif Findik;7321;3575;205,29;;dk05
+363;2026-12-31;Zinsen 2026 Direktdarlehen Frauke Gerdes;7321;3576;1.000,00;;dk06
+364;2026-12-31;Zinsen 2026 Direktdarlehen Gregor Heine;7321;3577;125,65;;dk07
+365;2026-12-31;Zinsen 2026 Direktdarlehen Hatice Inan;7321;3578;162,17;;dk08
+366;2026-12-31;Zinsen 2026 Direktdarlehen Ingo Jahnke;7321;3579;412,10;;dk09
+367;2026-12-31;Zinsen 2026 Direktdarlehen Jule Kramer;7321;3580;61,36;;dk10
+368;2026-12-31;Zinsen 2026 Direktdarlehen Karim Lahlou;7321;3581;525,00;;dk11
+369;2026-12-31;Zinsen 2026 Direktdarlehen Lena Mohr;7321;3582;226,65;;dk12
+370;2026-12-31;Zinsen 2026 Direktdarlehen Matthis Nolte;7321;3583;618,15;;dk13
+371;2026-12-31;Zinsen 2026 Direktdarlehen Osman Polat;7321;3585;184,99;;dk15
+372;2026-12-31;Zinsen 2026 Direktdarlehen Pia Quast;7321;3586;125,00;;dk16
+373;2026-12-31;Zinsen 2026 Direktdarlehen Ralf Sander;7321;3587;281,45;;dk17
+374;2026-12-31;Zinsen 2026 Direktdarlehen Selma Thies;7321;3588;231,51;;dk18
+375;2026-12-31;Zinsen 2026 Direktdarlehen Uwe Voss;7321;3589;91,09;;dk19
+376;2026-12-31;Zinsen 2026 Direktdarlehen Wiebke Zander;7321;3590;400,00;;dk20
+377;2026-12-31;Abschreibung Wohnhaus 2026 (2 %);6221;0301;17.730,00;;

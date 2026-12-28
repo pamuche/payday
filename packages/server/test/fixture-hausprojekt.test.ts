@@ -10,7 +10,7 @@ import { buildApp } from "../src/app.js";
 import { fixtureCompanies, loadFixtureCompany } from "../src/fixtures.js";
 import { harnesses } from "../../db/test/harness.js";
 
-// Hausprojekt GmbH (2023 to 2026, SKR04, GoBD strict): 11 tenants, a bank loan, 20 Direktdarlehen. And
+// Hausprojekt GmbH (2023 to 2026, SKR04, GoBD strict): 11 tenants with their Forderungen, a bank loan, 20 Direktdarlehen. And
 // what the loader needs for it: own accounts and split bookings.
 const root = fileURLToPath(new URL("../../../tests/fixtures/", import.meta.url));
 const data = loadBundleOrThrow(readAllData());
@@ -56,7 +56,7 @@ for (const h of harnesses) {
     });
 
     it.skipIf(!data.charts.has("skr04-2027"))(
-      "four years: SuSa of every year and of all years, loans at the end of each year",
+      "four years: SuSa of every year and of all years, loans and open rents at the end of each year",
       async () => {
         const nrs = [2023, 2024, 2025, 2026].map((y) => Number(csv(`tenants/demo/companies/hausprojekt-gmbh/bookings-${y}.csv`).at(-1)![0]));
         const r = await loadFixtureCompany(app, tenant, fixtureCompanies(root).get("hausprojekt-gmbh")!);
@@ -72,9 +72,18 @@ for (const h of harnesses) {
           const owed = new Map((await susa(2023, y)).map((x) => [x[0], (-BigInt(x[4]!)).toString()]));
           expect(loans.map((l) => owed.get(l[0]!) ?? "0"), `loans ${y}`).toEqual(loans.map((l) => l[i + 1]));
         }
-        const rents = ((await get(`/${co}/entries?text=${encodeURIComponent("Miete 01/2024")}`)) as Entry[]).map((e) => e.lines);
+        const receivables = expected("receivables.csv");
+        expect(receivables).toHaveLength(12); // 11 tenants and the total
+        for (const [i, y] of [2023, 2024, 2025, 2026].entries()) {
+          const { rows } = (await get(`/${co}/personal-balances?from=2023-01-01&to=${y}-12-31`)) as { rows: { kind: string; number?: string; closing: string }[] };
+          const debitors = rows.filter((x) => x.kind === "debitor").sort((a, b) => (a.number! < b.number! ? -1 : 1));
+          expect(debitors.map((x) => [x.number, x.closing]), `receivables ${y}`).toEqual(receivables.slice(0, -1).map((l) => [l[0], l[i + 2]]));
+          const collective = (await susa(2023, y)).find((x) => x[0] === data.charts.get("skr04-2027")!.roles.forderungen_ll);
+          expect(collective?.[4], `Forderungen ${y}`).toBe(receivables.at(-1)![i + 2]);
+        }
+        const rents = ((await get(`/${co}/entries?text=${encodeURIComponent("Miete 01/2024")}`)) as Entry[]).filter((e) => e.text.startsWith("Miete ")).map((e) => e.lines);
         expect(rents).toHaveLength(11);
-        expect(rents.every((l) => l.length === 3)).toBe(true); // bank, rent, Nebenkosten
+        expect(rents.every((l) => l.length === 3)).toBe(true); // Forderung, rent, Nebenkosten
         expect(new Set(rents.flatMap((l) => l.slice(1).map((x) => x.account))).size).toBe(22);
       },
       90_000,
