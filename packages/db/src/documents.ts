@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import {
-  GobdPolicy, Money, bookingTotal, guessFromName, isIsoDate, planExport, proposeBookings,
+  DOCUMENT_MAX_BYTES, GobdPolicy, Money, bookingTotal, guessFromName, isIsoDate, planExport, proposeBookings, sniffDocument,
   type ConfigCatalog, type ExportBooking, type ExportFilter, type ExportItem, type IsoDate,
 } from "@payday/core";
 import { cents, clean, str } from "./bank-row.js";
@@ -10,6 +10,8 @@ import { TenantRepo, newId, systemEnv, type Env } from "./repo.js";
 
 // Documents (Belege, PLAN F1, F2, F2d, F2e): the internal archive. A file is stored once per company
 // under its SHA-256 and never changes; links to bookings and the describing fields are kept here.
+// Linked files (F2a) stay where they are: PayDay keeps path and hash and only reads them. In GoBD
+// strict mode they get a copy in the archive as soon as they belong to a booking (F2c).
 
 /** Where the files lie. Keys are built by DocumentService, never from user input. */
 export interface DocumentStore {
@@ -19,6 +21,26 @@ export interface DocumentStore {
   has(key: string): Promise<boolean>;
   remove(key: string): Promise<void>;
 }
+
+export interface SourceFile {
+  /** Relative to the source's root, with "/". */
+  path: string;
+  size: number;
+  /** ISO time of the last change. */
+  mtime: string;
+}
+
+/** Folders PayDay may read (local disk, network share; later Nextcloud). It never writes there. */
+export interface FileSource {
+  /** One level; undefined when the folder isn't there. */
+  list(path: string): Promise<{ folders: string[]; files: SourceFile[] } | undefined>;
+  /** Every file below; undefined when the folder can't be read. */
+  walk(path: string): Promise<SourceFile[] | undefined>;
+  stat(path: string): Promise<SourceFile | undefined>;
+  read(path: string): Promise<Uint8Array | undefined>;
+}
+
+export type SourceState = "ok" | "changed" | "missing";
 
 /** A refusal with a code the screens translate. */
 export class DocumentError extends Error {
@@ -56,6 +78,11 @@ export interface DocumentRow extends DocumentFields {
   mime: string;
   createdAt: string;
   version: number;
+  /** A copy lies in the archive; false: only linked. */
+  archived: boolean;
+  /** Where the linked file lies. */
+  sourcePath?: string;
+  sourceState?: SourceState;
   bookings: LinkedBooking[];
 }
 
@@ -75,6 +102,7 @@ export class DocumentService {
     private readonly ctx: TenantContext,
     catalog: ConfigCatalog,
     private readonly store: DocumentStore,
+    private readonly source: FileSource | undefined,
     private readonly env: Env = systemEnv,
   ) {
     this.repo = new TenantRepo(db, ctx, env);
@@ -118,7 +146,8 @@ export class DocumentService {
     return rows.map((r) =>
       clean<DocumentRow>({
         id: String(r.id), name: String(r.name), sha256: String(r.sha256), size: Number(r.size), mime: String(r.mime), createdAt: String(r.created_at), version: Number(r.version),
-        date: str(r.document_date), number: str(r.number), amount: cents(r.amount), partyId: str(r.party_id), note: str(r.note), bookings: links.get(String(r.id)) ?? [],
+        date: str(r.document_date), number: str(r.number), amount: cents(r.amount), partyId: str(r.party_id), note: str(r.note),
+        archived: Number(r.archived) === 1, sourcePath: str(r.source_path), sourceState: str(r.source_state) as SourceState | undefined, bookings: links.get(String(r.id)) ?? [],
       }),
     );
   }
@@ -144,22 +173,12 @@ export class DocumentService {
     return this.tx(
       companyId,
       async (db) => {
-        const [old] = await db.all<Row>("SELECT id FROM document WHERE company_id = ? AND tenant_id = ? AND sha256 = ?", [companyId, this.ctx.tenantId, hash]);
+        const [old] = await db.all<Row>("SELECT id, archived FROM document WHERE company_id = ? AND tenant_id = ? AND sha256 = ?", [companyId, this.ctx.tenantId, hash]);
         let id = old ? String(old.id) : undefined;
         // also for a known file: this repairs one that got lost or damaged
         await this.store.put(this.key(companyId, hash), file.data);
-        if (id === undefined) {
-          id = newId(this.env);
-          const now = this.env.now().toISOString();
-          const guess = guessFromName(file.name);
-          await db.run(
-            `INSERT INTO document (id, tenant_id, company_id, name, sha256, size, mime, document_date, amount, created_at, updated_at, origin_device)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [id, this.ctx.tenantId, companyId, file.name, hash, file.data.length, file.mime, guess.date ?? null, guess.amount?.cents ?? null, now, now, this.ctx.deviceId],
-          );
-          await this.repo.logChange(db, companyId, "document", id, 1, "insert");
-          await this.repo.appendAuditIn(db, { companyId, action: "add_document", entity: "document", entityId: id, data: { name: file.name, sha256: hash, size: file.data.length } });
-        }
+        if (id === undefined) id = await this.insertIn(db, companyId, { name: file.name, hash, size: file.data.length, mime: file.mime, ...guessFromName(file.name) });
+        else if (Number(old!.archived) === 0) await this.setIn(db, companyId, id, { archived: 1 });
         if (entryId !== undefined) await this.linkIn(db, companyId, id, entryId, true);
         return { document: await this.one(db, companyId, id), existing: old !== undefined };
       },
@@ -167,13 +186,210 @@ export class DocumentService {
     );
   }
 
+  private async insertIn(db: Db, companyId: string, d: DocumentFields & { name: string; hash: string; size: number; mime: string; source?: SourceFile }): Promise<string> {
+    const id = newId(this.env);
+    const now = this.env.now().toISOString();
+    await db.run(
+      `INSERT INTO document (id, tenant_id, company_id, name, sha256, size, mime, document_date, number, amount, party_id, note, source_path, source_mtime, source_state, archived,
+         created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id, this.ctx.tenantId, companyId, d.name, d.hash, d.size, d.mime, d.date ?? null, d.number ?? null, d.amount?.cents ?? null, d.partyId ?? null, d.note ?? null,
+        d.source?.path ?? null, d.source?.mtime ?? null, d.source ? "ok" : null, d.source ? 0 : 1, now, now, this.ctx.deviceId,
+      ],
+    );
+    await this.repo.logChange(db, companyId, "document", id, 1, "insert");
+    await this.repo.appendAuditIn(db, { companyId, action: d.source ? "link_file" : "add_document", entity: "document", entityId: id, data: { name: d.name, sha256: d.hash, size: d.size, ...(d.source ? { path: d.source.path } : {}) } });
+    return id;
+  }
+
+  /** Where the file is and whether a copy is archived; the content never changes. */
+  private async setIn(db: Db, companyId: string, id: string, v: { source_path?: string | null; source_mtime?: string | null; source_state?: SourceState | null; archived?: 1 }): Promise<void> {
+    const keys = Object.keys(v) as (keyof typeof v)[];
+    const [r] = await db.all<Row>(`UPDATE document SET ${keys.map((k) => `${k} = ?`).join(", ")}, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? AND company_id = ? RETURNING version`, [
+      ...keys.map((k) => v[k] ?? null), this.env.now().toISOString(), this.ctx.deviceId, id, companyId,
+    ]);
+    await this.repo.logChange(db, companyId, "document", id, Number(r!.version), "update");
+  }
+
+  /** The bytes, or what is wrong with them. Archived files come from the archive, linked ones from their folder. */
+  private async bytes(companyId: string, d: Pick<DocumentRow, "sha256" | "archived" | "sourcePath">): Promise<Uint8Array | "missing" | "damaged"> {
+    const data = d.archived ? await this.store.get(this.key(companyId, d.sha256)) : await this.source?.read(d.sourcePath!);
+    return data === undefined ? "missing" : sha256(data) === d.sha256 ? data : "damaged";
+  }
+
   /** The file, checked against its hash. */
   async content(companyId: string, id: string): Promise<{ document: DocumentRow; data: Uint8Array }> {
     const document = await this.tx(companyId, (db) => this.one(db, companyId, id));
-    const data = await this.store.get(this.key(companyId, document.sha256));
-    if (!data) throw new DocumentError("doc_missing", `the file of ${document.name} is not in the document store`, { name: document.name });
-    if (sha256(data) !== document.sha256) throw new DocumentError("doc_damaged", `the file of ${document.name} was changed outside PayDay`, { name: document.name });
-    return { document, data };
+    return { document, data: await this.verified(companyId, document) };
+  }
+
+  private async verified(companyId: string, d: DocumentRow): Promise<Uint8Array> {
+    const data = await this.bytes(companyId, d);
+    if (typeof data !== "string") return data;
+    const params = { name: d.name, path: d.sourcePath ?? "" };
+    if (!d.archived && data === "missing") throw new DocumentError("doc_source_missing", `the linked file ${params.path} is not there`, params);
+    if (!d.archived) throw new DocumentError("doc_source_changed", `the linked file ${params.path} was changed`, params);
+    if (data === "missing") throw new DocumentError("doc_missing", `the file of ${d.name} is not in the document store`, params);
+    throw new DocumentError("doc_damaged", `the file of ${d.name} was changed outside PayDay`, params);
+  }
+
+  // ---------------------------------------------------------------- linked files (F2a, F2c)
+
+  private get files(): FileSource {
+    if (!this.source) throw new DocumentError("folder_none", "no folder is shared with PayDay (PAYDAY_FILES_DIR)");
+    return this.source;
+  }
+
+  private async readSource(path: string): Promise<{ file: SourceFile; data: Uint8Array; hash: string }> {
+    const file = await this.files.stat(path);
+    if (file && file.size > DOCUMENT_MAX_BYTES) throw new DocumentError("file_too_large", "the file is too large");
+    const data = file && (await this.files.read(path));
+    if (!data) throw new DocumentError("doc_source_missing", `the file ${path} is not there`, { name: path, path });
+    if (data.length === 0) throw new DocumentError("doc_empty", "the file is empty");
+    return { file, data, hash: sha256(data) };
+  }
+
+  /** Makes a file in a shared folder a document without copying it. A known file only gets its place. */
+  async linkFile(companyId: string, path: string): Promise<{ document: DocumentRow; existing: boolean }> {
+    const { file, data, hash } = await this.readSource(path);
+    return this.tx(
+      companyId,
+      async (db) => {
+        const [old] = await db.all<Row>("SELECT id FROM document WHERE company_id = ? AND tenant_id = ? AND sha256 = ?", [companyId, this.ctx.tenantId, hash]);
+        if (old) {
+          await this.placeIn(db, companyId, await this.one(db, companyId, String(old.id)), file);
+          return { document: await this.one(db, companyId, String(old.id)), existing: true };
+        }
+        const name = path.split("/").at(-1)!;
+        const id = await this.insertIn(db, companyId, { name, hash, size: data.length, mime: sniffDocument(data), source: file, ...guessFromName(name) });
+        return { document: await this.one(db, companyId, id), existing: false };
+      },
+      true,
+    );
+  }
+
+  /** The same content was found at `file`: take it as the document's place unless the old place still has it. */
+  private async placeIn(db: Db, companyId: string, d: DocumentRow, file: SourceFile): Promise<void> {
+    if (d.sourcePath !== undefined && d.sourcePath !== file.path && d.sourceState === "ok" && (await this.files.stat(d.sourcePath))) return;
+    if (d.sourcePath === file.path && d.sourceState === "ok") return;
+    await this.setIn(db, companyId, d.id, { source_path: file.path, source_mtime: file.mtime, source_state: "ok" });
+  }
+
+  /** A file seen before turned up at another path. */
+  async placeFile(companyId: string, hash: string, file: SourceFile): Promise<void> {
+    await this.tx(
+      companyId,
+      async (db) => {
+        const [r] = await db.all<Row>("SELECT id FROM document WHERE company_id = ? AND tenant_id = ? AND sha256 = ? AND source_path IS NOT NULL", [companyId, this.ctx.tenantId, hash]);
+        if (r) await this.placeIn(db, companyId, await this.one(db, companyId, String(r.id)), file);
+      },
+      true,
+    );
+  }
+
+  /**
+   * Looks at every linked file: still there, still the same? Unchanged size and time count as the same;
+   * reading a document always compares the hash. Files that need an archived copy get it.
+   */
+  async checkSources(companyId: string): Promise<void> {
+    const rows = await this.tx(companyId, (db) => db.all<Row>("SELECT id, size, sha256, source_path, source_mtime, source_state, archived FROM document WHERE company_id = ? AND tenant_id = ? AND source_path IS NOT NULL ORDER BY id", [companyId, this.ctx.tenantId]));
+    // a share that isn't mounted says nothing about its files
+    if (rows.length === 0 || !(await this.files.list(""))) return;
+    for (const r of rows) {
+      const file = await this.files.stat(String(r.source_path));
+      let state: SourceState = "missing";
+      if (file && file.size !== Number(r.size)) state = "changed";
+      else if (file && file.mtime === r.source_mtime && r.source_state === "ok") state = "ok";
+      else if (file) {
+        const data = await this.files.read(file.path);
+        state = !data ? "missing" : sha256(data) === r.sha256 ? "ok" : "changed";
+      }
+      if (state === r.source_state && (state !== "ok" || file!.mtime === r.source_mtime)) continue;
+      // the user may have moved or replaced it in the meantime: only when the row is still the one looked at
+      await this.tx(
+        companyId,
+        async (db) => {
+          const now = await db.all("SELECT id FROM document WHERE id = ? AND source_path = ?", [String(r.id), String(r.source_path)]);
+          if (now.length === 1) await this.setIn(db, companyId, String(r.id), { source_state: state, ...(state === "ok" ? { source_mtime: file!.mtime } : {}) });
+        },
+        true,
+      );
+    }
+    // e.g. after the company switched to strict mode
+    const waiting = await this.tx(companyId, (db) => db.all<Row>(
+      `SELECT DISTINCT d.id AS id FROM document d JOIN document_link l ON l.document_id = d.id AND l.removed_at IS NULL
+        WHERE d.company_id = ? AND d.tenant_id = ? AND d.archived = 0 AND d.source_state = 'ok'`, [companyId, this.ctx.tenantId]));
+    for (const { id } of waiting) await this.tx(companyId, async (db) => this.archiveIn(db, companyId, String(id)), true);
+  }
+
+  /** Copies a linked file into the archive when one of its bookings needs that (GobdPolicy). */
+  private async archiveIn(db: Db, companyId: string, id: string): Promise<void> {
+    const d = await this.one(db, companyId, id);
+    if (d.archived || d.bookings.length === 0) return;
+    const { config } = await this.ledger.loadContext(db, companyId);
+    const entries = await db.all<Row>("SELECT e.hash FROM document_link l JOIN journal_entry e ON e.id = l.entry_id WHERE l.document_id = ? AND l.removed_at IS NULL", [id]);
+    if (!entries.some((e) => GobdPolicy.archivesLinkedFiles(config.gobdMode, e.hash == null ? {} : { hash: String(e.hash) }))) return;
+    await this.store.put(this.key(companyId, d.sha256), await this.verified(companyId, d));
+    await this.setIn(db, companyId, id, { archived: 1 });
+    await this.repo.appendAuditIn(db, { companyId, action: "archive_document", entity: "document", entityId: id, data: { path: d.sourcePath ?? null, sha256: d.sha256 } });
+  }
+
+  /** Looks for a linked file that is no longer where it was, by its content. */
+  async findMoved(companyId: string, id: string): Promise<DocumentRow> {
+    const d = await this.tx(companyId, (db) => this.one(db, companyId, id));
+    for (const file of (await this.files.walk("")) ?? []) {
+      if (file.size !== d.size) continue;
+      const data = await this.files.read(file.path);
+      if (!data || sha256(data) !== d.sha256) continue;
+      return this.tx(
+        companyId,
+        async (db) => {
+          await this.setIn(db, companyId, id, { source_path: file.path, source_mtime: file.mtime, source_state: "ok" });
+          await this.repo.appendAuditIn(db, { companyId, action: "move_file", entity: "document", entityId: id, data: { from: d.sourcePath ?? null, to: file.path } });
+          return this.one(db, companyId, id);
+        },
+        true,
+      );
+    }
+    throw new DocumentError("doc_not_found", "no file with this content was found", { name: d.name });
+  }
+
+  /**
+   * The linked file was changed on purpose: its new content becomes the document. When the old content
+   * is archived it stays as it is, with its bookings, and the new one is a document of its own;
+   * otherwise the old content is gone and the new one takes over details and bookings.
+   */
+  async takeChanged(companyId: string, id: string): Promise<DocumentRow> {
+    const before = await this.tx(companyId, (db) => this.one(db, companyId, id));
+    if (before.sourcePath === undefined) throw new DocumentError("doc_not_linked", "the document is not linked to a file");
+    const { file, data, hash } = await this.readSource(before.sourcePath);
+    return this.tx(
+      companyId,
+      async (db) => {
+        const d = await this.one(db, companyId, id);
+        if (d.version !== before.version) throw new DocumentError("doc_stale", "the document was changed in the meantime; reload and try again");
+        if (hash === d.sha256) {
+          await this.setIn(db, companyId, id, { source_mtime: file.mtime, source_state: "ok" });
+          return this.one(db, companyId, id);
+        }
+        const known = await db.all("SELECT id FROM document WHERE company_id = ? AND sha256 = ?", [companyId, hash]);
+        if (known.length > 0) throw new DocumentError("doc_known", "the new content is a document of its own already", { name: d.name });
+        if (d.archived) {
+          await this.setIn(db, companyId, id, { source_path: null, source_mtime: null, source_state: null });
+          const created = await this.insertIn(db, companyId, { name: d.name, hash, size: data.length, mime: sniffDocument(data), source: file, ...guessFromName(d.name) });
+          return this.one(db, companyId, created);
+        }
+        const { date, number, amount, partyId, note } = d;
+        const created = await this.insertIn(db, companyId, {
+          name: d.name, hash, size: data.length, mime: sniffDocument(data), source: file,
+          ...clean<DocumentFields>({ date, number, amount, partyId, note }),
+        });
+        for (const b of d.bookings) await this.linkIn(db, companyId, created, b.entryId, false);
+        await this.removeIn(db, companyId, d);
+        return this.one(db, companyId, created);
+      },
+      true,
+    );
   }
 
   /** The describing fields, all at once. `expectedVersion` guards against overwriting someone else's change. */
@@ -230,6 +446,7 @@ export class DocumentService {
     ]);
     await this.repo.logChange(db, companyId, "document_link", linkId, 1, "insert");
     await this.repo.appendAuditIn(db, { companyId, action: "link_document", entity: "document", entityId: id, data: { entry: entryId } });
+    await this.archiveIn(db, companyId, id);
   }
 
   /** Takes a link back. The record of it stays, so the archive shows what once belonged together. */
@@ -252,7 +469,7 @@ export class DocumentService {
     );
   }
 
-  /** Removes a document that belongs to no booking (GobdPolicy decides about former ones), then its file. */
+  /** Removes a document that belongs to no booking (GobdPolicy decides about former ones), then its archived file; a linked file stays where it is. */
   async delete(companyId: string, id: string): Promise<void> {
     const hash = await this.tx(
       companyId,
@@ -262,10 +479,7 @@ export class DocumentService {
         const ever = await db.all<Row>("SELECT e.hash FROM document_link l JOIN journal_entry e ON e.id = l.entry_id WHERE l.document_id = ?", [id]);
         if (!GobdPolicy.canDeleteDocument(ever.map((r) => (r.hash == null ? {} : { hash: String(r.hash) }))).allowed)
           throw new DocumentError("doc_protected", "the document belonged to a booking posted in GoBD strict mode and must be kept");
-        for (const r of await db.all<Row>("DELETE FROM document_link WHERE document_id = ? RETURNING id, version", [id])) await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version) + 1, "delete");
-        await db.run("DELETE FROM document WHERE id = ?", [id]);
-        await this.repo.logChange(db, companyId, "document", id, d.version + 1, "delete");
-        await this.repo.appendAuditIn(db, { companyId, action: "delete_document", entity: "document", entityId: id, data: { name: d.name, sha256: d.sha256 } });
+        await this.removeIn(db, companyId, d);
         return d.sha256;
       },
       true,
@@ -279,6 +493,13 @@ export class DocumentService {
       },
       true,
     );
+  }
+
+  private async removeIn(db: Db, companyId: string, d: DocumentRow): Promise<void> {
+    for (const r of await db.all<Row>("DELETE FROM document_link WHERE document_id = ? RETURNING id, version", [d.id])) await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version) + 1, "delete");
+    await db.run("DELETE FROM document WHERE id = ?", [d.id]);
+    await this.repo.logChange(db, companyId, "document", d.id, d.version + 1, "delete");
+    await this.repo.appendAuditIn(db, { companyId, action: "delete_document", entity: "document", entityId: d.id, data: { name: d.name, sha256: d.sha256, path: d.sourcePath ?? null } });
   }
 
   /** Bookings without a document that this one probably belongs to. */
@@ -318,14 +539,17 @@ export class DocumentService {
       f,
     );
     const missing: string[] = [];
-    for (const i of items) if (!(await this.store.has(this.key(companyId, i.document.sha256)))) missing.push(i.document.id);
+    const row = new Map(documents.map((d) => [d.id, d]));
+    for (const i of items) {
+      const d = row.get(i.document.id)!;
+      if (!(d.archived ? await this.store.has(this.key(companyId, d.sha256)) : await this.source?.stat(d.sourcePath!))) missing.push(d.id);
+    }
     return { items, missing };
   }
 
   /** The file of an export item, or what is wrong with it. */
   async exportFile(companyId: string, item: ExportItem): Promise<Uint8Array | "missing" | "damaged"> {
-    const data = await this.store.get(this.key(companyId, item.document.sha256));
-    return data === undefined ? "missing" : sha256(data) === item.document.sha256 ? data : "damaged";
+    return this.bytes(companyId, await this.tx(companyId, (db) => this.one(db, companyId, item.document.id)));
   }
 
   async logExport(companyId: string, f: ExportFilter, files: number): Promise<void> {

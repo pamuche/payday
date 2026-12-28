@@ -309,6 +309,20 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
 | tenant isolation | another tenant gets 404 on every route |
 
+**[folders-api.test.ts](../packages/server/test/folders-api.test.ts)** — linked files (F2a, F2c) and watched folders (F5, D6), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| browsing | only below the shared folder: no way up, no symbolic links, no hidden or unfinished files |
+| linked files | linked without a copy; changed, lost, moved and restored files are noticed; a share that isn't mounted doesn't mark everything as lost |
+| GoBD | relaxed: a booking may have a linked file only; strict: the file is copied into the archive with its first booking, also after a switch from relaxed |
+| deleting | a deleted link leaves the file alone, and its watched folder doesn't bring it back |
+| watched folders | linked, copied or imported as bank statements, each file once; moved files are followed; unfinished files wait; unreadable files are named; the folder is never written to |
+| access | pause and stop; another tenant can't see or change a folder |
+| timer | folders are checked without anybody asking |
+
+Run: `make test-file F=packages/server/test/folders-api.test.ts`
+
 **[documents-api.test.ts](../packages/server/test/documents-api.test.ts)** — document archive (F1, F2, F2d) and export by period (F2e), on SQLite and Postgres
 
 | Test | What it protects |
@@ -614,6 +628,8 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 ### Browser tests — `tests/e2e/`
 
 **[documents.spec.ts](../tests/e2e/documents.spec.ts)** — Belege screen (F1, F2, F2d, F2e): add files, details, link the proposed booking, search and filter, export a zip with its index, delete; attach a file in the booking drawer, find bookings without a document in the journal. Run: `make e2e-test F=documents`
+
+**[folders.spec.ts](../tests/e2e/folders.spec.ts)** — linked files and watched folders (F2a, F5, D6): link files, settle a moved and a changed one; a watched folder brings documents in, names what it can't take, is paused and removed; a folder on the Bank screen imports statements. Run: `make e2e-test F=folders`
 
 **[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; strict: an anonymised GLS statement becomes drafts that get their Gegenkonto and are posted together; relaxed: it is posted at once, a payment booked by hand is linked, not booked twice, and the import is undone. Run: `make e2e-test F=bank`
 

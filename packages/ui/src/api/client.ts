@@ -616,6 +616,11 @@ export interface DocumentDto {
   amount?: string;
   partyId?: string;
   note?: string;
+  /** A copy lies in the archive; false: only linked. */
+  archived: boolean;
+  /** Where the linked file lies in the shared folder. */
+  sourcePath?: string;
+  sourceState?: "ok" | "changed" | "missing";
   bookings: LinkedBookingDto[];
 }
 export interface DocumentFieldsInput {
@@ -657,7 +662,48 @@ export function documentsApi(companyId: string) {
     proposals: (id: string) => api<(LinkedBookingDto & { amount: string })[]>(`${c}/${id}/proposals`),
     link: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links`, { method: "POST", body: { entryId } }),
     unlink: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links/${entryId}`, { method: "DELETE" }),
+    linkFiles: (paths: string[]) => api<{ path: string; document?: DocumentDto; existing?: boolean; issue?: BankIssueDto }[]>(`${c}/link-files`, { method: "POST", body: { paths } }),
+    findFile: (id: string) => api<DocumentDto>(`${c}/${id}/find-file`, { method: "POST", body: {} }),
+    takeChanged: (id: string) => api<DocumentDto>(`${c}/${id}/take-changed`, { method: "POST", body: {} }),
     exportPreview: (q: DocumentExportQuery) => api<{ files: number; withoutBooking: number; missing: number; names: string[] }>(`${c}/export/preview?${params(q)}`),
     exportZip: async (q: DocumentExportQuery) => (await raw(`${c}/export?${params(q)}`)).blob(),
+  };
+}
+
+// ---------------------------------------------------------------- watched folders (F5, D6)
+
+export type FolderAction = "link" | "copy" | "bank";
+export interface WatchedFolderDto {
+  id: string;
+  path: string;
+  action: FolderAction;
+  active: boolean;
+  problem?: string;
+  checkedAt?: string;
+  counts: { done: number; waiting: number; failed: number };
+  failed: { id: string; path: string; issue: BankIssueDto }[];
+}
+export interface FolderListingDto {
+  path: string;
+  folders: string[];
+  files: { path: string; size: number; mtime: string }[];
+  total: number;
+}
+export interface ScanResultDto {
+  documents: number;
+  imports: number;
+  failed: number;
+}
+
+export function foldersApi(companyId: string) {
+  const c = `/companies/${companyId}/folders`;
+  return {
+    browse: (path: string) => api<FolderListingDto>(`${c}/browse?${new URLSearchParams({ path })}`),
+    list: () => api<WatchedFolderDto[]>(c),
+    create: (path: string, action: FolderAction) => api<ScanResultDto>(c, { method: "POST", body: { path, action } }),
+    setActive: (id: string, active: boolean) => api<void>(`${c}/${id}`, { method: "PUT", body: { active } }),
+    remove: (id: string) => api<void>(`${c}/${id}`, { method: "DELETE" }),
+    scan: () => api<ScanResultDto>(`${c}/scan`, { method: "POST", body: {} }),
+    retry: (id: string) => api<ScanResultDto>(`${c}/${id}/retry`, { method: "POST", body: {} }),
   };
 }

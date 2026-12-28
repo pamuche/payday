@@ -59,6 +59,14 @@ export const GobdPolicy = {
   },
 
   /**
+   * Whether a file that is only linked (its original lies outside PayDay) needs a copy in the archive
+   * once it belongs to this booking: a change or loss outside must not break the books (PLAN F2c).
+   */
+  archivesLinkedFiles(mode: GobdMode, entry: Pick<PostedEntry, "hash">): boolean {
+    return mode === "strict" || entry.hash !== undefined;
+  },
+
+  /**
    * Whether a document may leave the archive. Not once it belonged to a booking posted in strict
    * mode, also when that link was taken back since.
    */

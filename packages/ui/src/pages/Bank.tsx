@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { bankApi, ledgerApi, type BankFileInput, type BankImportDto, type BankIssueDto, type ImportConfigDto, type ImportReportDto, type StoredBankTxDto } from "../api/client";
 import { ConfigEditor, ConfigList, type EditorStart } from "../bank/ImportConfigs";
 import { Inbox } from "../bank/Inbox";
+import { Folders } from "../documents/Folders";
 import { bookingsText, filterTransactions, toBase64, type StatusFilter } from "../bank/list";
 import { INPUT, ProblemNotice, TxTable, issueCodes, useLang } from "../bank/shared";
 import { formatCents } from "../booking/format";
@@ -75,6 +76,7 @@ function Bank({ companyId }: { companyId: string }) {
       <Inbox companyId={companyId} transactions={transactions.data} open={open.data} onMessage={setMessage} />
       <Transactions companyId={companyId} rows={transactions.data} banks={banks} />
       <History companyId={companyId} rows={imports.data} onMessage={setMessage} />
+      <Folders companyId={companyId} actions={["bank"]} onMessage={setMessage} />
       <ConfigList
         companyId={companyId}
         configs={configs.data}

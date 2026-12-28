@@ -115,6 +115,7 @@ export interface LedgerIssue {
     | "party"
     | "category"
     | "batch"
+    | "doc_not_archived"
     | "empty"
     | "amount"
     | "unknown_account"

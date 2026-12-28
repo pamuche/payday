@@ -4,7 +4,7 @@ import { documentsByEntry, filterDocuments, formatSize } from "../src/documents/
 
 // Document list: search, filter and which documents a booking has.
 const booking = (entryId: string) => ({ entryId, status: "posted" as const, date: "2026-03-14", text: "Strom März", number: 7, fiscalYear: "2026" });
-const doc = (id: string, o: Partial<DocumentDto> = {}): DocumentDto => ({ id, name: `${id}.pdf`, sha256: "", size: 1, mime: "application/pdf", createdAt: "2026-01-01", version: 1, bookings: [], ...o });
+const doc = (id: string, o: Partial<DocumentDto> = {}): DocumentDto => ({ id, name: `${id}.pdf`, sha256: "", size: 1, mime: "application/pdf", createdAt: "2026-01-01", version: 1, archived: true, bookings: [], ...o });
 const all = [doc("a", { amount: "11900", date: "2026-03-14", partyId: "p", bookings: [booking("e1"), booking("e2")] }), doc("b", { number: "R-7" })];
 const find = (q: string, f: "all" | "open" | "linked" = "all") => filterDocuments(all, q, f, (id) => (id === "p" ? "Stadtwerke" : undefined), "de").map((d) => d.id);
 

@@ -1,31 +1,20 @@
 import { Readable } from "node:stream";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { EXPORT_BASES, Money, UUID_V7_PATTERN, exportIndex, isIsoDate, type ExportFilter, type FileState } from "@payday/core";
-import { DocumentError, DocumentService, type DocumentFields, type DocumentRow, type DocumentStore } from "@payday/db";
-import { catalogOf, type LedgerRouteOptions } from "./ledger-routes.js";
+import { DOCUMENT_MAX_BYTES, EXPORT_BASES, Money, UUID_V7_PATTERN, exportIndex, isIsoDate, sniffDocument, type ExportFilter, type FileState } from "@payday/core";
+import { DocumentError, DocumentService, type DocumentFields, type DocumentRow } from "@payday/db";
+import { catalogOf } from "./ledger-routes.js";
+import type { FolderRouteOptions } from "./folder-routes.js";
 import { ZIP_MAX_BYTES, ZIP_MAX_FILES, zip, type ZipEntry } from "./zip.js";
 
 // Documents (Belege, PLAN F). Files are sent as they are (application/octet-stream). Amounts are cent strings.
 
-export const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
-
-/** The type by the first bytes, only for what the browser may show; everything else is a download. */
-export function sniffDocument(b: Uint8Array): string {
-  const head = Buffer.from(b.subarray(0, 12)).toString("latin1");
-  if (head.startsWith("%PDF-")) return "application/pdf";
-  if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
-  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
-  if (head.startsWith("RIFF") && head.slice(8) === "WEBP") return "image/webp";
-  return "application/octet-stream";
-}
-
 const plain = (d: DocumentRow) => ({ ...d, amount: d.amount?.cents.toString() });
 
-export function registerDocumentRoutes(app: FastifyInstance, opts: LedgerRouteOptions & { documents: DocumentStore | undefined }): void {
+export function registerDocumentRoutes(app: FastifyInstance, opts: FolderRouteOptions): void {
   const catalog = catalogOf(opts.data);
   const service = (req: FastifyRequest) => {
     if (!opts.documents) throw new DocumentError("doc_no_store", "no document store is configured (PAYDAY_DOCUMENTS_DIR)");
-    return new DocumentService(opts.db, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId }, catalog, opts.documents);
+    return new DocumentService(opts.db, { tenantId: req.tenantId!, companyIds: "*", deviceId: opts.deviceId }, catalog, opts.documents, opts.sourceOf(req.tenantId!));
   };
   const uuid = (v: unknown, name: string): string => {
     if (typeof v !== "string" || !UUID_V7_PATTERN.test(v)) throw new RangeError(`invalid ${name}`);
@@ -89,6 +78,25 @@ export function registerDocumentRoutes(app: FastifyInstance, opts: LedgerRouteOp
     reply.code(201).send(plain(await service(req).link(company(req), param(req, "id"), uuid((req.body as { entryId?: unknown } | undefined)?.entryId, "entryId")))),
   );
   app.delete(`${base}/:id/links/:entryId`, async (req) => plain(await service(req).unlink(company(req), param(req, "id"), param(req, "entryId"))));
+
+  // linked files (F2a)
+  app.post(`${base}/link-files`, async (req, reply) => {
+    const paths = (req.body as { paths?: unknown } | undefined)?.paths;
+    if (!Array.isArray(paths) || paths.length === 0 || paths.length > 500 || !paths.every((p) => typeof p === "string" && p !== "")) throw new RangeError("paths missing");
+    const results = [];
+    for (const path of paths as string[]) {
+      try {
+        const r = await service(req).linkFile(company(req), path);
+        results.push({ path, document: plain(r.document), existing: r.existing });
+      } catch (e) {
+        if (!(e instanceof DocumentError)) throw e;
+        results.push({ path, issue: e.issue });
+      }
+    }
+    return reply.code(201).send(results);
+  });
+  app.post(`${base}/:id/find-file`, async (req) => plain(await service(req).findMoved(company(req), param(req, "id"))));
+  app.post(`${base}/:id/take-changed`, async (req) => plain(await service(req).takeChanged(company(req), param(req, "id"))));
 
   // ---------------------------------------------------------------- export by period (F2e)
 

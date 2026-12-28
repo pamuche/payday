@@ -747,6 +747,19 @@ export class LedgerService {
       ]);
       await this.repo.logChange(db, companyId, "document_link", id, 1, "insert");
     }
+    await this.requireArchived(db, companyId, to);
+  }
+
+  /** A booking in the hash chain keeps its documents in the archive, never only as a link to a file outside (F2c). */
+  private async requireArchived(db: Db, companyId: string, entryId: string): Promise<void> {
+    const [d] = await db.all<Row>(
+      `SELECT d.name FROM document_link l JOIN document d ON d.id = l.document_id JOIN journal_entry e ON e.id = l.entry_id
+        WHERE l.entry_id = ? AND l.company_id = ? AND l.removed_at IS NULL AND d.archived = 0 AND e.hash IS NOT NULL LIMIT 1`,
+      [entryId, companyId],
+    );
+    if (!d) return;
+    const message = `the document ${String(d.name)} is only linked and has no copy in the archive yet`;
+    throw new LedgerError(message, [{ code: "doc_not_archived", message, params: { name: String(d.name) } }]);
   }
 
   private async postIn(db: Db, companyId: string, draft: EntryDraft, ctx: PostingContext): Promise<StoredEntry> {
@@ -918,6 +931,7 @@ export class LedgerService {
       data: { number, fiscalYear: fy.label, reverses: p.reverses ?? null },
     });
     await this.assignPersonalAccounts(db, companyId, p.lines, ctx.chart.roles);
+    await this.requireArchived(db, companyId, p.id);
     return { ...posted, status: "posted" };
   }
 

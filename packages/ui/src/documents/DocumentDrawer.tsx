@@ -10,6 +10,7 @@ import { CloseIcon } from "../components/IconButton";
 import { SearchField } from "../components/SearchField";
 import { Button } from "../components/ui";
 import { formatDateText } from "../dates";
+import { SourceNotice } from "./SourceNotice";
 import { DocumentView, formatSize, saveBlob, useRefreshDocuments } from "./shared";
 
 const FOUND = 10;
@@ -17,7 +18,7 @@ const FOUND = 10;
 export const bookingNo = (b: LinkedBookingDto, draft: string) => (b.number === undefined ? draft : `${b.fiscalYear}/${b.number}`);
 
 /** One document: the file, its details, its bookings. */
-export function DocumentDrawer({ companyId, document: d, onClose, onMessage }: { companyId: string; document: DocumentDto; onClose: () => void; onMessage: (m: string) => void }) {
+export function DocumentDrawer({ companyId, document: d, onClose, onReplaced, onMessage }: { companyId: string; document: DocumentDto; onClose: () => void; onReplaced: (id: string) => void; onMessage: (m: string) => void }) {
   const { t } = useTranslation();
   const lang = useLang();
   const api = documentsApi(companyId);
@@ -52,7 +53,8 @@ export function DocumentDrawer({ companyId, document: d, onClose, onMessage }: {
       </header>
       <div className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
         <ProblemNotice error={problem ?? download.error ?? remove.error} />
-        <DocumentView companyId={companyId} document={d} onError={setProblem} />
+        {d.sourcePath !== undefined && <SourceNotice companyId={companyId} document={d} onReplaced={onReplaced} onMessage={onMessage} />}
+        <DocumentView key={`${d.sourceState}`} companyId={companyId} document={d} onError={setProblem} />
         <Fields key={d.version} companyId={companyId} document={d} onSaved={() => onMessage(t("documents.saved"))} />
         <Bookings companyId={companyId} document={d} onMessage={onMessage} />
         <div className="flex flex-wrap gap-2 border-t border-border pt-3">

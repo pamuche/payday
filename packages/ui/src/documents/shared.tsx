@@ -24,15 +24,18 @@ export function documentsByEntry(documents: readonly DocumentDto[]): Map<string,
   return out;
 }
 
-export type DocumentFilter = "all" | "open" | "linked";
+export type DocumentFilter = "all" | "open" | "linked" | "problem";
+
+/** The linked file was changed or is gone. */
+export const hasProblem = (d: DocumentDto) => d.sourceState === "changed" || d.sourceState === "missing";
 
 /** Every word must match name, number, contact, note, date, amount or a booking. */
 export function filterDocuments(rows: readonly DocumentDto[], q: string, filter: DocumentFilter, partner: (id: string) => string | undefined, lang: "de" | "en"): DocumentDto[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return rows.filter((d) => {
-    if (filter !== "all" && (filter === "open") !== (d.bookings.length === 0)) return false;
+    if (filter === "problem" ? !hasProblem(d) : filter !== "all" && (filter === "open") !== (d.bookings.length === 0)) return false;
     const text = [
-      d.name, d.number, d.note, d.partyId && partner(d.partyId), d.date, d.date && formatDateText(d.date, lang), d.amount && formatCents(d.amount, lang),
+      d.name, d.sourcePath, d.number, d.note, d.partyId && partner(d.partyId), d.date, d.date && formatDateText(d.date, lang), d.amount && formatCents(d.amount, lang),
       ...d.bookings.map((b) => `${b.fiscalYear ?? ""}/${b.number ?? ""} ${b.text}`),
     ].join(" ").toLowerCase();
     return words.every((w) => text.includes(w));

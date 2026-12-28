@@ -921,7 +921,17 @@
     "doc_protected": "The document belonged to a finally posted booking and must be kept (GoBD).",
     "doc_no_store": "No folder for documents is set up on the server (PAYDAY_DOCUMENTS_DIR).",
     "doc_export_empty": "There are no documents in this period.",
-    "doc_export_large": "Too many documents for one ZIP file. Please choose a shorter period."
+    "doc_export_large": "Too many documents for one ZIP file. Please choose a shorter period.",
+    "folder_none": "No folder is shared with PayDay on the server (PAYDAY_FILES).",
+    "folder_missing": "The folder can't be reached.",
+    "folder_exists": "This folder is watched already.",
+    "folder_file_refused": "The file couldn't be taken over.",
+    "doc_source_missing": "The linked file “{{path}}” can't be reached.",
+    "doc_source_changed": "The linked file “{{path}}” has a different content than when it was linked.",
+    "doc_not_found": "No file with this content was found in the shared folder.",
+    "doc_not_linked": "The document is not linked to a file.",
+    "doc_known": "The new content is a document of its own already.",
+    "doc_not_archived": "The document “{{name}}” is only linked and not copied into the archive yet. Click “Check now” under “Documents”, then post again."
   },
   "documents": {
     "title": "Documents",
@@ -942,7 +952,8 @@
       "label": "Show documents",
       "all": "All",
       "open": "Without booking",
-      "linked": "With booking"
+      "linked": "With booking",
+      "problem": "With a problem"
     },
     "colName": "File",
     "colDate": "Document date",
@@ -989,6 +1000,60 @@
     "exportCount_other": "{{count}} documents",
     "exportWithout": "{{n}} of them without a booking",
     "exportMissing": "{{n}} file(s) are missing in the archive; the list names them.",
-    "run": "Download ZIP"
+    "run": "Download ZIP",
+    "source": {
+      "linkedFile": "Linked: {{path}}",
+      "linkedCopy": "Linked: {{path}} · copy in the archive",
+      "onlyLinked": "only linked",
+      "state": {
+        "changed": "file changed",
+        "missing": "file missing"
+      },
+      "changedHint": "The linked file has a different content now.",
+      "changedArchived": "The document still shows the copy in the archive. “Take over” adds the new content as a document of its own.",
+      "changedLinked": "“Take over” replaces the document with the new content; details and bookings stay.",
+      "take": "Take over the new content",
+      "taken": "The new content was taken over.",
+      "missingHint": "The linked file is no longer in its place.",
+      "find": "Search for the file",
+      "found": "Found: {{path}}"
+    }
+  },
+  "folders": {
+    "title": "Watched folders",
+    "titleBank": "Folders for bank statements",
+    "hint": "PayDay looks for new files about every minute. Your files are only read, never changed, moved or deleted.",
+    "hintBank": "New statements in these folders are imported without a preview and booked like any import. Every import can be undone.",
+    "none": "No folder set up.",
+    "add": "Add a folder",
+    "checkNow": "Check now",
+    "root": "Shared folder",
+    "up": "One level up",
+    "empty": "There are no files here.",
+    "action": "New files",
+    "link": "link (the file stays in the folder)",
+    "copy": "copy into the archive",
+    "bank": "import as a bank statement",
+    "watch": "Watch this folder",
+    "watchCount": "{{n}} files are in it already and will be taken over now.",
+    "chooseFolder": "Open the folder you want to watch.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "paused",
+    "remove": "Remove",
+    "removeConfirm": "Really remove",
+    "removed": "The folder {{path}} is no longer watched. Documents and imports stay.",
+    "done": "{{n}} taken over",
+    "waiting": "{{n}} waiting",
+    "failedN": "{{n}} not taken over",
+    "retry": "Try again",
+    "checked": "last checked {{time}}",
+    "result": "Checked: {{documents}} new documents, {{imports}} imports, {{failed}} files not taken over.",
+    "pick": "Link from a folder",
+    "pickHint": "The files stay where they are; PayDay remembers place and content.",
+    "linkRun": "Link {{n}} files",
+    "linked": "{{n}} document(s) linked.",
+    "selectAll": "Select all",
+    "shared": "PayDay only sees the shared folder on the server. PAYDAY_FILES decides which one that is."
   }
 }

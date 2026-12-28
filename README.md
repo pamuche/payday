@@ -81,7 +81,7 @@ cp .env.example .env      # set real passwords first
 docker compose up -d --build
 ```
 
-Opens at <https://localhost> (Caddy, local certificate). Documents (Belege) are files in the volume `documents`, not in the database: back up both. Hardening, logins and backups follow in M6.
+Opens at <https://localhost> (Caddy, local certificate). Documents (Belege) are files in the volume `documents`, not in the database: back up both. To link files or watch a folder, set `PAYDAY_FILES` in `.env` to a folder on this machine (default `./files`, mounted read-only); linked files are not in the volume, so back up that folder too. Hardening, logins and backups follow in M6.
 
 ## Project layout
 

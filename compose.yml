@@ -9,7 +9,10 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PAYDAY_LOG_LEVEL: ${PAYDAY_LOG_LEVEL:-info}
     # the document archive: belongs into every backup, together with the database
-    volumes: [documents:/var/lib/payday/documents]
+    # PAYDAY_FILES: a folder on this machine whose files PayDay may link and watch, read only
+    volumes:
+      - documents:/var/lib/payday/documents
+      - ${PAYDAY_FILES:-./files}:/files:ro
     depends_on: { postgres: { condition: service_healthy } }
     restart: unless-stopped
 

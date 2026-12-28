@@ -11,8 +11,10 @@ x-node: &node
   image: payday-dev-toolbox
   user: "${PAYDAY_UID:-1000}:${PAYDAY_GID:-1000}"
   working_dir: /workspace
-  volumes: [".:/workspace"]
+  # PAYDAY_FILES (in .env): a folder of yours whose files PayDay may link and watch, read only
+  volumes: [".:/workspace", "${PAYDAY_FILES:-./files}:/files:ro"]
   environment: &node-env
+    PAYDAY_FILES_DIR: /files
     HOME: /tmp
     DATABASE_URL: postgres://payday:payday@postgres:5432/payday
     # document archive of the dev database (gitignored)
@@ -94,6 +96,7 @@ services:
       DATABASE_URL: ""
       PAYDAY_SQLITE: /tmp/payday-e2e.sqlite
       PAYDAY_DOCUMENTS_DIR: /tmp/payday-e2e-documents
+      PAYDAY_FILES_DIR: /workspace/.data/e2e-files
       PAYDAY_DEVICE_ID: e2e
     depends_on:
       install: { condition: service_completed_successfully }

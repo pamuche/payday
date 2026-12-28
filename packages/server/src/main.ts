@@ -2,6 +2,7 @@ import { AdminRepo, PgDb, SqliteDb, migrate } from "@payday/db";
 import { loadBundleOrThrow } from "@payday/data";
 import { readAllData } from "@payday/data/fs";
 import { buildApp } from "./app.js";
+import { ensureFolder } from "./folder-routes.js";
 
 const version = process.env.PAYDAY_VERSION ?? "0.0.0-dev";
 const port = Number(process.env.PORT ?? 3000);
@@ -16,6 +17,9 @@ const deviceId = process.env.PAYDAY_DEVICE_ID ?? "server";
 const localTenantId =
   process.env.PAYDAY_MULTI_TENANT === "1" ? undefined : await new AdminRepo(db, deviceId).ensureLocalTenant("Lokal");
 
+const filesDir = process.env.PAYDAY_FILES_DIR;
+if (filesDir) ensureFolder(filesDir);
+
 const app = await buildApp({
   version,
   db,
@@ -23,6 +27,7 @@ const app = await buildApp({
   data: loadBundleOrThrow(readAllData(process.env.PAYDAY_DATA_DIR, process.env.PAYDAY_CHARTS_DIR)),
   deviceId,
   documentsDir: process.env.PAYDAY_DOCUMENTS_DIR ?? "payday-documents",
+  ...(filesDir ? { filesDir, watchSeconds: Number(process.env.PAYDAY_WATCH_SECONDS ?? 60) } : {}),
   ...(localTenantId ? { localTenantId } : {}),
   ...(process.env.PAYDAY_UI_DIR ? { uiDir: process.env.PAYDAY_UI_DIR } : {}),
   logLevel: process.env.PAYDAY_LOG_LEVEL ?? "info",

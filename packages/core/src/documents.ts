@@ -19,6 +19,19 @@ export function guessFromName(name: string): { date?: IsoDate; amount?: Money } 
   return { ...(date ? { date } : {}), ...(amount ? { amount: Money.parse(amount) } : {}) };
 }
 
+/** The type by the first bytes, only for what the browser may show; everything else is a download. */
+export function sniffDocument(b: Uint8Array): string {
+  const head = String.fromCharCode(...b.subarray(0, 12));
+  if (head.startsWith("%PDF-")) return "application/pdf";
+  if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (head.startsWith("RIFF") && head.slice(8) === "WEBP") return "image/webp";
+  return "application/octet-stream";
+}
+
+/** Largest document: uploaded, linked or found in a watched folder. */
+export const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
+
 export interface DocumentFacts {
   date?: IsoDate;
   amount?: Money;

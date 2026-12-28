@@ -921,7 +921,17 @@
     "doc_protected": "Der Beleg gehörte zu einer festgeschriebenen Buchung und muss aufbewahrt werden (GoBD).",
     "doc_no_store": "Auf dem Server ist kein Ordner für Belege eingerichtet (PAYDAY_DOCUMENTS_DIR).",
     "doc_export_empty": "In diesem Zeitraum gibt es keine Belege.",
-    "doc_export_large": "Zu viele Belege für eine ZIP-Datei. Bitte einen kürzeren Zeitraum wählen."
+    "doc_export_large": "Zu viele Belege für eine ZIP-Datei. Bitte einen kürzeren Zeitraum wählen.",
+    "folder_none": "Auf dem Server ist kein Ordner für PayDay freigegeben (PAYDAY_FILES).",
+    "folder_missing": "Der Ordner ist nicht erreichbar.",
+    "folder_exists": "Dieser Ordner wird schon überwacht.",
+    "folder_file_refused": "Die Datei konnte nicht übernommen werden.",
+    "doc_source_missing": "Die verknüpfte Datei „{{path}}“ ist nicht erreichbar.",
+    "doc_source_changed": "Die verknüpfte Datei „{{path}}“ hat einen anderen Inhalt als beim Verknüpfen.",
+    "doc_not_found": "Im freigegebenen Ordner gibt es keine Datei mit diesem Inhalt.",
+    "doc_not_linked": "Der Beleg ist mit keiner Datei verknüpft.",
+    "doc_known": "Der neue Inhalt ist schon ein eigener Beleg.",
+    "doc_not_archived": "Der Beleg „{{name}}“ ist nur verknüpft und noch nicht ins Archiv kopiert. Klicken Sie unter „Belege“ auf „Jetzt prüfen“ und buchen Sie dann erneut."
   },
   "documents": {
     "title": "Belege",
@@ -942,7 +952,8 @@
       "label": "Belege anzeigen",
       "all": "Alle",
       "open": "Ohne Buchung",
-      "linked": "Mit Buchung"
+      "linked": "Mit Buchung",
+      "problem": "Mit Problem"
     },
     "colName": "Datei",
     "colDate": "Belegdatum",
@@ -989,6 +1000,60 @@
     "exportCount_other": "{{count}} Belege",
     "exportWithout": "davon {{n}} ohne Buchung",
     "exportMissing": "{{n}} Datei(en) fehlen im Archiv; die Liste nennt sie.",
-    "run": "ZIP herunterladen"
+    "run": "ZIP herunterladen",
+    "source": {
+      "linkedFile": "Verknüpft: {{path}}",
+      "linkedCopy": "Verknüpft: {{path}} · Kopie im Archiv",
+      "onlyLinked": "nur verknüpft",
+      "state": {
+        "changed": "Datei geändert",
+        "missing": "Datei fehlt"
+      },
+      "changedHint": "Die verknüpfte Datei hat jetzt einen anderen Inhalt.",
+      "changedArchived": "Der Beleg zeigt weiter die Kopie aus dem Archiv. „Übernehmen“ legt den neuen Inhalt als eigenen Beleg an.",
+      "changedLinked": "„Übernehmen“ ersetzt den Beleg durch den neuen Inhalt; Angaben und Buchungen bleiben.",
+      "take": "Neuen Inhalt übernehmen",
+      "taken": "Der neue Inhalt ist übernommen.",
+      "missingHint": "Die verknüpfte Datei liegt nicht mehr an ihrem Ort.",
+      "find": "Datei suchen",
+      "found": "Gefunden: {{path}}"
+    }
+  },
+  "folders": {
+    "title": "Überwachte Ordner",
+    "titleBank": "Ordner für Kontoauszüge",
+    "hint": "PayDay schaut etwa jede Minute nach neuen Dateien. Ihre Dateien werden nur gelesen, nie geändert, verschoben oder gelöscht.",
+    "hintBank": "Neue Kontoauszüge in diesen Ordnern werden ohne Vorschau importiert und wie jeder Import gebucht. Jeder Import lässt sich rückgängig machen.",
+    "none": "Kein Ordner eingerichtet.",
+    "add": "Ordner hinzufügen",
+    "checkNow": "Jetzt prüfen",
+    "root": "Freigegebener Ordner",
+    "up": "Eine Ebene höher",
+    "empty": "Hier liegen keine Dateien.",
+    "action": "Neue Dateien",
+    "link": "verknüpfen (Datei bleibt im Ordner)",
+    "copy": "ins Archiv kopieren",
+    "bank": "als Kontoauszug importieren",
+    "watch": "Diesen Ordner überwachen",
+    "watchCount": "{{n}} Dateien liegen schon darin und werden gleich übernommen.",
+    "chooseFolder": "Öffnen Sie den Ordner, der überwacht werden soll.",
+    "pause": "Anhalten",
+    "resume": "Fortsetzen",
+    "paused": "angehalten",
+    "remove": "Entfernen",
+    "removeConfirm": "Wirklich entfernen",
+    "removed": "Der Ordner {{path}} wird nicht mehr überwacht. Belege und Importe bleiben.",
+    "done": "{{n}} übernommen",
+    "waiting": "{{n}} warten noch",
+    "failedN": "{{n}} nicht übernommen",
+    "retry": "Erneut versuchen",
+    "checked": "zuletzt geprüft {{time}}",
+    "result": "Geprüft: {{documents}} neue Belege, {{imports}} Importe, {{failed}} Dateien nicht übernommen.",
+    "pick": "Aus Ordner verknüpfen",
+    "pickHint": "Die Dateien bleiben, wo sie sind; PayDay merkt sich Ort und Inhalt.",
+    "linkRun": "{{n}} Dateien verknüpfen",
+    "linked": "{{n}} Beleg(e) verknüpft.",
+    "selectAll": "Alle auswählen",
+    "shared": "PayDay sieht nur den freigegebenen Ordner auf dem Server. Welcher das ist, legt PAYDAY_FILES fest."
   }
 }

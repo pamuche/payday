@@ -6,6 +6,7 @@ import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
 import { FileDocumentStore } from "./document-store.js";
 import { registerDocumentRoutes } from "./document-routes.js";
+import { registerFolderRoutes, sourcesIn, watchFolders } from "./folder-routes.js";
 import { registerBankRoutes } from "./bank-routes.js";
 import { registerInboxRoutes } from "./inbox-routes.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
@@ -24,6 +25,10 @@ export interface AppOptions {
   localTenantId?: string;
   /** Folder of the document archive (Belege); without it documents are refused. */
   documentsDir?: string;
+  /** The folder whose files may be linked and watched (read only); without it both are refused. */
+  filesDir?: string;
+  /** Check linked files and watched folders every … seconds; without it only on request. */
+  watchSeconds?: number;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
   /** Where logs go (tests pass a stream to capture them). */
@@ -122,7 +127,17 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     registerLedgerRoutes(app, routes); // also sets the error handler
     registerBankRoutes(app, routes);
     registerInboxRoutes(app, routes);
-    registerDocumentRoutes(app, { ...routes, documents: opts.documentsDir ? new FileDocumentStore(opts.documentsDir) : undefined });
+    const files = {
+      ...routes,
+      documents: opts.documentsDir ? new FileDocumentStore(opts.documentsDir) : undefined,
+      sourceOf: sourcesIn(opts.filesDir, opts.localTenantId),
+    };
+    registerDocumentRoutes(app, files);
+    registerFolderRoutes(app, files);
+    if (opts.watchSeconds && opts.filesDir && opts.documentsDir) {
+      const stop = watchFolders(files, opts.watchSeconds, (e) => app.log.error(e));
+      app.addHook("onClose", stop);
+    }
   }
 
   if (opts.uiDir) {

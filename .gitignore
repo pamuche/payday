@@ -16,6 +16,10 @@ test-results/
 /kontenrahmen/*
 !/kontenrahmen/README.md
 
+# files shared with PayDay by default (PAYDAY_FILES)
+/files/*
+!/files/.gitkeep
+
 # document archive of the dev server
 /.data/
 payday-documents/

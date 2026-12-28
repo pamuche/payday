@@ -12,7 +12,8 @@ import { SearchField } from "../components/SearchField";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { formatDateText } from "../dates";
 import { DocumentDrawer, bookingNo } from "../documents/DocumentDrawer";
-import { DOCUMENT_MAX_BYTES, filterDocuments, saveBlob, useDocuments, useRefreshDocuments, type DocumentFilter } from "../documents/shared";
+import { FilePicker, Folders } from "../documents/Folders";
+import { DOCUMENT_MAX_BYTES, filterDocuments, hasProblem, saveBlob, useDocuments, useRefreshDocuments, type DocumentFilter } from "../documents/shared";
 import { DRAWER_SPACE } from "../entry/EntryDrawer";
 import { useFiscalYear } from "../fiscal-year";
 import { issueText } from "../issues";
@@ -43,10 +44,11 @@ function Documents({ companyId }: { companyId: string }) {
   const current = documents.data.find((d) => d.id === open);
   return (
     <div className={`flex flex-col gap-4 ${current ? DRAWER_SPACE : ""}`}>
-      {current && <DocumentDrawer key={current.id} companyId={companyId} document={current} onClose={() => setOpen(undefined)} onMessage={setMessage} />}
+      {current && <DocumentDrawer key={current.id} companyId={companyId} document={current} onClose={() => setOpen(undefined)} onReplaced={setOpen} onMessage={setMessage} />}
       {message && <div data-testid="documents-message"><Notice>{message}</Notice></div>}
       <Upload companyId={companyId} onMessage={setMessage} onAdded={setOpen} />
       <List companyId={companyId} rows={documents.data} open={open} onOpen={(id) => { setMessage(undefined); setOpen(id); }} />
+      <Folders companyId={companyId} actions={["link", "copy"]} onMessage={setMessage} />
       <Export companyId={companyId} />
     </div>
   );
@@ -65,6 +67,7 @@ function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessag
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState<{ n: number; total: number }>();
   const [failed, setFailed] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
   const send = async (files: File[]) => {
     if (files.length === 0 || progress) return;
     onMessage(undefined);
@@ -96,7 +99,7 @@ function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessag
     setOver(on);
   };
   return (
-    <Panel title={t("documents.upload")}>
+    <Panel title={t("documents.upload")} actions={<Button data-testid="document-pick" aria-expanded={picking} onClick={() => setPicking((x) => !x)}>{t("folders.pick")}</Button>}>
       <div
         data-testid="document-drop"
         className={`rounded-sm border border-dashed p-4 ${over ? "border-accent bg-accent-soft" : "border-border-strong"}`}
@@ -113,6 +116,17 @@ function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessag
         </label>
         <p className="mt-2 text-xs text-muted">{t("documents.dropHint")}</p>
       </div>
+      {picking && (
+        <FilePicker
+          companyId={companyId}
+          onClose={() => setPicking(false)}
+          onLinked={(n, problems) => {
+            setFailed(problems);
+            if (n > 0) onMessage(t("folders.linked", { n }));
+            if (problems.length === 0) setPicking(false);
+          }}
+        />
+      )}
       {failed.length > 0 && <div data-testid="document-failed" className="mt-3"><Notice tone="error">{failed.join(" · ")}</Notice></div>}
     </Panel>
   );
@@ -134,7 +148,7 @@ function List({ companyId, rows, open, onOpen }: { companyId: string; rows: Docu
       ) : (
         <>
           <div role="radiogroup" aria-label={t("documents.filter.label")} className="mb-3 flex flex-wrap gap-1">
-            {(["all", "open", "linked"] as const).map((f) => (
+            {(["all", "open", "linked", ...(rows.some(hasProblem) || filter === "problem" ? ["problem" as const] : [])] as const).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -166,6 +180,11 @@ function List({ companyId, rows, open, onOpen }: { companyId: string; rows: Docu
                       <td className="whitespace-nowrap py-1 pr-3">{d.date ? formatDateText(d.date, lang) : ""}</td>
                       <td className="py-1 pr-3">
                         <button type="button" data-testid="document-open" className="break-all text-left underline-offset-2 hover:underline">{d.name}</button>
+                        {d.sourcePath !== undefined && (
+                          <span data-testid="document-source" className={`block text-xs ${hasProblem(d) ? "text-danger" : "text-muted"}`}>
+                            {[d.sourceState !== "ok" && d.sourceState ? t(`documents.source.state.${d.sourceState}`) : "", d.archived ? "" : t("documents.source.onlyLinked")].filter(Boolean).join(" · ")}
+                          </span>
+                        )}
                       </td>
                       <td className="py-1 pr-3">{d.partyId ? names.get(d.partyId) : ""}</td>
                       <td className="py-1 pr-3">{d.number}</td>
