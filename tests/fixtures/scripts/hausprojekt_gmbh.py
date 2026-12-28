@@ -47,6 +47,8 @@ UNUSUAL = {
     ("dietz", 2026, 12): [("2026-12-15", 200)],  # part of it is open at the end of 2026
     ("greve", 2026, 12): [],  # open at the end of 2026
 }
+# living space in m²: the key for the yearly Nebenkosten settlement
+AREA = {"albrecht": 52, "bayram": 58, "castro": 68, "dietz": 44, "engel": 80, "fofana": 60, "greve": 50, "haddad": 73, "ivanova": 64, "jansen": 47, "koller": 76}
 NK_INCREASE = {2023: 0, 2024: 20, 2025: 20, 2026: 25}  # euros per month on top, after the heating prices rose
 
 # key, name, interest in percent, deposits, withdrawals, interest paid out in January
@@ -127,7 +129,8 @@ def rents() -> None:
                 r, n = rent + (increase if y >= 2025 else 0), nk + NK_INCREASE[y]
                 # the rent is due on the 1st; the house is bought on 2 January 2023, the first rents come after that
                 first = date(y, m, 3 if (y, m) == (2023, 1) else 1)
-                book(first, f"Miete {m:02d}/{y} {name}", [(RECEIVABLE, rent_acc[key], r * 100), (RECEIVABLE, nk_acc[key], n * 100)], key, order=0)
+                book(first, f"Miete {m:02d}/{y} {name}", [(RECEIVABLE, rent_acc[key], r * 100)], key, order=0)
+                book(first, f"Nebenkosten {m:02d}/{y} {name}", [(RECEIVABLE, nk_acc[key], n * 100)], key, order=0)
                 usual = date(y, m, 28 if (key, m) == ("dietz", 5) else max(day, first.day))  # one late payment a year
                 rest = r + n
                 for d, euros in UNUSUAL.get((key, y, m), [(usual.isoformat(), None)]):
@@ -222,6 +225,32 @@ def suppliers() -> None:
         pay(date.fromisoformat(d), text, COST["repair"], cents, who)
 
 
+# costs the tenants bear; not telephone, bank, annual accounts and repairs
+SHARED = [COST[k] for k in ("waerme", "strom", "wasser", "abfall", "grundsteuer", "strasse")] + ["6330", "6400"]
+
+
+def nebenkosten() -> None:
+    """31 December: each tenant's share of the year's costs (by living space) against what was asked for in advance."""
+    for y in YEARS:
+        movements = [(a, b, c, who) for d, _, _, lines, who in bookings if d.year == y for a, b, c in lines]
+        costs = sum(c * ((a in SHARED) - (b in SHARED)) for a, b, c, _ in movements)
+        exact = {k: Fraction(costs * m2, sum(AREA.values())) for k, m2 in AREA.items()}
+        share = {k: int(x) for k, x in exact.items()}
+        # the cents lost by rounding down go to the largest remainders
+        for k in sorted(exact, key=lambda k: share[k] - exact[k])[: costs - sum(share.values())]:
+            share[k] += 1
+        for key, name, *_ in TENANTS:
+            advance = sum(c for _, b, c, _ in movements if b == nk_acc[key])
+            due = share[key] - advance
+            kind = "Nachzahlung" if due > 0 else "Guthaben"
+            claim = (RECEIVABLE, nk_acc[key], due) if due > 0 else (nk_acc[key], RECEIVABLE, -due)
+            book(date(y, 12, 31), f"Nebenkostenabrechnung {y} {name}: {kind}", [claim], key, order=10)
+            if y + 1 in YEARS:
+                paid = (BANK, RECEIVABLE, due) if due > 0 else (RECEIVABLE, BANK, -due)
+                book(date(y + 1, 3, 20), f"{kind} Nebenkosten {y} {name}", [paid], key)
+        print(y, "Nebenkosten", costs / 100, "settled", sum(share.values()) / 100)
+
+
 def depreciation() -> None:
     cost = 825_000_00 + 61_500_00
     for y in YEARS:
@@ -271,7 +300,7 @@ def receivables() -> list[tuple]:
 
 
 def main() -> None:
-    for part in (founding, rents, bank_credit, direct_loans, suppliers, depreciation):
+    for part in (founding, rents, bank_credit, direct_loans, suppliers, nebenkosten, depreciation):
         part()
     bookings.sort(key=lambda b: (b[0], b[1]))
     cash, low = 0, None

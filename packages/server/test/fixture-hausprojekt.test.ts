@@ -10,7 +10,7 @@ import { buildApp } from "../src/app.js";
 import { fixtureCompanies, loadFixtureCompany } from "../src/fixtures.js";
 import { harnesses } from "../../db/test/harness.js";
 
-// Hausprojekt GmbH (2023 to 2026, SKR04, GoBD strict): 11 tenants with their Forderungen, a bank loan, 20 Direktdarlehen. And
+// Hausprojekt GmbH (2023 to 2026, SKR04, GoBD relaxed): 11 tenants with their Forderungen and Nebenkosten settlement, a bank loan, 20 Direktdarlehen. And
 // what the loader needs for it: own accounts and split bookings.
 const root = fileURLToPath(new URL("../../../tests/fixtures/", import.meta.url));
 const data = loadBundleOrThrow(readAllData());
@@ -81,10 +81,17 @@ for (const h of harnesses) {
           const collective = (await susa(2023, y)).find((x) => x[0] === data.charts.get("skr04-2027")!.roles.forderungen_ll);
           expect(collective?.[4], `Forderungen ${y}`).toBe(receivables.at(-1)![i + 2]);
         }
-        const rents = ((await get(`/${co}/entries?text=${encodeURIComponent("Miete 01/2024")}`)) as Entry[]).filter((e) => e.text.startsWith("Miete ")).map((e) => e.lines);
-        expect(rents).toHaveLength(11);
-        expect(rents.every((l) => l.length === 3)).toBe(true); // Forderung, rent, Nebenkosten
-        expect(new Set(rents.flatMap((l) => l.slice(1).map((x) => x.account))).size).toBe(22);
+        const claims = ((await get(`/${co}/entries?text=${encodeURIComponent("01/2024")}`)) as Entry[]).filter((e) => /^(Miete|Nebenkosten) /.test(e.text));
+        expect(claims).toHaveLength(22); // rent and Nebenkosten per tenant
+        expect(new Set(claims.map((e) => e.lines[1]!.account)).size).toBe(22);
+        // after the settlement the tenants have borne exactly the shared costs of the year
+        const shared = ["6321", "6326", "6327", "6328", "6330", "6341", "6342", "6400"];
+        for (const y of [2023, 2024, 2025, 2026]) {
+          const rows = await susa(y, y);
+          const sum = (wanted: (a: string) => boolean) => rows.filter((x) => wanted(x[0]!)).reduce((s, x) => s + BigInt(x[4]!), 0n);
+          expect(-sum((a) => a >= "4021" && a <= "4031"), `Nebenkosten ${y}`).toBe(sum((a) => shared.includes(a)));
+        }
+        expect((await get(`/${co}/config`)).gobdMode).toBe("relaxed");
       },
       90_000,
     );
