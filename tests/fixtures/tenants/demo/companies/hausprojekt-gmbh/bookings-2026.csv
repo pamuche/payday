@@ -1,37 +1,48 @@
 nr;date;text;debit;credit;gross;tax_code;partner
-1;2026-01-01;Miete 01/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-2;2026-01-01;Nebenkosten 01/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-3;2026-01-01;Miete 01/2026 Deniz Bayram;1200;4002;535,00;;bayram
-4;2026-01-01;Nebenkosten 01/2026 Deniz Bayram;1200;4022;195,00;;bayram
-5;2026-01-01;Miete 01/2026 Lucia Castro;1200;4003;630,00;;castro
-6;2026-01-01;Nebenkosten 01/2026 Lucia Castro;1200;4023;220,00;;castro
-7;2026-01-01;Miete 01/2026 Paul Dietz;1200;4004;405,00;;dietz
-8;2026-01-01;Nebenkosten 01/2026 Paul Dietz;1200;4024;155,00;;dietz
-9;2026-01-01;Miete 01/2026 Rosa Engel;1200;4005;740,00;;engel
-10;2026-01-01;Nebenkosten 01/2026 Rosa Engel;1200;4025;255,00;;engel
-11;2026-01-01;Miete 01/2026 Amadou Fofana;1200;4006;555,00;;fofana
-12;2026-01-01;Nebenkosten 01/2026 Amadou Fofana;1200;4026;200,00;;fofana
-13;2026-01-01;Miete 01/2026 Hanne Greve;1200;4007;460,00;;greve
-14;2026-01-01;Nebenkosten 01/2026 Hanne Greve;1200;4027;175,00;;greve
-15;2026-01-01;Miete 01/2026 Samir Haddad;1200;4008;675,00;;haddad
-16;2026-01-01;Nebenkosten 01/2026 Samir Haddad;1200;4028;235,00;;haddad
-17;2026-01-01;Miete 01/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-18;2026-01-01;Nebenkosten 01/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-19;2026-01-01;Miete 01/2026 Okka Jansen;1200;4010;430,00;;jansen
-20;2026-01-01;Nebenkosten 01/2026 Okka Jansen;1200;4030;165,00;;jansen
-21;2026-01-01;Miete 01/2026 Till Koller;1200;4011;710,00;;koller
-22;2026-01-01;Nebenkosten 01/2026 Till Koller;1200;4031;245,00;;koller
-23;2026-01-01;Mieteingang 01/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-24;2026-01-01;Mieteingang 01/2026 Paul Dietz;1800;1200;560,00;;dietz
-25;2026-01-01;Mieteingang 01/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-26;2026-01-02;Mieteingang 01/2026 Deniz Bayram;1800;1200;730,00;;bayram
-27;2026-01-02;Mieteingang 01/2026 Hanne Greve;1800;1200;635,00;;greve
-28;2026-01-02;Mieteingang 01/2026 Till Koller;1800;1200;955,00;;koller
-29;2026-01-03;Mieteingang 01/2026 Lucia Castro;1800;1200;850,00;;castro
-30;2026-01-03;Mieteingang 01/2026 Amadou Fofana;1800;1200;755,00;;fofana
-31;2026-01-04;Mieteingang 01/2026 Rosa Engel;1800;1200;995,00;;engel
-32;2026-01-04;Mieteingang 01/2026 Okka Jansen;1800;1200;595,00;;jansen
-33;2026-01-05;Mieteingang 01/2026 Samir Haddad;1800;1200;910,00;;haddad
+1;2026-01-01;Miete 01/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+2;2026-01-01;Nebenkosten 01/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+3;2026-01-01;Miete 01/2026 Deniz Bayram;1227;4001;535,00;;bayram
+4;2026-01-01;Nebenkosten 01/2026 Deniz Bayram;1202;4021;195,00;;bayram
+5;2026-01-01;Miete 01/2026 Lucia Castro;1228;4001;630,00;;castro
+6;2026-01-01;Nebenkosten 01/2026 Lucia Castro;1203;4021;220,00;;castro
+7;2026-01-01;Miete 01/2026 Paul Dietz;1229;4001;405,00;;dietz
+8;2026-01-01;Nebenkosten 01/2026 Paul Dietz;1204;4021;155,00;;dietz
+9;2026-01-01;Miete 01/2026 Rosa Engel;1230;4001;740,00;;engel
+10;2026-01-01;Nebenkosten 01/2026 Rosa Engel;1205;4021;255,00;;engel
+11;2026-01-01;Miete 01/2026 Amadou Fofana;1231;4001;555,00;;fofana
+12;2026-01-01;Nebenkosten 01/2026 Amadou Fofana;1206;4021;200,00;;fofana
+13;2026-01-01;Miete 01/2026 Hanne Greve;1232;4001;460,00;;greve
+14;2026-01-01;Nebenkosten 01/2026 Hanne Greve;1207;4021;175,00;;greve
+15;2026-01-01;Miete 01/2026 Samir Haddad;1233;4001;675,00;;haddad
+16;2026-01-01;Nebenkosten 01/2026 Samir Haddad;1208;4021;235,00;;haddad
+17;2026-01-01;Miete 01/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+18;2026-01-01;Nebenkosten 01/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+19;2026-01-01;Miete 01/2026 Okka Jansen;1235;4001;430,00;;jansen
+20;2026-01-01;Nebenkosten 01/2026 Okka Jansen;1237;4021;165,00;;jansen
+21;2026-01-01;Miete 01/2026 Till Koller;1236;4001;710,00;;koller
+22;2026-01-01;Nebenkosten 01/2026 Till Koller;1238;4021;245,00;;koller
+23;2026-01-01;Mieteingang 01/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+23;2026-01-01;Mieteingang 01/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+24;2026-01-01;Mieteingang 01/2026 Paul Dietz;1800;1229;405,00;;dietz
+24;2026-01-01;Mieteingang 01/2026 Paul Dietz;1800;1204;155,00;;dietz
+25;2026-01-01;Mieteingang 01/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+25;2026-01-01;Mieteingang 01/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+26;2026-01-02;Mieteingang 01/2026 Deniz Bayram;1800;1227;535,00;;bayram
+26;2026-01-02;Mieteingang 01/2026 Deniz Bayram;1800;1202;195,00;;bayram
+27;2026-01-02;Mieteingang 01/2026 Hanne Greve;1800;1232;460,00;;greve
+27;2026-01-02;Mieteingang 01/2026 Hanne Greve;1800;1207;175,00;;greve
+28;2026-01-02;Mieteingang 01/2026 Till Koller;1800;1236;710,00;;koller
+28;2026-01-02;Mieteingang 01/2026 Till Koller;1800;1238;245,00;;koller
+29;2026-01-03;Mieteingang 01/2026 Lucia Castro;1800;1228;630,00;;castro
+29;2026-01-03;Mieteingang 01/2026 Lucia Castro;1800;1203;220,00;;castro
+30;2026-01-03;Mieteingang 01/2026 Amadou Fofana;1800;1231;555,00;;fofana
+30;2026-01-03;Mieteingang 01/2026 Amadou Fofana;1800;1206;200,00;;fofana
+31;2026-01-04;Mieteingang 01/2026 Rosa Engel;1800;1230;740,00;;engel
+31;2026-01-04;Mieteingang 01/2026 Rosa Engel;1800;1205;255,00;;engel
+32;2026-01-04;Mieteingang 01/2026 Okka Jansen;1800;1235;430,00;;jansen
+32;2026-01-04;Mieteingang 01/2026 Okka Jansen;1800;1237;165,00;;jansen
+33;2026-01-05;Mieteingang 01/2026 Samir Haddad;1800;1233;675,00;;haddad
+33;2026-01-05;Mieteingang 01/2026 Samir Haddad;1800;1208;235,00;;haddad
 34;2026-01-10;Gebäudeversicherung 2026;6400;1800;3.795,00;;versicherung
 35;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Carla Domin;3573;1800;375,00;;dk03
 36;2026-01-15;Auszahlung Zinsen 2025 Direktdarlehen Frauke Gerdes;3576;1800;1.000,00;;dk06
@@ -44,39 +55,50 @@ nr;date;text;debit;credit;gross;tax_code;partner
 43;2026-01-25;Treppenhausreinigung 01/2026;6330;1800;186,00;;reinigung
 44;2026-01-31;Kreditrate 01/2026: Tilgung und Zins;3171;1800;1.559,21;;bank
 44;2026-01-31;Kreditrate 01/2026: Tilgung und Zins;7325;1800;2.124,12;;bank
-45;2026-02-01;Miete 02/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-46;2026-02-01;Nebenkosten 02/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-47;2026-02-01;Miete 02/2026 Deniz Bayram;1200;4002;535,00;;bayram
-48;2026-02-01;Nebenkosten 02/2026 Deniz Bayram;1200;4022;195,00;;bayram
-49;2026-02-01;Miete 02/2026 Lucia Castro;1200;4003;630,00;;castro
-50;2026-02-01;Nebenkosten 02/2026 Lucia Castro;1200;4023;220,00;;castro
-51;2026-02-01;Miete 02/2026 Paul Dietz;1200;4004;405,00;;dietz
-52;2026-02-01;Nebenkosten 02/2026 Paul Dietz;1200;4024;155,00;;dietz
-53;2026-02-01;Miete 02/2026 Rosa Engel;1200;4005;740,00;;engel
-54;2026-02-01;Nebenkosten 02/2026 Rosa Engel;1200;4025;255,00;;engel
-55;2026-02-01;Miete 02/2026 Amadou Fofana;1200;4006;555,00;;fofana
-56;2026-02-01;Nebenkosten 02/2026 Amadou Fofana;1200;4026;200,00;;fofana
-57;2026-02-01;Miete 02/2026 Hanne Greve;1200;4007;460,00;;greve
-58;2026-02-01;Nebenkosten 02/2026 Hanne Greve;1200;4027;175,00;;greve
-59;2026-02-01;Miete 02/2026 Samir Haddad;1200;4008;675,00;;haddad
-60;2026-02-01;Nebenkosten 02/2026 Samir Haddad;1200;4028;235,00;;haddad
-61;2026-02-01;Miete 02/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-62;2026-02-01;Nebenkosten 02/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-63;2026-02-01;Miete 02/2026 Okka Jansen;1200;4010;430,00;;jansen
-64;2026-02-01;Nebenkosten 02/2026 Okka Jansen;1200;4030;165,00;;jansen
-65;2026-02-01;Miete 02/2026 Till Koller;1200;4011;710,00;;koller
-66;2026-02-01;Nebenkosten 02/2026 Till Koller;1200;4031;245,00;;koller
-67;2026-02-01;Mieteingang 02/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-68;2026-02-01;Mieteingang 02/2026 Paul Dietz;1800;1200;560,00;;dietz
-69;2026-02-01;Mieteingang 02/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-70;2026-02-02;Mieteingang 02/2026 Deniz Bayram;1800;1200;730,00;;bayram
-71;2026-02-02;Mieteingang 02/2026 Hanne Greve;1800;1200;635,00;;greve
-72;2026-02-02;Mieteingang 02/2026 Till Koller;1800;1200;955,00;;koller
-73;2026-02-03;Mieteingang 02/2026 Lucia Castro;1800;1200;850,00;;castro
-74;2026-02-03;Mieteingang 02/2026 Amadou Fofana;1800;1200;755,00;;fofana
-75;2026-02-04;Mieteingang 02/2026 Rosa Engel;1800;1200;995,00;;engel
-76;2026-02-04;Mieteingang 02/2026 Okka Jansen;1800;1200;595,00;;jansen
-77;2026-02-05;Mieteingang 02/2026 Samir Haddad;1800;1200;910,00;;haddad
+45;2026-02-01;Miete 02/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+46;2026-02-01;Nebenkosten 02/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+47;2026-02-01;Miete 02/2026 Deniz Bayram;1227;4001;535,00;;bayram
+48;2026-02-01;Nebenkosten 02/2026 Deniz Bayram;1202;4021;195,00;;bayram
+49;2026-02-01;Miete 02/2026 Lucia Castro;1228;4001;630,00;;castro
+50;2026-02-01;Nebenkosten 02/2026 Lucia Castro;1203;4021;220,00;;castro
+51;2026-02-01;Miete 02/2026 Paul Dietz;1229;4001;405,00;;dietz
+52;2026-02-01;Nebenkosten 02/2026 Paul Dietz;1204;4021;155,00;;dietz
+53;2026-02-01;Miete 02/2026 Rosa Engel;1230;4001;740,00;;engel
+54;2026-02-01;Nebenkosten 02/2026 Rosa Engel;1205;4021;255,00;;engel
+55;2026-02-01;Miete 02/2026 Amadou Fofana;1231;4001;555,00;;fofana
+56;2026-02-01;Nebenkosten 02/2026 Amadou Fofana;1206;4021;200,00;;fofana
+57;2026-02-01;Miete 02/2026 Hanne Greve;1232;4001;460,00;;greve
+58;2026-02-01;Nebenkosten 02/2026 Hanne Greve;1207;4021;175,00;;greve
+59;2026-02-01;Miete 02/2026 Samir Haddad;1233;4001;675,00;;haddad
+60;2026-02-01;Nebenkosten 02/2026 Samir Haddad;1208;4021;235,00;;haddad
+61;2026-02-01;Miete 02/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+62;2026-02-01;Nebenkosten 02/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+63;2026-02-01;Miete 02/2026 Okka Jansen;1235;4001;430,00;;jansen
+64;2026-02-01;Nebenkosten 02/2026 Okka Jansen;1237;4021;165,00;;jansen
+65;2026-02-01;Miete 02/2026 Till Koller;1236;4001;710,00;;koller
+66;2026-02-01;Nebenkosten 02/2026 Till Koller;1238;4021;245,00;;koller
+67;2026-02-01;Mieteingang 02/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+67;2026-02-01;Mieteingang 02/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+68;2026-02-01;Mieteingang 02/2026 Paul Dietz;1800;1229;405,00;;dietz
+68;2026-02-01;Mieteingang 02/2026 Paul Dietz;1800;1204;155,00;;dietz
+69;2026-02-01;Mieteingang 02/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+69;2026-02-01;Mieteingang 02/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+70;2026-02-02;Mieteingang 02/2026 Deniz Bayram;1800;1227;535,00;;bayram
+70;2026-02-02;Mieteingang 02/2026 Deniz Bayram;1800;1202;195,00;;bayram
+71;2026-02-02;Mieteingang 02/2026 Hanne Greve;1800;1232;460,00;;greve
+71;2026-02-02;Mieteingang 02/2026 Hanne Greve;1800;1207;175,00;;greve
+72;2026-02-02;Mieteingang 02/2026 Till Koller;1800;1236;710,00;;koller
+72;2026-02-02;Mieteingang 02/2026 Till Koller;1800;1238;245,00;;koller
+73;2026-02-03;Mieteingang 02/2026 Lucia Castro;1800;1228;630,00;;castro
+73;2026-02-03;Mieteingang 02/2026 Lucia Castro;1800;1203;220,00;;castro
+74;2026-02-03;Mieteingang 02/2026 Amadou Fofana;1800;1231;555,00;;fofana
+74;2026-02-03;Mieteingang 02/2026 Amadou Fofana;1800;1206;200,00;;fofana
+75;2026-02-04;Mieteingang 02/2026 Rosa Engel;1800;1230;740,00;;engel
+75;2026-02-04;Mieteingang 02/2026 Rosa Engel;1800;1205;255,00;;engel
+76;2026-02-04;Mieteingang 02/2026 Okka Jansen;1800;1235;430,00;;jansen
+76;2026-02-04;Mieteingang 02/2026 Okka Jansen;1800;1237;165,00;;jansen
+77;2026-02-05;Mieteingang 02/2026 Samir Haddad;1800;1233;675,00;;haddad
+77;2026-02-05;Mieteingang 02/2026 Samir Haddad;1800;1208;235,00;;haddad
 78;2026-02-10;Abschlag Wasser und Abwasser 01-02/2026;6327;1800;522,00;;wasser
 79;2026-02-11;Rohrbruch Wohnung 03;6336;1800;2.147,65;;sanitaer
 80;2026-02-15;Abschlag Strom 02/2026;6326;1800;124,00;;strom
@@ -89,91 +111,113 @@ nr;date;text;debit;credit;gross;tax_code;partner
 87;2026-02-25;Treppenhausreinigung 02/2026;6330;1800;186,00;;reinigung
 88;2026-02-28;Kreditrate 02/2026: Tilgung und Zins;3171;1800;1.563,36;;bank
 88;2026-02-28;Kreditrate 02/2026: Tilgung und Zins;7325;1800;2.119,97;;bank
-89;2026-03-01;Miete 03/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-90;2026-03-01;Nebenkosten 03/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-91;2026-03-01;Miete 03/2026 Deniz Bayram;1200;4002;535,00;;bayram
-92;2026-03-01;Nebenkosten 03/2026 Deniz Bayram;1200;4022;195,00;;bayram
-93;2026-03-01;Miete 03/2026 Lucia Castro;1200;4003;630,00;;castro
-94;2026-03-01;Nebenkosten 03/2026 Lucia Castro;1200;4023;220,00;;castro
-95;2026-03-01;Miete 03/2026 Paul Dietz;1200;4004;405,00;;dietz
-96;2026-03-01;Nebenkosten 03/2026 Paul Dietz;1200;4024;155,00;;dietz
-97;2026-03-01;Miete 03/2026 Rosa Engel;1200;4005;740,00;;engel
-98;2026-03-01;Nebenkosten 03/2026 Rosa Engel;1200;4025;255,00;;engel
-99;2026-03-01;Miete 03/2026 Amadou Fofana;1200;4006;555,00;;fofana
-100;2026-03-01;Nebenkosten 03/2026 Amadou Fofana;1200;4026;200,00;;fofana
-101;2026-03-01;Miete 03/2026 Hanne Greve;1200;4007;460,00;;greve
-102;2026-03-01;Nebenkosten 03/2026 Hanne Greve;1200;4027;175,00;;greve
-103;2026-03-01;Miete 03/2026 Samir Haddad;1200;4008;675,00;;haddad
-104;2026-03-01;Nebenkosten 03/2026 Samir Haddad;1200;4028;235,00;;haddad
-105;2026-03-01;Miete 03/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-106;2026-03-01;Nebenkosten 03/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-107;2026-03-01;Miete 03/2026 Okka Jansen;1200;4010;430,00;;jansen
-108;2026-03-01;Nebenkosten 03/2026 Okka Jansen;1200;4030;165,00;;jansen
-109;2026-03-01;Miete 03/2026 Till Koller;1200;4011;710,00;;koller
-110;2026-03-01;Nebenkosten 03/2026 Till Koller;1200;4031;245,00;;koller
-111;2026-03-01;Mieteingang 03/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-112;2026-03-01;Mieteingang 03/2026 Paul Dietz;1800;1200;560,00;;dietz
-113;2026-03-01;Mieteingang 03/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-114;2026-03-02;Mieteingang 03/2026 Deniz Bayram;1800;1200;730,00;;bayram
-115;2026-03-02;Mieteingang 03/2026 Hanne Greve;1800;1200;635,00;;greve
-116;2026-03-02;Mieteingang 03/2026 Till Koller;1800;1200;955,00;;koller
-117;2026-03-03;Mieteingang 03/2026 Lucia Castro;1800;1200;850,00;;castro
-118;2026-03-03;Mieteingang 03/2026 Amadou Fofana;1800;1200;755,00;;fofana
-119;2026-03-04;Mieteingang 03/2026 Rosa Engel;1800;1200;995,00;;engel
-120;2026-03-04;Mieteingang 03/2026 Okka Jansen;1800;1200;595,00;;jansen
-121;2026-03-05;Mieteingang 03/2026 Samir Haddad;1800;1200;910,00;;haddad
+89;2026-03-01;Miete 03/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+90;2026-03-01;Nebenkosten 03/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+91;2026-03-01;Miete 03/2026 Deniz Bayram;1227;4001;535,00;;bayram
+92;2026-03-01;Nebenkosten 03/2026 Deniz Bayram;1202;4021;195,00;;bayram
+93;2026-03-01;Miete 03/2026 Lucia Castro;1228;4001;630,00;;castro
+94;2026-03-01;Nebenkosten 03/2026 Lucia Castro;1203;4021;220,00;;castro
+95;2026-03-01;Miete 03/2026 Paul Dietz;1229;4001;405,00;;dietz
+96;2026-03-01;Nebenkosten 03/2026 Paul Dietz;1204;4021;155,00;;dietz
+97;2026-03-01;Miete 03/2026 Rosa Engel;1230;4001;740,00;;engel
+98;2026-03-01;Nebenkosten 03/2026 Rosa Engel;1205;4021;255,00;;engel
+99;2026-03-01;Miete 03/2026 Amadou Fofana;1231;4001;555,00;;fofana
+100;2026-03-01;Nebenkosten 03/2026 Amadou Fofana;1206;4021;200,00;;fofana
+101;2026-03-01;Miete 03/2026 Hanne Greve;1232;4001;460,00;;greve
+102;2026-03-01;Nebenkosten 03/2026 Hanne Greve;1207;4021;175,00;;greve
+103;2026-03-01;Miete 03/2026 Samir Haddad;1233;4001;675,00;;haddad
+104;2026-03-01;Nebenkosten 03/2026 Samir Haddad;1208;4021;235,00;;haddad
+105;2026-03-01;Miete 03/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+106;2026-03-01;Nebenkosten 03/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+107;2026-03-01;Miete 03/2026 Okka Jansen;1235;4001;430,00;;jansen
+108;2026-03-01;Nebenkosten 03/2026 Okka Jansen;1237;4021;165,00;;jansen
+109;2026-03-01;Miete 03/2026 Till Koller;1236;4001;710,00;;koller
+110;2026-03-01;Nebenkosten 03/2026 Till Koller;1238;4021;245,00;;koller
+111;2026-03-01;Mieteingang 03/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+111;2026-03-01;Mieteingang 03/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+112;2026-03-01;Mieteingang 03/2026 Paul Dietz;1800;1229;405,00;;dietz
+112;2026-03-01;Mieteingang 03/2026 Paul Dietz;1800;1204;155,00;;dietz
+113;2026-03-01;Mieteingang 03/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+113;2026-03-01;Mieteingang 03/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+114;2026-03-02;Mieteingang 03/2026 Deniz Bayram;1800;1227;535,00;;bayram
+114;2026-03-02;Mieteingang 03/2026 Deniz Bayram;1800;1202;195,00;;bayram
+115;2026-03-02;Mieteingang 03/2026 Hanne Greve;1800;1232;460,00;;greve
+115;2026-03-02;Mieteingang 03/2026 Hanne Greve;1800;1207;175,00;;greve
+116;2026-03-02;Mieteingang 03/2026 Till Koller;1800;1236;710,00;;koller
+116;2026-03-02;Mieteingang 03/2026 Till Koller;1800;1238;245,00;;koller
+117;2026-03-03;Mieteingang 03/2026 Lucia Castro;1800;1228;630,00;;castro
+117;2026-03-03;Mieteingang 03/2026 Lucia Castro;1800;1203;220,00;;castro
+118;2026-03-03;Mieteingang 03/2026 Amadou Fofana;1800;1231;555,00;;fofana
+118;2026-03-03;Mieteingang 03/2026 Amadou Fofana;1800;1206;200,00;;fofana
+119;2026-03-04;Mieteingang 03/2026 Rosa Engel;1800;1230;740,00;;engel
+119;2026-03-04;Mieteingang 03/2026 Rosa Engel;1800;1205;255,00;;engel
+120;2026-03-04;Mieteingang 03/2026 Okka Jansen;1800;1235;430,00;;jansen
+120;2026-03-04;Mieteingang 03/2026 Okka Jansen;1800;1237;165,00;;jansen
+121;2026-03-05;Mieteingang 03/2026 Samir Haddad;1800;1233;675,00;;haddad
+121;2026-03-05;Mieteingang 03/2026 Samir Haddad;1800;1208;235,00;;haddad
 122;2026-03-15;Abschlag Strom 03/2026;6326;1800;124,00;;strom
 123;2026-03-15;Abschlag Fernwärme 03/2026;6321;1800;1.090,00;;waerme
 124;2026-03-20;Telefon und Internet 03/2026;6805;1800;39,95;;telekom
-125;2026-03-20;Guthaben Nebenkosten 2025 Nora Albrecht;1200;1800;24,36;;albrecht
-126;2026-03-20;Nachzahlung Nebenkosten 2025 Deniz Bayram;1800;1200;102,06;;bayram
-127;2026-03-20;Nachzahlung Nebenkosten 2025 Lucia Castro;1800;1200;212,76;;castro
-128;2026-03-20;Nachzahlung Nebenkosten 2025 Paul Dietz;1800;1200;7,08;;dietz
-129;2026-03-20;Nachzahlung Nebenkosten 2025 Rosa Engel;1800;1200;285,61;;engel
-130;2026-03-20;Nachzahlung Nebenkosten 2025 Amadou Fofana;1800;1200;124,20;;fofana
-131;2026-03-20;Nachzahlung Nebenkosten 2025 Hanne Greve;1800;1200;13,50;;greve
-132;2026-03-20;Nachzahlung Nebenkosten 2025 Samir Haddad;1800;1200;238,11;;haddad
-133;2026-03-20;Nachzahlung Nebenkosten 2025 Mila Ivanova;1800;1200;168,48;;ivanova
-134;2026-03-20;Nachzahlung Nebenkosten 2025 Okka Jansen;1800;1200;10,29;;jansen
-135;2026-03-20;Nachzahlung Nebenkosten 2025 Till Koller;1800;1200;241,32;;koller
+125;2026-03-20;Guthaben Nebenkosten 2025 Nora Albrecht;1201;1800;24,36;;albrecht
+126;2026-03-20;Nachzahlung Nebenkosten 2025 Deniz Bayram;1800;1202;102,06;;bayram
+127;2026-03-20;Nachzahlung Nebenkosten 2025 Lucia Castro;1800;1203;212,76;;castro
+128;2026-03-20;Nachzahlung Nebenkosten 2025 Paul Dietz;1800;1204;7,08;;dietz
+129;2026-03-20;Nachzahlung Nebenkosten 2025 Rosa Engel;1800;1205;285,61;;engel
+130;2026-03-20;Nachzahlung Nebenkosten 2025 Amadou Fofana;1800;1206;124,20;;fofana
+131;2026-03-20;Nachzahlung Nebenkosten 2025 Hanne Greve;1800;1207;13,50;;greve
+132;2026-03-20;Nachzahlung Nebenkosten 2025 Samir Haddad;1800;1208;238,11;;haddad
+133;2026-03-20;Nachzahlung Nebenkosten 2025 Mila Ivanova;1800;1209;168,48;;ivanova
+134;2026-03-20;Nachzahlung Nebenkosten 2025 Okka Jansen;1800;1237;10,29;;jansen
+135;2026-03-20;Nachzahlung Nebenkosten 2025 Till Koller;1800;1238;241,32;;koller
 136;2026-03-25;Treppenhausreinigung 03/2026;6330;1800;186,00;;reinigung
 137;2026-03-28;Müllabfuhr 1. Quartal 2026;6328;1800;440,40;;abfall
 138;2026-03-30;Kontoführung 1. Quartal 2026;6855;1800;28,50;;bank
 139;2026-03-31;Kreditrate 03/2026: Tilgung und Zins;3171;1800;1.567,53;;bank
 139;2026-03-31;Kreditrate 03/2026: Tilgung und Zins;7325;1800;2.115,80;;bank
-140;2026-04-01;Miete 04/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-141;2026-04-01;Nebenkosten 04/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-142;2026-04-01;Miete 04/2026 Deniz Bayram;1200;4002;535,00;;bayram
-143;2026-04-01;Nebenkosten 04/2026 Deniz Bayram;1200;4022;195,00;;bayram
-144;2026-04-01;Miete 04/2026 Lucia Castro;1200;4003;630,00;;castro
-145;2026-04-01;Nebenkosten 04/2026 Lucia Castro;1200;4023;220,00;;castro
-146;2026-04-01;Miete 04/2026 Paul Dietz;1200;4004;405,00;;dietz
-147;2026-04-01;Nebenkosten 04/2026 Paul Dietz;1200;4024;155,00;;dietz
-148;2026-04-01;Miete 04/2026 Rosa Engel;1200;4005;740,00;;engel
-149;2026-04-01;Nebenkosten 04/2026 Rosa Engel;1200;4025;255,00;;engel
-150;2026-04-01;Miete 04/2026 Amadou Fofana;1200;4006;555,00;;fofana
-151;2026-04-01;Nebenkosten 04/2026 Amadou Fofana;1200;4026;200,00;;fofana
-152;2026-04-01;Miete 04/2026 Hanne Greve;1200;4007;460,00;;greve
-153;2026-04-01;Nebenkosten 04/2026 Hanne Greve;1200;4027;175,00;;greve
-154;2026-04-01;Miete 04/2026 Samir Haddad;1200;4008;675,00;;haddad
-155;2026-04-01;Nebenkosten 04/2026 Samir Haddad;1200;4028;235,00;;haddad
-156;2026-04-01;Miete 04/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-157;2026-04-01;Nebenkosten 04/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-158;2026-04-01;Miete 04/2026 Okka Jansen;1200;4010;430,00;;jansen
-159;2026-04-01;Nebenkosten 04/2026 Okka Jansen;1200;4030;165,00;;jansen
-160;2026-04-01;Miete 04/2026 Till Koller;1200;4011;710,00;;koller
-161;2026-04-01;Nebenkosten 04/2026 Till Koller;1200;4031;245,00;;koller
-162;2026-04-01;Mieteingang 04/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-163;2026-04-01;Mieteingang 04/2026 Paul Dietz;1800;1200;560,00;;dietz
-164;2026-04-01;Mieteingang 04/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-165;2026-04-02;Mieteingang 04/2026 Deniz Bayram;1800;1200;730,00;;bayram
-166;2026-04-02;Mieteingang 04/2026 Hanne Greve;1800;1200;635,00;;greve
-167;2026-04-02;Mieteingang 04/2026 Till Koller;1800;1200;955,00;;koller
-168;2026-04-03;Mieteingang 04/2026 Lucia Castro;1800;1200;850,00;;castro
-169;2026-04-03;Mieteingang 04/2026 Amadou Fofana;1800;1200;755,00;;fofana
-170;2026-04-04;Mieteingang 04/2026 Rosa Engel;1800;1200;995,00;;engel
-171;2026-04-04;Mieteingang 04/2026 Okka Jansen;1800;1200;595,00;;jansen
-172;2026-04-05;Mieteingang 04/2026 Samir Haddad;1800;1200;910,00;;haddad
+140;2026-04-01;Miete 04/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+141;2026-04-01;Nebenkosten 04/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+142;2026-04-01;Miete 04/2026 Deniz Bayram;1227;4001;535,00;;bayram
+143;2026-04-01;Nebenkosten 04/2026 Deniz Bayram;1202;4021;195,00;;bayram
+144;2026-04-01;Miete 04/2026 Lucia Castro;1228;4001;630,00;;castro
+145;2026-04-01;Nebenkosten 04/2026 Lucia Castro;1203;4021;220,00;;castro
+146;2026-04-01;Miete 04/2026 Paul Dietz;1229;4001;405,00;;dietz
+147;2026-04-01;Nebenkosten 04/2026 Paul Dietz;1204;4021;155,00;;dietz
+148;2026-04-01;Miete 04/2026 Rosa Engel;1230;4001;740,00;;engel
+149;2026-04-01;Nebenkosten 04/2026 Rosa Engel;1205;4021;255,00;;engel
+150;2026-04-01;Miete 04/2026 Amadou Fofana;1231;4001;555,00;;fofana
+151;2026-04-01;Nebenkosten 04/2026 Amadou Fofana;1206;4021;200,00;;fofana
+152;2026-04-01;Miete 04/2026 Hanne Greve;1232;4001;460,00;;greve
+153;2026-04-01;Nebenkosten 04/2026 Hanne Greve;1207;4021;175,00;;greve
+154;2026-04-01;Miete 04/2026 Samir Haddad;1233;4001;675,00;;haddad
+155;2026-04-01;Nebenkosten 04/2026 Samir Haddad;1208;4021;235,00;;haddad
+156;2026-04-01;Miete 04/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+157;2026-04-01;Nebenkosten 04/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+158;2026-04-01;Miete 04/2026 Okka Jansen;1235;4001;430,00;;jansen
+159;2026-04-01;Nebenkosten 04/2026 Okka Jansen;1237;4021;165,00;;jansen
+160;2026-04-01;Miete 04/2026 Till Koller;1236;4001;710,00;;koller
+161;2026-04-01;Nebenkosten 04/2026 Till Koller;1238;4021;245,00;;koller
+162;2026-04-01;Mieteingang 04/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+162;2026-04-01;Mieteingang 04/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+163;2026-04-01;Mieteingang 04/2026 Paul Dietz;1800;1229;405,00;;dietz
+163;2026-04-01;Mieteingang 04/2026 Paul Dietz;1800;1204;155,00;;dietz
+164;2026-04-01;Mieteingang 04/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+164;2026-04-01;Mieteingang 04/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+165;2026-04-02;Mieteingang 04/2026 Deniz Bayram;1800;1227;535,00;;bayram
+165;2026-04-02;Mieteingang 04/2026 Deniz Bayram;1800;1202;195,00;;bayram
+166;2026-04-02;Mieteingang 04/2026 Hanne Greve;1800;1232;460,00;;greve
+166;2026-04-02;Mieteingang 04/2026 Hanne Greve;1800;1207;175,00;;greve
+167;2026-04-02;Mieteingang 04/2026 Till Koller;1800;1236;710,00;;koller
+167;2026-04-02;Mieteingang 04/2026 Till Koller;1800;1238;245,00;;koller
+168;2026-04-03;Mieteingang 04/2026 Lucia Castro;1800;1228;630,00;;castro
+168;2026-04-03;Mieteingang 04/2026 Lucia Castro;1800;1203;220,00;;castro
+169;2026-04-03;Mieteingang 04/2026 Amadou Fofana;1800;1231;555,00;;fofana
+169;2026-04-03;Mieteingang 04/2026 Amadou Fofana;1800;1206;200,00;;fofana
+170;2026-04-04;Mieteingang 04/2026 Rosa Engel;1800;1230;740,00;;engel
+170;2026-04-04;Mieteingang 04/2026 Rosa Engel;1800;1205;255,00;;engel
+171;2026-04-04;Mieteingang 04/2026 Okka Jansen;1800;1235;430,00;;jansen
+171;2026-04-04;Mieteingang 04/2026 Okka Jansen;1800;1237;165,00;;jansen
+172;2026-04-05;Mieteingang 04/2026 Samir Haddad;1800;1233;675,00;;haddad
+172;2026-04-05;Mieteingang 04/2026 Samir Haddad;1800;1208;235,00;;haddad
 173;2026-04-10;Abschlag Wasser und Abwasser 03-04/2026;6327;1800;522,00;;wasser
 174;2026-04-15;Abschlag Strom 04/2026;6326;1800;124,00;;strom
 175;2026-04-15;Abschlag Fernwärme 04/2026;6321;1800;1.090,00;;waerme
@@ -181,80 +225,102 @@ nr;date;text;debit;credit;gross;tax_code;partner
 177;2026-04-25;Treppenhausreinigung 04/2026;6330;1800;186,00;;reinigung
 178;2026-04-30;Kreditrate 04/2026: Tilgung und Zins;3171;1800;1.571,71;;bank
 178;2026-04-30;Kreditrate 04/2026: Tilgung und Zins;7325;1800;2.111,62;;bank
-179;2026-05-01;Miete 05/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-180;2026-05-01;Nebenkosten 05/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-181;2026-05-01;Miete 05/2026 Deniz Bayram;1200;4002;535,00;;bayram
-182;2026-05-01;Nebenkosten 05/2026 Deniz Bayram;1200;4022;195,00;;bayram
-183;2026-05-01;Miete 05/2026 Lucia Castro;1200;4003;630,00;;castro
-184;2026-05-01;Nebenkosten 05/2026 Lucia Castro;1200;4023;220,00;;castro
-185;2026-05-01;Miete 05/2026 Paul Dietz;1200;4004;405,00;;dietz
-186;2026-05-01;Nebenkosten 05/2026 Paul Dietz;1200;4024;155,00;;dietz
-187;2026-05-01;Miete 05/2026 Rosa Engel;1200;4005;740,00;;engel
-188;2026-05-01;Nebenkosten 05/2026 Rosa Engel;1200;4025;255,00;;engel
-189;2026-05-01;Miete 05/2026 Amadou Fofana;1200;4006;555,00;;fofana
-190;2026-05-01;Nebenkosten 05/2026 Amadou Fofana;1200;4026;200,00;;fofana
-191;2026-05-01;Miete 05/2026 Hanne Greve;1200;4007;460,00;;greve
-192;2026-05-01;Nebenkosten 05/2026 Hanne Greve;1200;4027;175,00;;greve
-193;2026-05-01;Miete 05/2026 Samir Haddad;1200;4008;675,00;;haddad
-194;2026-05-01;Nebenkosten 05/2026 Samir Haddad;1200;4028;235,00;;haddad
-195;2026-05-01;Miete 05/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-196;2026-05-01;Nebenkosten 05/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-197;2026-05-01;Miete 05/2026 Okka Jansen;1200;4010;430,00;;jansen
-198;2026-05-01;Nebenkosten 05/2026 Okka Jansen;1200;4030;165,00;;jansen
-199;2026-05-01;Miete 05/2026 Till Koller;1200;4011;710,00;;koller
-200;2026-05-01;Nebenkosten 05/2026 Till Koller;1200;4031;245,00;;koller
-201;2026-05-01;Mieteingang 05/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-202;2026-05-01;Mieteingang 05/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-203;2026-05-02;Mieteingang 05/2026 Deniz Bayram;1800;1200;730,00;;bayram
-204;2026-05-02;Mieteingang 05/2026 Hanne Greve;1800;1200;635,00;;greve
-205;2026-05-02;Mieteingang 05/2026 Till Koller;1800;1200;955,00;;koller
-206;2026-05-03;Mieteingang 05/2026 Lucia Castro;1800;1200;850,00;;castro
-207;2026-05-03;Mieteingang 05/2026 Amadou Fofana;1800;1200;755,00;;fofana
-208;2026-05-04;Mieteingang 05/2026 Rosa Engel;1800;1200;995,00;;engel
-209;2026-05-04;Mieteingang 05/2026 Okka Jansen;1800;1200;595,00;;jansen
-210;2026-05-05;Mieteingang 05/2026 Samir Haddad;1800;1200;910,00;;haddad
+179;2026-05-01;Miete 05/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+180;2026-05-01;Nebenkosten 05/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+181;2026-05-01;Miete 05/2026 Deniz Bayram;1227;4001;535,00;;bayram
+182;2026-05-01;Nebenkosten 05/2026 Deniz Bayram;1202;4021;195,00;;bayram
+183;2026-05-01;Miete 05/2026 Lucia Castro;1228;4001;630,00;;castro
+184;2026-05-01;Nebenkosten 05/2026 Lucia Castro;1203;4021;220,00;;castro
+185;2026-05-01;Miete 05/2026 Paul Dietz;1229;4001;405,00;;dietz
+186;2026-05-01;Nebenkosten 05/2026 Paul Dietz;1204;4021;155,00;;dietz
+187;2026-05-01;Miete 05/2026 Rosa Engel;1230;4001;740,00;;engel
+188;2026-05-01;Nebenkosten 05/2026 Rosa Engel;1205;4021;255,00;;engel
+189;2026-05-01;Miete 05/2026 Amadou Fofana;1231;4001;555,00;;fofana
+190;2026-05-01;Nebenkosten 05/2026 Amadou Fofana;1206;4021;200,00;;fofana
+191;2026-05-01;Miete 05/2026 Hanne Greve;1232;4001;460,00;;greve
+192;2026-05-01;Nebenkosten 05/2026 Hanne Greve;1207;4021;175,00;;greve
+193;2026-05-01;Miete 05/2026 Samir Haddad;1233;4001;675,00;;haddad
+194;2026-05-01;Nebenkosten 05/2026 Samir Haddad;1208;4021;235,00;;haddad
+195;2026-05-01;Miete 05/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+196;2026-05-01;Nebenkosten 05/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+197;2026-05-01;Miete 05/2026 Okka Jansen;1235;4001;430,00;;jansen
+198;2026-05-01;Nebenkosten 05/2026 Okka Jansen;1237;4021;165,00;;jansen
+199;2026-05-01;Miete 05/2026 Till Koller;1236;4001;710,00;;koller
+200;2026-05-01;Nebenkosten 05/2026 Till Koller;1238;4021;245,00;;koller
+201;2026-05-01;Mieteingang 05/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+201;2026-05-01;Mieteingang 05/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+202;2026-05-01;Mieteingang 05/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+202;2026-05-01;Mieteingang 05/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+203;2026-05-02;Mieteingang 05/2026 Deniz Bayram;1800;1227;535,00;;bayram
+203;2026-05-02;Mieteingang 05/2026 Deniz Bayram;1800;1202;195,00;;bayram
+204;2026-05-02;Mieteingang 05/2026 Hanne Greve;1800;1232;460,00;;greve
+204;2026-05-02;Mieteingang 05/2026 Hanne Greve;1800;1207;175,00;;greve
+205;2026-05-02;Mieteingang 05/2026 Till Koller;1800;1236;710,00;;koller
+205;2026-05-02;Mieteingang 05/2026 Till Koller;1800;1238;245,00;;koller
+206;2026-05-03;Mieteingang 05/2026 Lucia Castro;1800;1228;630,00;;castro
+206;2026-05-03;Mieteingang 05/2026 Lucia Castro;1800;1203;220,00;;castro
+207;2026-05-03;Mieteingang 05/2026 Amadou Fofana;1800;1231;555,00;;fofana
+207;2026-05-03;Mieteingang 05/2026 Amadou Fofana;1800;1206;200,00;;fofana
+208;2026-05-04;Mieteingang 05/2026 Rosa Engel;1800;1230;740,00;;engel
+208;2026-05-04;Mieteingang 05/2026 Rosa Engel;1800;1205;255,00;;engel
+209;2026-05-04;Mieteingang 05/2026 Okka Jansen;1800;1235;430,00;;jansen
+209;2026-05-04;Mieteingang 05/2026 Okka Jansen;1800;1237;165,00;;jansen
+210;2026-05-05;Mieteingang 05/2026 Samir Haddad;1800;1233;675,00;;haddad
+210;2026-05-05;Mieteingang 05/2026 Samir Haddad;1800;1208;235,00;;haddad
 211;2026-05-15;Abschlag Strom 05/2026;6326;1800;124,00;;strom
 212;2026-05-15;Abschlag Fernwärme 05/2026;6321;1800;1.090,00;;waerme
 213;2026-05-15;Grundsteuer 2. Quartal 2026;6341;1800;731,60;;stadt
 214;2026-05-15;Straßenreinigung 2. Quartal 2026;6342;1800;96,40;;stadt
 215;2026-05-20;Telefon und Internet 05/2026;6805;1800;39,95;;telekom
 216;2026-05-25;Treppenhausreinigung 05/2026;6330;1800;186,00;;reinigung
-217;2026-05-28;Mieteingang 05/2026 Paul Dietz;1800;1200;560,00;;dietz
+217;2026-05-28;Mieteingang 05/2026 Paul Dietz;1800;1229;405,00;;dietz
+217;2026-05-28;Mieteingang 05/2026 Paul Dietz;1800;1204;155,00;;dietz
 218;2026-05-31;Kreditrate 05/2026: Tilgung und Zins;3171;1800;1.575,90;;bank
 218;2026-05-31;Kreditrate 05/2026: Tilgung und Zins;7325;1800;2.107,43;;bank
-219;2026-06-01;Miete 06/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-220;2026-06-01;Nebenkosten 06/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-221;2026-06-01;Miete 06/2026 Deniz Bayram;1200;4002;535,00;;bayram
-222;2026-06-01;Nebenkosten 06/2026 Deniz Bayram;1200;4022;195,00;;bayram
-223;2026-06-01;Miete 06/2026 Lucia Castro;1200;4003;630,00;;castro
-224;2026-06-01;Nebenkosten 06/2026 Lucia Castro;1200;4023;220,00;;castro
-225;2026-06-01;Miete 06/2026 Paul Dietz;1200;4004;405,00;;dietz
-226;2026-06-01;Nebenkosten 06/2026 Paul Dietz;1200;4024;155,00;;dietz
-227;2026-06-01;Miete 06/2026 Rosa Engel;1200;4005;740,00;;engel
-228;2026-06-01;Nebenkosten 06/2026 Rosa Engel;1200;4025;255,00;;engel
-229;2026-06-01;Miete 06/2026 Amadou Fofana;1200;4006;555,00;;fofana
-230;2026-06-01;Nebenkosten 06/2026 Amadou Fofana;1200;4026;200,00;;fofana
-231;2026-06-01;Miete 06/2026 Hanne Greve;1200;4007;460,00;;greve
-232;2026-06-01;Nebenkosten 06/2026 Hanne Greve;1200;4027;175,00;;greve
-233;2026-06-01;Miete 06/2026 Samir Haddad;1200;4008;675,00;;haddad
-234;2026-06-01;Nebenkosten 06/2026 Samir Haddad;1200;4028;235,00;;haddad
-235;2026-06-01;Miete 06/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-236;2026-06-01;Nebenkosten 06/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-237;2026-06-01;Miete 06/2026 Okka Jansen;1200;4010;430,00;;jansen
-238;2026-06-01;Nebenkosten 06/2026 Okka Jansen;1200;4030;165,00;;jansen
-239;2026-06-01;Miete 06/2026 Till Koller;1200;4011;710,00;;koller
-240;2026-06-01;Nebenkosten 06/2026 Till Koller;1200;4031;245,00;;koller
-241;2026-06-01;Mieteingang 06/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-242;2026-06-01;Mieteingang 06/2026 Paul Dietz;1800;1200;560,00;;dietz
-243;2026-06-01;Mieteingang 06/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-244;2026-06-02;Mieteingang 06/2026 Deniz Bayram;1800;1200;730,00;;bayram
-245;2026-06-02;Mieteingang 06/2026 Hanne Greve;1800;1200;635,00;;greve
-246;2026-06-02;Mieteingang 06/2026 Till Koller;1800;1200;955,00;;koller
-247;2026-06-03;Mieteingang 06/2026 Lucia Castro;1800;1200;850,00;;castro
-248;2026-06-03;Mieteingang 06/2026 Amadou Fofana;1800;1200;755,00;;fofana
-249;2026-06-04;Mieteingang 06/2026 Rosa Engel;1800;1200;995,00;;engel
-250;2026-06-04;Mieteingang 06/2026 Okka Jansen;1800;1200;595,00;;jansen
-251;2026-06-05;Mieteingang 06/2026 Samir Haddad;1800;1200;910,00;;haddad
+219;2026-06-01;Miete 06/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+220;2026-06-01;Nebenkosten 06/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+221;2026-06-01;Miete 06/2026 Deniz Bayram;1227;4001;535,00;;bayram
+222;2026-06-01;Nebenkosten 06/2026 Deniz Bayram;1202;4021;195,00;;bayram
+223;2026-06-01;Miete 06/2026 Lucia Castro;1228;4001;630,00;;castro
+224;2026-06-01;Nebenkosten 06/2026 Lucia Castro;1203;4021;220,00;;castro
+225;2026-06-01;Miete 06/2026 Paul Dietz;1229;4001;405,00;;dietz
+226;2026-06-01;Nebenkosten 06/2026 Paul Dietz;1204;4021;155,00;;dietz
+227;2026-06-01;Miete 06/2026 Rosa Engel;1230;4001;740,00;;engel
+228;2026-06-01;Nebenkosten 06/2026 Rosa Engel;1205;4021;255,00;;engel
+229;2026-06-01;Miete 06/2026 Amadou Fofana;1231;4001;555,00;;fofana
+230;2026-06-01;Nebenkosten 06/2026 Amadou Fofana;1206;4021;200,00;;fofana
+231;2026-06-01;Miete 06/2026 Hanne Greve;1232;4001;460,00;;greve
+232;2026-06-01;Nebenkosten 06/2026 Hanne Greve;1207;4021;175,00;;greve
+233;2026-06-01;Miete 06/2026 Samir Haddad;1233;4001;675,00;;haddad
+234;2026-06-01;Nebenkosten 06/2026 Samir Haddad;1208;4021;235,00;;haddad
+235;2026-06-01;Miete 06/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+236;2026-06-01;Nebenkosten 06/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+237;2026-06-01;Miete 06/2026 Okka Jansen;1235;4001;430,00;;jansen
+238;2026-06-01;Nebenkosten 06/2026 Okka Jansen;1237;4021;165,00;;jansen
+239;2026-06-01;Miete 06/2026 Till Koller;1236;4001;710,00;;koller
+240;2026-06-01;Nebenkosten 06/2026 Till Koller;1238;4021;245,00;;koller
+241;2026-06-01;Mieteingang 06/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+241;2026-06-01;Mieteingang 06/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+242;2026-06-01;Mieteingang 06/2026 Paul Dietz;1800;1229;405,00;;dietz
+242;2026-06-01;Mieteingang 06/2026 Paul Dietz;1800;1204;155,00;;dietz
+243;2026-06-01;Mieteingang 06/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+243;2026-06-01;Mieteingang 06/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+244;2026-06-02;Mieteingang 06/2026 Deniz Bayram;1800;1227;535,00;;bayram
+244;2026-06-02;Mieteingang 06/2026 Deniz Bayram;1800;1202;195,00;;bayram
+245;2026-06-02;Mieteingang 06/2026 Hanne Greve;1800;1232;460,00;;greve
+245;2026-06-02;Mieteingang 06/2026 Hanne Greve;1800;1207;175,00;;greve
+246;2026-06-02;Mieteingang 06/2026 Till Koller;1800;1236;710,00;;koller
+246;2026-06-02;Mieteingang 06/2026 Till Koller;1800;1238;245,00;;koller
+247;2026-06-03;Mieteingang 06/2026 Lucia Castro;1800;1228;630,00;;castro
+247;2026-06-03;Mieteingang 06/2026 Lucia Castro;1800;1203;220,00;;castro
+248;2026-06-03;Mieteingang 06/2026 Amadou Fofana;1800;1231;555,00;;fofana
+248;2026-06-03;Mieteingang 06/2026 Amadou Fofana;1800;1206;200,00;;fofana
+249;2026-06-04;Mieteingang 06/2026 Rosa Engel;1800;1230;740,00;;engel
+249;2026-06-04;Mieteingang 06/2026 Rosa Engel;1800;1205;255,00;;engel
+250;2026-06-04;Mieteingang 06/2026 Okka Jansen;1800;1235;430,00;;jansen
+250;2026-06-04;Mieteingang 06/2026 Okka Jansen;1800;1237;165,00;;jansen
+251;2026-06-05;Mieteingang 06/2026 Samir Haddad;1800;1233;675,00;;haddad
+251;2026-06-05;Mieteingang 06/2026 Samir Haddad;1800;1208;235,00;;haddad
 252;2026-06-10;Abschlag Wasser und Abwasser 05-06/2026;6327;1800;522,00;;wasser
 253;2026-06-12;Jahresabschluss 2025;6827;1800;2.000,00;;steuerberatung
 254;2026-06-15;Abschlag Strom 06/2026;6326;1800;124,00;;strom
@@ -265,78 +331,100 @@ nr;date;text;debit;credit;gross;tax_code;partner
 259;2026-06-30;Kontoführung 2. Quartal 2026;6855;1800;28,50;;bank
 260;2026-06-30;Kreditrate 06/2026: Tilgung und Zins;3171;1800;1.580,11;;bank
 260;2026-06-30;Kreditrate 06/2026: Tilgung und Zins;7325;1800;2.103,22;;bank
-261;2026-07-01;Miete 07/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-262;2026-07-01;Nebenkosten 07/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-263;2026-07-01;Miete 07/2026 Deniz Bayram;1200;4002;535,00;;bayram
-264;2026-07-01;Nebenkosten 07/2026 Deniz Bayram;1200;4022;195,00;;bayram
-265;2026-07-01;Miete 07/2026 Lucia Castro;1200;4003;630,00;;castro
-266;2026-07-01;Nebenkosten 07/2026 Lucia Castro;1200;4023;220,00;;castro
-267;2026-07-01;Miete 07/2026 Paul Dietz;1200;4004;405,00;;dietz
-268;2026-07-01;Nebenkosten 07/2026 Paul Dietz;1200;4024;155,00;;dietz
-269;2026-07-01;Miete 07/2026 Rosa Engel;1200;4005;740,00;;engel
-270;2026-07-01;Nebenkosten 07/2026 Rosa Engel;1200;4025;255,00;;engel
-271;2026-07-01;Miete 07/2026 Amadou Fofana;1200;4006;555,00;;fofana
-272;2026-07-01;Nebenkosten 07/2026 Amadou Fofana;1200;4026;200,00;;fofana
-273;2026-07-01;Miete 07/2026 Hanne Greve;1200;4007;460,00;;greve
-274;2026-07-01;Nebenkosten 07/2026 Hanne Greve;1200;4027;175,00;;greve
-275;2026-07-01;Miete 07/2026 Samir Haddad;1200;4008;675,00;;haddad
-276;2026-07-01;Nebenkosten 07/2026 Samir Haddad;1200;4028;235,00;;haddad
-277;2026-07-01;Miete 07/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-278;2026-07-01;Nebenkosten 07/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-279;2026-07-01;Miete 07/2026 Okka Jansen;1200;4010;430,00;;jansen
-280;2026-07-01;Nebenkosten 07/2026 Okka Jansen;1200;4030;165,00;;jansen
-281;2026-07-01;Miete 07/2026 Till Koller;1200;4011;710,00;;koller
-282;2026-07-01;Nebenkosten 07/2026 Till Koller;1200;4031;245,00;;koller
-283;2026-07-01;Mieteingang 07/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-284;2026-07-01;Mieteingang 07/2026 Paul Dietz;1800;1200;560,00;;dietz
-285;2026-07-01;Mieteingang 07/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-286;2026-07-02;Mieteingang 07/2026 Deniz Bayram;1800;1200;730,00;;bayram
-287;2026-07-02;Mieteingang 07/2026 Hanne Greve;1800;1200;635,00;;greve
-288;2026-07-02;Mieteingang 07/2026 Till Koller;1800;1200;955,00;;koller
-289;2026-07-03;Mieteingang 07/2026 Lucia Castro;1800;1200;850,00;;castro
-290;2026-07-03;Mieteingang 07/2026 Amadou Fofana;1800;1200;755,00;;fofana
-291;2026-07-04;Mieteingang 07/2026 Rosa Engel;1800;1200;995,00;;engel
-292;2026-07-04;Mieteingang 07/2026 Okka Jansen;1800;1200;595,00;;jansen
-293;2026-07-05;Mieteingang 07/2026 Samir Haddad;1800;1200;910,00;;haddad
+261;2026-07-01;Miete 07/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+262;2026-07-01;Nebenkosten 07/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+263;2026-07-01;Miete 07/2026 Deniz Bayram;1227;4001;535,00;;bayram
+264;2026-07-01;Nebenkosten 07/2026 Deniz Bayram;1202;4021;195,00;;bayram
+265;2026-07-01;Miete 07/2026 Lucia Castro;1228;4001;630,00;;castro
+266;2026-07-01;Nebenkosten 07/2026 Lucia Castro;1203;4021;220,00;;castro
+267;2026-07-01;Miete 07/2026 Paul Dietz;1229;4001;405,00;;dietz
+268;2026-07-01;Nebenkosten 07/2026 Paul Dietz;1204;4021;155,00;;dietz
+269;2026-07-01;Miete 07/2026 Rosa Engel;1230;4001;740,00;;engel
+270;2026-07-01;Nebenkosten 07/2026 Rosa Engel;1205;4021;255,00;;engel
+271;2026-07-01;Miete 07/2026 Amadou Fofana;1231;4001;555,00;;fofana
+272;2026-07-01;Nebenkosten 07/2026 Amadou Fofana;1206;4021;200,00;;fofana
+273;2026-07-01;Miete 07/2026 Hanne Greve;1232;4001;460,00;;greve
+274;2026-07-01;Nebenkosten 07/2026 Hanne Greve;1207;4021;175,00;;greve
+275;2026-07-01;Miete 07/2026 Samir Haddad;1233;4001;675,00;;haddad
+276;2026-07-01;Nebenkosten 07/2026 Samir Haddad;1208;4021;235,00;;haddad
+277;2026-07-01;Miete 07/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+278;2026-07-01;Nebenkosten 07/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+279;2026-07-01;Miete 07/2026 Okka Jansen;1235;4001;430,00;;jansen
+280;2026-07-01;Nebenkosten 07/2026 Okka Jansen;1237;4021;165,00;;jansen
+281;2026-07-01;Miete 07/2026 Till Koller;1236;4001;710,00;;koller
+282;2026-07-01;Nebenkosten 07/2026 Till Koller;1238;4021;245,00;;koller
+283;2026-07-01;Mieteingang 07/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+283;2026-07-01;Mieteingang 07/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+284;2026-07-01;Mieteingang 07/2026 Paul Dietz;1800;1229;405,00;;dietz
+284;2026-07-01;Mieteingang 07/2026 Paul Dietz;1800;1204;155,00;;dietz
+285;2026-07-01;Mieteingang 07/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+285;2026-07-01;Mieteingang 07/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+286;2026-07-02;Mieteingang 07/2026 Deniz Bayram;1800;1227;535,00;;bayram
+286;2026-07-02;Mieteingang 07/2026 Deniz Bayram;1800;1202;195,00;;bayram
+287;2026-07-02;Mieteingang 07/2026 Hanne Greve;1800;1232;460,00;;greve
+287;2026-07-02;Mieteingang 07/2026 Hanne Greve;1800;1207;175,00;;greve
+288;2026-07-02;Mieteingang 07/2026 Till Koller;1800;1236;710,00;;koller
+288;2026-07-02;Mieteingang 07/2026 Till Koller;1800;1238;245,00;;koller
+289;2026-07-03;Mieteingang 07/2026 Lucia Castro;1800;1228;630,00;;castro
+289;2026-07-03;Mieteingang 07/2026 Lucia Castro;1800;1203;220,00;;castro
+290;2026-07-03;Mieteingang 07/2026 Amadou Fofana;1800;1231;555,00;;fofana
+290;2026-07-03;Mieteingang 07/2026 Amadou Fofana;1800;1206;200,00;;fofana
+291;2026-07-04;Mieteingang 07/2026 Rosa Engel;1800;1230;740,00;;engel
+291;2026-07-04;Mieteingang 07/2026 Rosa Engel;1800;1205;255,00;;engel
+292;2026-07-04;Mieteingang 07/2026 Okka Jansen;1800;1235;430,00;;jansen
+292;2026-07-04;Mieteingang 07/2026 Okka Jansen;1800;1237;165,00;;jansen
+293;2026-07-05;Mieteingang 07/2026 Samir Haddad;1800;1233;675,00;;haddad
+293;2026-07-05;Mieteingang 07/2026 Samir Haddad;1800;1208;235,00;;haddad
 294;2026-07-15;Abschlag Strom 07/2026;6326;1800;124,00;;strom
 295;2026-07-15;Abschlag Fernwärme 07/2026;6321;1800;1.090,00;;waerme
 296;2026-07-20;Telefon und Internet 07/2026;6805;1800;39,95;;telekom
 297;2026-07-25;Treppenhausreinigung 07/2026;6330;1800;186,00;;reinigung
 298;2026-07-31;Kreditrate 07/2026: Tilgung und Zins;3171;1800;1.584,32;;bank
 298;2026-07-31;Kreditrate 07/2026: Tilgung und Zins;7325;1800;2.099,01;;bank
-299;2026-08-01;Miete 08/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-300;2026-08-01;Nebenkosten 08/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-301;2026-08-01;Miete 08/2026 Deniz Bayram;1200;4002;535,00;;bayram
-302;2026-08-01;Nebenkosten 08/2026 Deniz Bayram;1200;4022;195,00;;bayram
-303;2026-08-01;Miete 08/2026 Lucia Castro;1200;4003;630,00;;castro
-304;2026-08-01;Nebenkosten 08/2026 Lucia Castro;1200;4023;220,00;;castro
-305;2026-08-01;Miete 08/2026 Paul Dietz;1200;4004;405,00;;dietz
-306;2026-08-01;Nebenkosten 08/2026 Paul Dietz;1200;4024;155,00;;dietz
-307;2026-08-01;Miete 08/2026 Rosa Engel;1200;4005;740,00;;engel
-308;2026-08-01;Nebenkosten 08/2026 Rosa Engel;1200;4025;255,00;;engel
-309;2026-08-01;Miete 08/2026 Amadou Fofana;1200;4006;555,00;;fofana
-310;2026-08-01;Nebenkosten 08/2026 Amadou Fofana;1200;4026;200,00;;fofana
-311;2026-08-01;Miete 08/2026 Hanne Greve;1200;4007;460,00;;greve
-312;2026-08-01;Nebenkosten 08/2026 Hanne Greve;1200;4027;175,00;;greve
-313;2026-08-01;Miete 08/2026 Samir Haddad;1200;4008;675,00;;haddad
-314;2026-08-01;Nebenkosten 08/2026 Samir Haddad;1200;4028;235,00;;haddad
-315;2026-08-01;Miete 08/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-316;2026-08-01;Nebenkosten 08/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-317;2026-08-01;Miete 08/2026 Okka Jansen;1200;4010;430,00;;jansen
-318;2026-08-01;Nebenkosten 08/2026 Okka Jansen;1200;4030;165,00;;jansen
-319;2026-08-01;Miete 08/2026 Till Koller;1200;4011;710,00;;koller
-320;2026-08-01;Nebenkosten 08/2026 Till Koller;1200;4031;245,00;;koller
-321;2026-08-01;Mieteingang 08/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-322;2026-08-01;Mieteingang 08/2026 Paul Dietz;1800;1200;560,00;;dietz
-323;2026-08-01;Mieteingang 08/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-324;2026-08-02;Mieteingang 08/2026 Deniz Bayram;1800;1200;730,00;;bayram
-325;2026-08-02;Mieteingang 08/2026 Hanne Greve;1800;1200;635,00;;greve
-326;2026-08-02;Mieteingang 08/2026 Till Koller;1800;1200;955,00;;koller
-327;2026-08-03;Mieteingang 08/2026 Lucia Castro;1800;1200;850,00;;castro
-328;2026-08-03;Mieteingang 08/2026 Amadou Fofana;1800;1200;755,00;;fofana
-329;2026-08-04;Mieteingang 08/2026 Rosa Engel;1800;1200;995,00;;engel
-330;2026-08-04;Mieteingang 08/2026 Okka Jansen;1800;1200;595,00;;jansen
-331;2026-08-05;Mieteingang 08/2026 Samir Haddad;1800;1200;910,00;;haddad
+299;2026-08-01;Miete 08/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+300;2026-08-01;Nebenkosten 08/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+301;2026-08-01;Miete 08/2026 Deniz Bayram;1227;4001;535,00;;bayram
+302;2026-08-01;Nebenkosten 08/2026 Deniz Bayram;1202;4021;195,00;;bayram
+303;2026-08-01;Miete 08/2026 Lucia Castro;1228;4001;630,00;;castro
+304;2026-08-01;Nebenkosten 08/2026 Lucia Castro;1203;4021;220,00;;castro
+305;2026-08-01;Miete 08/2026 Paul Dietz;1229;4001;405,00;;dietz
+306;2026-08-01;Nebenkosten 08/2026 Paul Dietz;1204;4021;155,00;;dietz
+307;2026-08-01;Miete 08/2026 Rosa Engel;1230;4001;740,00;;engel
+308;2026-08-01;Nebenkosten 08/2026 Rosa Engel;1205;4021;255,00;;engel
+309;2026-08-01;Miete 08/2026 Amadou Fofana;1231;4001;555,00;;fofana
+310;2026-08-01;Nebenkosten 08/2026 Amadou Fofana;1206;4021;200,00;;fofana
+311;2026-08-01;Miete 08/2026 Hanne Greve;1232;4001;460,00;;greve
+312;2026-08-01;Nebenkosten 08/2026 Hanne Greve;1207;4021;175,00;;greve
+313;2026-08-01;Miete 08/2026 Samir Haddad;1233;4001;675,00;;haddad
+314;2026-08-01;Nebenkosten 08/2026 Samir Haddad;1208;4021;235,00;;haddad
+315;2026-08-01;Miete 08/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+316;2026-08-01;Nebenkosten 08/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+317;2026-08-01;Miete 08/2026 Okka Jansen;1235;4001;430,00;;jansen
+318;2026-08-01;Nebenkosten 08/2026 Okka Jansen;1237;4021;165,00;;jansen
+319;2026-08-01;Miete 08/2026 Till Koller;1236;4001;710,00;;koller
+320;2026-08-01;Nebenkosten 08/2026 Till Koller;1238;4021;245,00;;koller
+321;2026-08-01;Mieteingang 08/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+321;2026-08-01;Mieteingang 08/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+322;2026-08-01;Mieteingang 08/2026 Paul Dietz;1800;1229;405,00;;dietz
+322;2026-08-01;Mieteingang 08/2026 Paul Dietz;1800;1204;155,00;;dietz
+323;2026-08-01;Mieteingang 08/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+323;2026-08-01;Mieteingang 08/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+324;2026-08-02;Mieteingang 08/2026 Deniz Bayram;1800;1227;535,00;;bayram
+324;2026-08-02;Mieteingang 08/2026 Deniz Bayram;1800;1202;195,00;;bayram
+325;2026-08-02;Mieteingang 08/2026 Hanne Greve;1800;1232;460,00;;greve
+325;2026-08-02;Mieteingang 08/2026 Hanne Greve;1800;1207;175,00;;greve
+326;2026-08-02;Mieteingang 08/2026 Till Koller;1800;1236;710,00;;koller
+326;2026-08-02;Mieteingang 08/2026 Till Koller;1800;1238;245,00;;koller
+327;2026-08-03;Mieteingang 08/2026 Lucia Castro;1800;1228;630,00;;castro
+327;2026-08-03;Mieteingang 08/2026 Lucia Castro;1800;1203;220,00;;castro
+328;2026-08-03;Mieteingang 08/2026 Amadou Fofana;1800;1231;555,00;;fofana
+328;2026-08-03;Mieteingang 08/2026 Amadou Fofana;1800;1206;200,00;;fofana
+329;2026-08-04;Mieteingang 08/2026 Rosa Engel;1800;1230;740,00;;engel
+329;2026-08-04;Mieteingang 08/2026 Rosa Engel;1800;1205;255,00;;engel
+330;2026-08-04;Mieteingang 08/2026 Okka Jansen;1800;1235;430,00;;jansen
+330;2026-08-04;Mieteingang 08/2026 Okka Jansen;1800;1237;165,00;;jansen
+331;2026-08-05;Mieteingang 08/2026 Samir Haddad;1800;1233;675,00;;haddad
+331;2026-08-05;Mieteingang 08/2026 Samir Haddad;1800;1208;235,00;;haddad
 332;2026-08-10;Abschlag Wasser und Abwasser 07-08/2026;6327;1800;522,00;;wasser
 333;2026-08-15;Abschlag Strom 08/2026;6326;1800;124,00;;strom
 334;2026-08-15;Abschlag Fernwärme 08/2026;6321;1800;1.090,00;;waerme
@@ -347,39 +435,50 @@ nr;date;text;debit;credit;gross;tax_code;partner
 339;2026-08-25;Treppenhausreinigung 08/2026;6330;1800;186,00;;reinigung
 340;2026-08-31;Kreditrate 08/2026: Tilgung und Zins;3171;1800;1.588,54;;bank
 340;2026-08-31;Kreditrate 08/2026: Tilgung und Zins;7325;1800;2.094,79;;bank
-341;2026-09-01;Miete 09/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-342;2026-09-01;Nebenkosten 09/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-343;2026-09-01;Miete 09/2026 Deniz Bayram;1200;4002;535,00;;bayram
-344;2026-09-01;Nebenkosten 09/2026 Deniz Bayram;1200;4022;195,00;;bayram
-345;2026-09-01;Miete 09/2026 Lucia Castro;1200;4003;630,00;;castro
-346;2026-09-01;Nebenkosten 09/2026 Lucia Castro;1200;4023;220,00;;castro
-347;2026-09-01;Miete 09/2026 Paul Dietz;1200;4004;405,00;;dietz
-348;2026-09-01;Nebenkosten 09/2026 Paul Dietz;1200;4024;155,00;;dietz
-349;2026-09-01;Miete 09/2026 Rosa Engel;1200;4005;740,00;;engel
-350;2026-09-01;Nebenkosten 09/2026 Rosa Engel;1200;4025;255,00;;engel
-351;2026-09-01;Miete 09/2026 Amadou Fofana;1200;4006;555,00;;fofana
-352;2026-09-01;Nebenkosten 09/2026 Amadou Fofana;1200;4026;200,00;;fofana
-353;2026-09-01;Miete 09/2026 Hanne Greve;1200;4007;460,00;;greve
-354;2026-09-01;Nebenkosten 09/2026 Hanne Greve;1200;4027;175,00;;greve
-355;2026-09-01;Miete 09/2026 Samir Haddad;1200;4008;675,00;;haddad
-356;2026-09-01;Nebenkosten 09/2026 Samir Haddad;1200;4028;235,00;;haddad
-357;2026-09-01;Miete 09/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-358;2026-09-01;Nebenkosten 09/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-359;2026-09-01;Miete 09/2026 Okka Jansen;1200;4010;430,00;;jansen
-360;2026-09-01;Nebenkosten 09/2026 Okka Jansen;1200;4030;165,00;;jansen
-361;2026-09-01;Miete 09/2026 Till Koller;1200;4011;710,00;;koller
-362;2026-09-01;Nebenkosten 09/2026 Till Koller;1200;4031;245,00;;koller
-363;2026-09-01;Mieteingang 09/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-364;2026-09-01;Mieteingang 09/2026 Paul Dietz;1800;1200;560,00;;dietz
-365;2026-09-01;Mieteingang 09/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-366;2026-09-02;Mieteingang 09/2026 Deniz Bayram;1800;1200;730,00;;bayram
-367;2026-09-02;Mieteingang 09/2026 Hanne Greve;1800;1200;635,00;;greve
-368;2026-09-02;Mieteingang 09/2026 Till Koller;1800;1200;955,00;;koller
-369;2026-09-03;Mieteingang 09/2026 Lucia Castro;1800;1200;850,00;;castro
-370;2026-09-03;Mieteingang 09/2026 Amadou Fofana;1800;1200;755,00;;fofana
-371;2026-09-04;Mieteingang 09/2026 Rosa Engel;1800;1200;995,00;;engel
-372;2026-09-04;Mieteingang 09/2026 Okka Jansen;1800;1200;595,00;;jansen
-373;2026-09-05;Mieteingang 09/2026 Samir Haddad;1800;1200;910,00;;haddad
+341;2026-09-01;Miete 09/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+342;2026-09-01;Nebenkosten 09/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+343;2026-09-01;Miete 09/2026 Deniz Bayram;1227;4001;535,00;;bayram
+344;2026-09-01;Nebenkosten 09/2026 Deniz Bayram;1202;4021;195,00;;bayram
+345;2026-09-01;Miete 09/2026 Lucia Castro;1228;4001;630,00;;castro
+346;2026-09-01;Nebenkosten 09/2026 Lucia Castro;1203;4021;220,00;;castro
+347;2026-09-01;Miete 09/2026 Paul Dietz;1229;4001;405,00;;dietz
+348;2026-09-01;Nebenkosten 09/2026 Paul Dietz;1204;4021;155,00;;dietz
+349;2026-09-01;Miete 09/2026 Rosa Engel;1230;4001;740,00;;engel
+350;2026-09-01;Nebenkosten 09/2026 Rosa Engel;1205;4021;255,00;;engel
+351;2026-09-01;Miete 09/2026 Amadou Fofana;1231;4001;555,00;;fofana
+352;2026-09-01;Nebenkosten 09/2026 Amadou Fofana;1206;4021;200,00;;fofana
+353;2026-09-01;Miete 09/2026 Hanne Greve;1232;4001;460,00;;greve
+354;2026-09-01;Nebenkosten 09/2026 Hanne Greve;1207;4021;175,00;;greve
+355;2026-09-01;Miete 09/2026 Samir Haddad;1233;4001;675,00;;haddad
+356;2026-09-01;Nebenkosten 09/2026 Samir Haddad;1208;4021;235,00;;haddad
+357;2026-09-01;Miete 09/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+358;2026-09-01;Nebenkosten 09/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+359;2026-09-01;Miete 09/2026 Okka Jansen;1235;4001;430,00;;jansen
+360;2026-09-01;Nebenkosten 09/2026 Okka Jansen;1237;4021;165,00;;jansen
+361;2026-09-01;Miete 09/2026 Till Koller;1236;4001;710,00;;koller
+362;2026-09-01;Nebenkosten 09/2026 Till Koller;1238;4021;245,00;;koller
+363;2026-09-01;Mieteingang 09/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+363;2026-09-01;Mieteingang 09/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+364;2026-09-01;Mieteingang 09/2026 Paul Dietz;1800;1229;405,00;;dietz
+364;2026-09-01;Mieteingang 09/2026 Paul Dietz;1800;1204;155,00;;dietz
+365;2026-09-01;Mieteingang 09/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+365;2026-09-01;Mieteingang 09/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+366;2026-09-02;Mieteingang 09/2026 Deniz Bayram;1800;1227;535,00;;bayram
+366;2026-09-02;Mieteingang 09/2026 Deniz Bayram;1800;1202;195,00;;bayram
+367;2026-09-02;Mieteingang 09/2026 Hanne Greve;1800;1232;460,00;;greve
+367;2026-09-02;Mieteingang 09/2026 Hanne Greve;1800;1207;175,00;;greve
+368;2026-09-02;Mieteingang 09/2026 Till Koller;1800;1236;710,00;;koller
+368;2026-09-02;Mieteingang 09/2026 Till Koller;1800;1238;245,00;;koller
+369;2026-09-03;Mieteingang 09/2026 Lucia Castro;1800;1228;630,00;;castro
+369;2026-09-03;Mieteingang 09/2026 Lucia Castro;1800;1203;220,00;;castro
+370;2026-09-03;Mieteingang 09/2026 Amadou Fofana;1800;1231;555,00;;fofana
+370;2026-09-03;Mieteingang 09/2026 Amadou Fofana;1800;1206;200,00;;fofana
+371;2026-09-04;Mieteingang 09/2026 Rosa Engel;1800;1230;740,00;;engel
+371;2026-09-04;Mieteingang 09/2026 Rosa Engel;1800;1205;255,00;;engel
+372;2026-09-04;Mieteingang 09/2026 Okka Jansen;1800;1235;430,00;;jansen
+372;2026-09-04;Mieteingang 09/2026 Okka Jansen;1800;1237;165,00;;jansen
+373;2026-09-05;Mieteingang 09/2026 Samir Haddad;1800;1233;675,00;;haddad
+373;2026-09-05;Mieteingang 09/2026 Samir Haddad;1800;1208;235,00;;haddad
 374;2026-09-15;Abschlag Strom 09/2026;6326;1800;124,00;;strom
 375;2026-09-15;Abschlag Fernwärme 09/2026;6321;1800;1.090,00;;waerme
 376;2026-09-20;Telefon und Internet 09/2026;6805;1800;39,95;;telekom
@@ -390,39 +489,50 @@ nr;date;text;debit;credit;gross;tax_code;partner
 380;2026-09-30;Kreditrate 09/2026: Tilgung und Zins;7325;1800;2.090,55;;bank
 381;2026-09-30;Zinsen 2026 Direktdarlehen Nele Otten bis zur Rückzahlung;7321;3584;22,82;;dk14
 382;2026-09-30;Rückzahlung Direktdarlehen Nele Otten;3584;1800;6.106,96;;dk14
-383;2026-10-01;Miete 10/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-384;2026-10-01;Nebenkosten 10/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-385;2026-10-01;Miete 10/2026 Deniz Bayram;1200;4002;535,00;;bayram
-386;2026-10-01;Nebenkosten 10/2026 Deniz Bayram;1200;4022;195,00;;bayram
-387;2026-10-01;Miete 10/2026 Lucia Castro;1200;4003;630,00;;castro
-388;2026-10-01;Nebenkosten 10/2026 Lucia Castro;1200;4023;220,00;;castro
-389;2026-10-01;Miete 10/2026 Paul Dietz;1200;4004;405,00;;dietz
-390;2026-10-01;Nebenkosten 10/2026 Paul Dietz;1200;4024;155,00;;dietz
-391;2026-10-01;Miete 10/2026 Rosa Engel;1200;4005;740,00;;engel
-392;2026-10-01;Nebenkosten 10/2026 Rosa Engel;1200;4025;255,00;;engel
-393;2026-10-01;Miete 10/2026 Amadou Fofana;1200;4006;555,00;;fofana
-394;2026-10-01;Nebenkosten 10/2026 Amadou Fofana;1200;4026;200,00;;fofana
-395;2026-10-01;Miete 10/2026 Hanne Greve;1200;4007;460,00;;greve
-396;2026-10-01;Nebenkosten 10/2026 Hanne Greve;1200;4027;175,00;;greve
-397;2026-10-01;Miete 10/2026 Samir Haddad;1200;4008;675,00;;haddad
-398;2026-10-01;Nebenkosten 10/2026 Samir Haddad;1200;4028;235,00;;haddad
-399;2026-10-01;Miete 10/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-400;2026-10-01;Nebenkosten 10/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-401;2026-10-01;Miete 10/2026 Okka Jansen;1200;4010;430,00;;jansen
-402;2026-10-01;Nebenkosten 10/2026 Okka Jansen;1200;4030;165,00;;jansen
-403;2026-10-01;Miete 10/2026 Till Koller;1200;4011;710,00;;koller
-404;2026-10-01;Nebenkosten 10/2026 Till Koller;1200;4031;245,00;;koller
-405;2026-10-01;Mieteingang 10/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-406;2026-10-01;Mieteingang 10/2026 Paul Dietz;1800;1200;560,00;;dietz
-407;2026-10-01;Mieteingang 10/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-408;2026-10-02;Mieteingang 10/2026 Deniz Bayram;1800;1200;730,00;;bayram
-409;2026-10-02;Mieteingang 10/2026 Hanne Greve;1800;1200;635,00;;greve
-410;2026-10-02;Mieteingang 10/2026 Till Koller;1800;1200;955,00;;koller
-411;2026-10-03;Mieteingang 10/2026 Lucia Castro;1800;1200;850,00;;castro
-412;2026-10-03;Mieteingang 10/2026 Amadou Fofana;1800;1200;755,00;;fofana
-413;2026-10-04;Mieteingang 10/2026 Rosa Engel;1800;1200;995,00;;engel
-414;2026-10-04;Mieteingang 10/2026 Okka Jansen;1800;1200;595,00;;jansen
-415;2026-10-05;Mieteingang 10/2026 Samir Haddad;1800;1200;910,00;;haddad
+383;2026-10-01;Miete 10/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+384;2026-10-01;Nebenkosten 10/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+385;2026-10-01;Miete 10/2026 Deniz Bayram;1227;4001;535,00;;bayram
+386;2026-10-01;Nebenkosten 10/2026 Deniz Bayram;1202;4021;195,00;;bayram
+387;2026-10-01;Miete 10/2026 Lucia Castro;1228;4001;630,00;;castro
+388;2026-10-01;Nebenkosten 10/2026 Lucia Castro;1203;4021;220,00;;castro
+389;2026-10-01;Miete 10/2026 Paul Dietz;1229;4001;405,00;;dietz
+390;2026-10-01;Nebenkosten 10/2026 Paul Dietz;1204;4021;155,00;;dietz
+391;2026-10-01;Miete 10/2026 Rosa Engel;1230;4001;740,00;;engel
+392;2026-10-01;Nebenkosten 10/2026 Rosa Engel;1205;4021;255,00;;engel
+393;2026-10-01;Miete 10/2026 Amadou Fofana;1231;4001;555,00;;fofana
+394;2026-10-01;Nebenkosten 10/2026 Amadou Fofana;1206;4021;200,00;;fofana
+395;2026-10-01;Miete 10/2026 Hanne Greve;1232;4001;460,00;;greve
+396;2026-10-01;Nebenkosten 10/2026 Hanne Greve;1207;4021;175,00;;greve
+397;2026-10-01;Miete 10/2026 Samir Haddad;1233;4001;675,00;;haddad
+398;2026-10-01;Nebenkosten 10/2026 Samir Haddad;1208;4021;235,00;;haddad
+399;2026-10-01;Miete 10/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+400;2026-10-01;Nebenkosten 10/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+401;2026-10-01;Miete 10/2026 Okka Jansen;1235;4001;430,00;;jansen
+402;2026-10-01;Nebenkosten 10/2026 Okka Jansen;1237;4021;165,00;;jansen
+403;2026-10-01;Miete 10/2026 Till Koller;1236;4001;710,00;;koller
+404;2026-10-01;Nebenkosten 10/2026 Till Koller;1238;4021;245,00;;koller
+405;2026-10-01;Mieteingang 10/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+405;2026-10-01;Mieteingang 10/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+406;2026-10-01;Mieteingang 10/2026 Paul Dietz;1800;1229;405,00;;dietz
+406;2026-10-01;Mieteingang 10/2026 Paul Dietz;1800;1204;155,00;;dietz
+407;2026-10-01;Mieteingang 10/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+407;2026-10-01;Mieteingang 10/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+408;2026-10-02;Mieteingang 10/2026 Deniz Bayram;1800;1227;535,00;;bayram
+408;2026-10-02;Mieteingang 10/2026 Deniz Bayram;1800;1202;195,00;;bayram
+409;2026-10-02;Mieteingang 10/2026 Hanne Greve;1800;1232;460,00;;greve
+409;2026-10-02;Mieteingang 10/2026 Hanne Greve;1800;1207;175,00;;greve
+410;2026-10-02;Mieteingang 10/2026 Till Koller;1800;1236;710,00;;koller
+410;2026-10-02;Mieteingang 10/2026 Till Koller;1800;1238;245,00;;koller
+411;2026-10-03;Mieteingang 10/2026 Lucia Castro;1800;1228;630,00;;castro
+411;2026-10-03;Mieteingang 10/2026 Lucia Castro;1800;1203;220,00;;castro
+412;2026-10-03;Mieteingang 10/2026 Amadou Fofana;1800;1231;555,00;;fofana
+412;2026-10-03;Mieteingang 10/2026 Amadou Fofana;1800;1206;200,00;;fofana
+413;2026-10-04;Mieteingang 10/2026 Rosa Engel;1800;1230;740,00;;engel
+413;2026-10-04;Mieteingang 10/2026 Rosa Engel;1800;1205;255,00;;engel
+414;2026-10-04;Mieteingang 10/2026 Okka Jansen;1800;1235;430,00;;jansen
+414;2026-10-04;Mieteingang 10/2026 Okka Jansen;1800;1237;165,00;;jansen
+415;2026-10-05;Mieteingang 10/2026 Samir Haddad;1800;1233;675,00;;haddad
+415;2026-10-05;Mieteingang 10/2026 Samir Haddad;1800;1208;235,00;;haddad
 416;2026-10-10;Abschlag Wasser und Abwasser 09-10/2026;6327;1800;522,00;;wasser
 417;2026-10-15;Abschlag Strom 10/2026;6326;1800;124,00;;strom
 418;2026-10-15;Abschlag Fernwärme 10/2026;6321;1800;1.090,00;;waerme
@@ -430,39 +540,50 @@ nr;date;text;debit;credit;gross;tax_code;partner
 420;2026-10-25;Treppenhausreinigung 10/2026;6330;1800;186,00;;reinigung
 421;2026-10-31;Kreditrate 10/2026: Tilgung und Zins;3171;1800;1.597,03;;bank
 421;2026-10-31;Kreditrate 10/2026: Tilgung und Zins;7325;1800;2.086,30;;bank
-422;2026-11-01;Miete 11/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-423;2026-11-01;Nebenkosten 11/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-424;2026-11-01;Miete 11/2026 Deniz Bayram;1200;4002;535,00;;bayram
-425;2026-11-01;Nebenkosten 11/2026 Deniz Bayram;1200;4022;195,00;;bayram
-426;2026-11-01;Miete 11/2026 Lucia Castro;1200;4003;630,00;;castro
-427;2026-11-01;Nebenkosten 11/2026 Lucia Castro;1200;4023;220,00;;castro
-428;2026-11-01;Miete 11/2026 Paul Dietz;1200;4004;405,00;;dietz
-429;2026-11-01;Nebenkosten 11/2026 Paul Dietz;1200;4024;155,00;;dietz
-430;2026-11-01;Miete 11/2026 Rosa Engel;1200;4005;740,00;;engel
-431;2026-11-01;Nebenkosten 11/2026 Rosa Engel;1200;4025;255,00;;engel
-432;2026-11-01;Miete 11/2026 Amadou Fofana;1200;4006;555,00;;fofana
-433;2026-11-01;Nebenkosten 11/2026 Amadou Fofana;1200;4026;200,00;;fofana
-434;2026-11-01;Miete 11/2026 Hanne Greve;1200;4007;460,00;;greve
-435;2026-11-01;Nebenkosten 11/2026 Hanne Greve;1200;4027;175,00;;greve
-436;2026-11-01;Miete 11/2026 Samir Haddad;1200;4008;675,00;;haddad
-437;2026-11-01;Nebenkosten 11/2026 Samir Haddad;1200;4028;235,00;;haddad
-438;2026-11-01;Miete 11/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-439;2026-11-01;Nebenkosten 11/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-440;2026-11-01;Miete 11/2026 Okka Jansen;1200;4010;430,00;;jansen
-441;2026-11-01;Nebenkosten 11/2026 Okka Jansen;1200;4030;165,00;;jansen
-442;2026-11-01;Miete 11/2026 Till Koller;1200;4011;710,00;;koller
-443;2026-11-01;Nebenkosten 11/2026 Till Koller;1200;4031;245,00;;koller
-444;2026-11-01;Mieteingang 11/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-445;2026-11-01;Mieteingang 11/2026 Paul Dietz;1800;1200;560,00;;dietz
-446;2026-11-01;Mieteingang 11/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-447;2026-11-02;Mieteingang 11/2026 Deniz Bayram;1800;1200;730,00;;bayram
-448;2026-11-02;Mieteingang 11/2026 Hanne Greve;1800;1200;635,00;;greve
-449;2026-11-02;Mieteingang 11/2026 Till Koller;1800;1200;955,00;;koller
-450;2026-11-03;Mieteingang 11/2026 Lucia Castro;1800;1200;850,00;;castro
-451;2026-11-03;Mieteingang 11/2026 Amadou Fofana;1800;1200;755,00;;fofana
-452;2026-11-04;Mieteingang 11/2026 Rosa Engel;1800;1200;995,00;;engel
-453;2026-11-04;Mieteingang 11/2026 Okka Jansen;1800;1200;595,00;;jansen
-454;2026-11-05;Mieteingang 11/2026 Samir Haddad;1800;1200;910,00;;haddad
+422;2026-11-01;Miete 11/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+423;2026-11-01;Nebenkosten 11/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+424;2026-11-01;Miete 11/2026 Deniz Bayram;1227;4001;535,00;;bayram
+425;2026-11-01;Nebenkosten 11/2026 Deniz Bayram;1202;4021;195,00;;bayram
+426;2026-11-01;Miete 11/2026 Lucia Castro;1228;4001;630,00;;castro
+427;2026-11-01;Nebenkosten 11/2026 Lucia Castro;1203;4021;220,00;;castro
+428;2026-11-01;Miete 11/2026 Paul Dietz;1229;4001;405,00;;dietz
+429;2026-11-01;Nebenkosten 11/2026 Paul Dietz;1204;4021;155,00;;dietz
+430;2026-11-01;Miete 11/2026 Rosa Engel;1230;4001;740,00;;engel
+431;2026-11-01;Nebenkosten 11/2026 Rosa Engel;1205;4021;255,00;;engel
+432;2026-11-01;Miete 11/2026 Amadou Fofana;1231;4001;555,00;;fofana
+433;2026-11-01;Nebenkosten 11/2026 Amadou Fofana;1206;4021;200,00;;fofana
+434;2026-11-01;Miete 11/2026 Hanne Greve;1232;4001;460,00;;greve
+435;2026-11-01;Nebenkosten 11/2026 Hanne Greve;1207;4021;175,00;;greve
+436;2026-11-01;Miete 11/2026 Samir Haddad;1233;4001;675,00;;haddad
+437;2026-11-01;Nebenkosten 11/2026 Samir Haddad;1208;4021;235,00;;haddad
+438;2026-11-01;Miete 11/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+439;2026-11-01;Nebenkosten 11/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+440;2026-11-01;Miete 11/2026 Okka Jansen;1235;4001;430,00;;jansen
+441;2026-11-01;Nebenkosten 11/2026 Okka Jansen;1237;4021;165,00;;jansen
+442;2026-11-01;Miete 11/2026 Till Koller;1236;4001;710,00;;koller
+443;2026-11-01;Nebenkosten 11/2026 Till Koller;1238;4021;245,00;;koller
+444;2026-11-01;Mieteingang 11/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+444;2026-11-01;Mieteingang 11/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+445;2026-11-01;Mieteingang 11/2026 Paul Dietz;1800;1229;405,00;;dietz
+445;2026-11-01;Mieteingang 11/2026 Paul Dietz;1800;1204;155,00;;dietz
+446;2026-11-01;Mieteingang 11/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+446;2026-11-01;Mieteingang 11/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+447;2026-11-02;Mieteingang 11/2026 Deniz Bayram;1800;1227;535,00;;bayram
+447;2026-11-02;Mieteingang 11/2026 Deniz Bayram;1800;1202;195,00;;bayram
+448;2026-11-02;Mieteingang 11/2026 Hanne Greve;1800;1232;460,00;;greve
+448;2026-11-02;Mieteingang 11/2026 Hanne Greve;1800;1207;175,00;;greve
+449;2026-11-02;Mieteingang 11/2026 Till Koller;1800;1236;710,00;;koller
+449;2026-11-02;Mieteingang 11/2026 Till Koller;1800;1238;245,00;;koller
+450;2026-11-03;Mieteingang 11/2026 Lucia Castro;1800;1228;630,00;;castro
+450;2026-11-03;Mieteingang 11/2026 Lucia Castro;1800;1203;220,00;;castro
+451;2026-11-03;Mieteingang 11/2026 Amadou Fofana;1800;1231;555,00;;fofana
+451;2026-11-03;Mieteingang 11/2026 Amadou Fofana;1800;1206;200,00;;fofana
+452;2026-11-04;Mieteingang 11/2026 Rosa Engel;1800;1230;740,00;;engel
+452;2026-11-04;Mieteingang 11/2026 Rosa Engel;1800;1205;255,00;;engel
+453;2026-11-04;Mieteingang 11/2026 Okka Jansen;1800;1235;430,00;;jansen
+453;2026-11-04;Mieteingang 11/2026 Okka Jansen;1800;1237;165,00;;jansen
+454;2026-11-05;Mieteingang 11/2026 Samir Haddad;1800;1233;675,00;;haddad
+454;2026-11-05;Mieteingang 11/2026 Samir Haddad;1800;1208;235,00;;haddad
 455;2026-11-15;Abschlag Strom 11/2026;6326;1800;124,00;;strom
 456;2026-11-15;Abschlag Fernwärme 11/2026;6321;1800;1.090,00;;waerme
 457;2026-11-15;Grundsteuer 4. Quartal 2026;6341;1800;731,60;;stadt
@@ -471,39 +592,49 @@ nr;date;text;debit;credit;gross;tax_code;partner
 460;2026-11-25;Treppenhausreinigung 11/2026;6330;1800;186,00;;reinigung
 461;2026-11-30;Kreditrate 11/2026: Tilgung und Zins;3171;1800;1.601,29;;bank
 461;2026-11-30;Kreditrate 11/2026: Tilgung und Zins;7325;1800;2.082,04;;bank
-462;2026-12-01;Miete 12/2026 Nora Albrecht;1200;4001;495,00;;albrecht
-463;2026-12-01;Nebenkosten 12/2026 Nora Albrecht;1200;4021;185,00;;albrecht
-464;2026-12-01;Miete 12/2026 Deniz Bayram;1200;4002;535,00;;bayram
-465;2026-12-01;Nebenkosten 12/2026 Deniz Bayram;1200;4022;195,00;;bayram
-466;2026-12-01;Miete 12/2026 Lucia Castro;1200;4003;630,00;;castro
-467;2026-12-01;Nebenkosten 12/2026 Lucia Castro;1200;4023;220,00;;castro
-468;2026-12-01;Miete 12/2026 Paul Dietz;1200;4004;405,00;;dietz
-469;2026-12-01;Nebenkosten 12/2026 Paul Dietz;1200;4024;155,00;;dietz
-470;2026-12-01;Miete 12/2026 Rosa Engel;1200;4005;740,00;;engel
-471;2026-12-01;Nebenkosten 12/2026 Rosa Engel;1200;4025;255,00;;engel
-472;2026-12-01;Miete 12/2026 Amadou Fofana;1200;4006;555,00;;fofana
-473;2026-12-01;Nebenkosten 12/2026 Amadou Fofana;1200;4026;200,00;;fofana
-474;2026-12-01;Miete 12/2026 Hanne Greve;1200;4007;460,00;;greve
-475;2026-12-01;Nebenkosten 12/2026 Hanne Greve;1200;4027;175,00;;greve
-476;2026-12-01;Miete 12/2026 Samir Haddad;1200;4008;675,00;;haddad
-477;2026-12-01;Nebenkosten 12/2026 Samir Haddad;1200;4028;235,00;;haddad
-478;2026-12-01;Miete 12/2026 Mila Ivanova;1200;4009;595,00;;ivanova
-479;2026-12-01;Nebenkosten 12/2026 Mila Ivanova;1200;4029;210,00;;ivanova
-480;2026-12-01;Miete 12/2026 Okka Jansen;1200;4010;430,00;;jansen
-481;2026-12-01;Nebenkosten 12/2026 Okka Jansen;1200;4030;165,00;;jansen
-482;2026-12-01;Miete 12/2026 Till Koller;1200;4011;710,00;;koller
-483;2026-12-01;Nebenkosten 12/2026 Till Koller;1200;4031;245,00;;koller
-484;2026-12-01;Mieteingang 12/2026 Nora Albrecht;1800;1200;680,00;;albrecht
-485;2026-12-01;Mieteingang 12/2026 Mila Ivanova;1800;1200;805,00;;ivanova
-486;2026-12-02;Mieteingang 12/2026 Deniz Bayram;1800;1200;730,00;;bayram
-487;2026-12-02;Mieteingang 12/2026 Till Koller;1800;1200;955,00;;koller
-488;2026-12-03;Mieteingang 12/2026 Lucia Castro;1800;1200;850,00;;castro
-489;2026-12-03;Mieteingang 12/2026 Amadou Fofana;1800;1200;755,00;;fofana
-490;2026-12-04;Mieteingang 12/2026 Rosa Engel;1800;1200;995,00;;engel
-491;2026-12-04;Mieteingang 12/2026 Okka Jansen;1800;1200;595,00;;jansen
-492;2026-12-05;Mieteingang 12/2026 Samir Haddad;1800;1200;910,00;;haddad
+462;2026-12-01;Miete 12/2026 Nora Albrecht;1226;4001;495,00;;albrecht
+463;2026-12-01;Nebenkosten 12/2026 Nora Albrecht;1201;4021;185,00;;albrecht
+464;2026-12-01;Miete 12/2026 Deniz Bayram;1227;4001;535,00;;bayram
+465;2026-12-01;Nebenkosten 12/2026 Deniz Bayram;1202;4021;195,00;;bayram
+466;2026-12-01;Miete 12/2026 Lucia Castro;1228;4001;630,00;;castro
+467;2026-12-01;Nebenkosten 12/2026 Lucia Castro;1203;4021;220,00;;castro
+468;2026-12-01;Miete 12/2026 Paul Dietz;1229;4001;405,00;;dietz
+469;2026-12-01;Nebenkosten 12/2026 Paul Dietz;1204;4021;155,00;;dietz
+470;2026-12-01;Miete 12/2026 Rosa Engel;1230;4001;740,00;;engel
+471;2026-12-01;Nebenkosten 12/2026 Rosa Engel;1205;4021;255,00;;engel
+472;2026-12-01;Miete 12/2026 Amadou Fofana;1231;4001;555,00;;fofana
+473;2026-12-01;Nebenkosten 12/2026 Amadou Fofana;1206;4021;200,00;;fofana
+474;2026-12-01;Miete 12/2026 Hanne Greve;1232;4001;460,00;;greve
+475;2026-12-01;Nebenkosten 12/2026 Hanne Greve;1207;4021;175,00;;greve
+476;2026-12-01;Miete 12/2026 Samir Haddad;1233;4001;675,00;;haddad
+477;2026-12-01;Nebenkosten 12/2026 Samir Haddad;1208;4021;235,00;;haddad
+478;2026-12-01;Miete 12/2026 Mila Ivanova;1234;4001;595,00;;ivanova
+479;2026-12-01;Nebenkosten 12/2026 Mila Ivanova;1209;4021;210,00;;ivanova
+480;2026-12-01;Miete 12/2026 Okka Jansen;1235;4001;430,00;;jansen
+481;2026-12-01;Nebenkosten 12/2026 Okka Jansen;1237;4021;165,00;;jansen
+482;2026-12-01;Miete 12/2026 Till Koller;1236;4001;710,00;;koller
+483;2026-12-01;Nebenkosten 12/2026 Till Koller;1238;4021;245,00;;koller
+484;2026-12-01;Mieteingang 12/2026 Nora Albrecht;1800;1226;495,00;;albrecht
+484;2026-12-01;Mieteingang 12/2026 Nora Albrecht;1800;1201;185,00;;albrecht
+485;2026-12-01;Mieteingang 12/2026 Mila Ivanova;1800;1234;595,00;;ivanova
+485;2026-12-01;Mieteingang 12/2026 Mila Ivanova;1800;1209;210,00;;ivanova
+486;2026-12-02;Mieteingang 12/2026 Deniz Bayram;1800;1227;535,00;;bayram
+486;2026-12-02;Mieteingang 12/2026 Deniz Bayram;1800;1202;195,00;;bayram
+487;2026-12-02;Mieteingang 12/2026 Till Koller;1800;1236;710,00;;koller
+487;2026-12-02;Mieteingang 12/2026 Till Koller;1800;1238;245,00;;koller
+488;2026-12-03;Mieteingang 12/2026 Lucia Castro;1800;1228;630,00;;castro
+488;2026-12-03;Mieteingang 12/2026 Lucia Castro;1800;1203;220,00;;castro
+489;2026-12-03;Mieteingang 12/2026 Amadou Fofana;1800;1231;555,00;;fofana
+489;2026-12-03;Mieteingang 12/2026 Amadou Fofana;1800;1206;200,00;;fofana
+490;2026-12-04;Mieteingang 12/2026 Rosa Engel;1800;1230;740,00;;engel
+490;2026-12-04;Mieteingang 12/2026 Rosa Engel;1800;1205;255,00;;engel
+491;2026-12-04;Mieteingang 12/2026 Okka Jansen;1800;1235;430,00;;jansen
+491;2026-12-04;Mieteingang 12/2026 Okka Jansen;1800;1237;165,00;;jansen
+492;2026-12-05;Mieteingang 12/2026 Samir Haddad;1800;1233;675,00;;haddad
+492;2026-12-05;Mieteingang 12/2026 Samir Haddad;1800;1208;235,00;;haddad
 493;2026-12-10;Abschlag Wasser und Abwasser 11-12/2026;6327;1800;522,00;;wasser
-494;2026-12-15;Teilzahlung Miete 12/2026 Paul Dietz;1800;1200;200,00;;dietz
+494;2026-12-15;Teilzahlung Miete 12/2026 Paul Dietz;1800;1229;45,00;;dietz
+494;2026-12-15;Teilzahlung Miete 12/2026 Paul Dietz;1800;1204;155,00;;dietz
 495;2026-12-15;Abschlag Strom 12/2026;6326;1800;124,00;;strom
 496;2026-12-15;Abschlag Fernwärme 12/2026;6321;1800;1.090,00;;waerme
 497;2026-12-20;Telefon und Internet 12/2026;6805;1800;39,95;;telekom
@@ -531,14 +662,14 @@ nr;date;text;debit;credit;gross;tax_code;partner
 518;2026-12-31;Zinsen 2026 Direktdarlehen Uwe Voss;7321;3589;91,09;;dk19
 519;2026-12-31;Zinsen 2026 Direktdarlehen Wiebke Zander;7321;3590;400,00;;dk20
 520;2026-12-31;Abschreibung Wohnhaus 2026 (2 %);6221;0301;17.730,00;;
-521;2026-12-31;Nebenkostenabrechnung 2026 Nora Albrecht: Nachzahlung;1200;4021;28,76;;albrecht
-522;2026-12-31;Nebenkostenabrechnung 2026 Deniz Bayram: Nachzahlung;1200;4022;168,24;;bayram
-523;2026-12-31;Nebenkostenabrechnung 2026 Lucia Castro: Nachzahlung;1200;4023;300,69;;castro
-524;2026-12-31;Nebenkostenabrechnung 2026 Paul Dietz: Nachzahlung;1200;4024;42,80;;dietz
-525;2026-12-31;Nebenkostenabrechnung 2026 Rosa Engel: Nachzahlung;1200;4025;399,64;;engel
-526;2026-12-31;Nebenkostenabrechnung 2026 Amadou Fofana: Nachzahlung;1200;4026;194,73;;fofana
-527;2026-12-31;Nebenkostenabrechnung 2026 Hanne Greve: Nachzahlung;1200;4027;62,27;;greve
-528;2026-12-31;Nebenkostenabrechnung 2026 Samir Haddad: Nachzahlung;1200;4028;336,92;;haddad
-529;2026-12-31;Nebenkostenabrechnung 2026 Mila Ivanova: Nachzahlung;1200;4029;247,71;;ivanova
-530;2026-12-31;Nebenkostenabrechnung 2026 Okka Jansen: Nachzahlung;1200;4030;52,54;;jansen
-531;2026-12-31;Nebenkostenabrechnung 2026 Till Koller: Nachzahlung;1200;4031;346,65;;koller
+521;2026-12-31;Nebenkostenabrechnung 2026 Nora Albrecht: Nachzahlung;1201;4021;28,76;;albrecht
+522;2026-12-31;Nebenkostenabrechnung 2026 Deniz Bayram: Nachzahlung;1202;4021;168,24;;bayram
+523;2026-12-31;Nebenkostenabrechnung 2026 Lucia Castro: Nachzahlung;1203;4021;300,69;;castro
+524;2026-12-31;Nebenkostenabrechnung 2026 Paul Dietz: Nachzahlung;1204;4021;42,80;;dietz
+525;2026-12-31;Nebenkostenabrechnung 2026 Rosa Engel: Nachzahlung;1205;4021;399,64;;engel
+526;2026-12-31;Nebenkostenabrechnung 2026 Amadou Fofana: Nachzahlung;1206;4021;194,73;;fofana
+527;2026-12-31;Nebenkostenabrechnung 2026 Hanne Greve: Nachzahlung;1207;4021;62,27;;greve
+528;2026-12-31;Nebenkostenabrechnung 2026 Samir Haddad: Nachzahlung;1208;4021;336,92;;haddad
+529;2026-12-31;Nebenkostenabrechnung 2026 Mila Ivanova: Nachzahlung;1209;4021;247,71;;ivanova
+530;2026-12-31;Nebenkostenabrechnung 2026 Okka Jansen: Nachzahlung;1237;4021;52,54;;jansen
+531;2026-12-31;Nebenkostenabrechnung 2026 Till Koller: Nachzahlung;1238;4021;346,65;;koller

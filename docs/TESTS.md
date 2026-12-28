@@ -365,7 +365,7 @@ The sample files are written by `tests/fixtures/scripts/vermoegen_documents.py`.
 | Test | What it protects |
 |---|---|
 | loader | `accounts.csv` adds own accounts; rows with the same nr become one split booking |
-| four years | the SuSa of every year and of all years, and what is owed on the bank loan and the 20 Direktdarlehen and what each tenant owes (Forderungen per Debitor) at the end of each year, equal `tests/fixtures/expected/hausprojekt-gmbh/`; every month 11 claims for rent and 11 for Nebenkosten on 22 accounts; after the settlement on 31 December the Nebenkosten accounts equal the shared costs of the year. Runs only where SKR04 is installed; skipped in CI |
+| four years | the SuSa of every year and of all years, and what is owed on the bank loan and the 20 Direktdarlehen and what is open on the rent and Nebenkosten account of each tenant at the end of each year, equal `tests/fixtures/expected/hausprojekt-gmbh/`; every month 11 claims for rent and 11 for Nebenkosten on 22 tenant accounts, which are even once paid; after the settlement on 31 December the Nebenkosten revenue equals the shared costs of the year. Runs only where SKR04 is installed; skipped in CI |
 
 The bookings and expected files are written by `tests/fixtures/scripts/hausprojekt_gmbh.py`.
 

@@ -22,28 +22,30 @@ number;name;type
 3588;Direktdarlehen 18 Selma Thies;liability
 3589;Direktdarlehen 19 Uwe Voss;liability
 3590;Direktdarlehen 20 Wiebke Zander;liability
-4001;Miete Wohnung 01 Nora Albrecht;revenue
-4002;Miete Wohnung 02 Deniz Bayram;revenue
-4003;Miete Wohnung 03 Lucia Castro;revenue
-4004;Miete Wohnung 04 Paul Dietz;revenue
-4005;Miete Wohnung 05 Rosa Engel;revenue
-4006;Miete Wohnung 06 Amadou Fofana;revenue
-4007;Miete Wohnung 07 Hanne Greve;revenue
-4008;Miete Wohnung 08 Samir Haddad;revenue
-4009;Miete Wohnung 09 Mila Ivanova;revenue
-4010;Miete Wohnung 10 Okka Jansen;revenue
-4011;Miete Wohnung 11 Till Koller;revenue
-4021;Nebenkosten Wohnung 01 Nora Albrecht;revenue
-4022;Nebenkosten Wohnung 02 Deniz Bayram;revenue
-4023;Nebenkosten Wohnung 03 Lucia Castro;revenue
-4024;Nebenkosten Wohnung 04 Paul Dietz;revenue
-4025;Nebenkosten Wohnung 05 Rosa Engel;revenue
-4026;Nebenkosten Wohnung 06 Amadou Fofana;revenue
-4027;Nebenkosten Wohnung 07 Hanne Greve;revenue
-4028;Nebenkosten Wohnung 08 Samir Haddad;revenue
-4029;Nebenkosten Wohnung 09 Mila Ivanova;revenue
-4030;Nebenkosten Wohnung 10 Okka Jansen;revenue
-4031;Nebenkosten Wohnung 11 Till Koller;revenue
+1226;Miete Wohnung 01 Nora Albrecht;asset
+1227;Miete Wohnung 02 Deniz Bayram;asset
+1228;Miete Wohnung 03 Lucia Castro;asset
+1229;Miete Wohnung 04 Paul Dietz;asset
+1230;Miete Wohnung 05 Rosa Engel;asset
+1231;Miete Wohnung 06 Amadou Fofana;asset
+1232;Miete Wohnung 07 Hanne Greve;asset
+1233;Miete Wohnung 08 Samir Haddad;asset
+1234;Miete Wohnung 09 Mila Ivanova;asset
+1235;Miete Wohnung 10 Okka Jansen;asset
+1236;Miete Wohnung 11 Till Koller;asset
+1201;Nebenkosten Wohnung 01 Nora Albrecht;asset
+1202;Nebenkosten Wohnung 02 Deniz Bayram;asset
+1203;Nebenkosten Wohnung 03 Lucia Castro;asset
+1204;Nebenkosten Wohnung 04 Paul Dietz;asset
+1205;Nebenkosten Wohnung 05 Rosa Engel;asset
+1206;Nebenkosten Wohnung 06 Amadou Fofana;asset
+1207;Nebenkosten Wohnung 07 Hanne Greve;asset
+1208;Nebenkosten Wohnung 08 Samir Haddad;asset
+1209;Nebenkosten Wohnung 09 Mila Ivanova;asset
+1237;Nebenkosten Wohnung 10 Okka Jansen;asset
+1238;Nebenkosten Wohnung 11 Till Koller;asset
+4001;Mieterträge Wohnungen;revenue
+4021;Erträge aus Nebenkosten;revenue
 6321;Fernwärme;expense
 6326;Allgemeinstrom;expense
 6327;Wasser und Abwasser;expense

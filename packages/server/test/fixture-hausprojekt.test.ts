@@ -73,23 +73,23 @@ for (const h of harnesses) {
           expect(loans.map((l) => owed.get(l[0]!) ?? "0"), `loans ${y}`).toEqual(loans.map((l) => l[i + 1]));
         }
         const receivables = expected("receivables.csv");
-        expect(receivables).toHaveLength(12); // 11 tenants and the total
+        expect(receivables).toHaveLength(22); // rent and Nebenkosten account of 11 tenants
         for (const [i, y] of [2023, 2024, 2025, 2026].entries()) {
-          const { rows } = (await get(`/${co}/personal-balances?from=2023-01-01&to=${y}-12-31`)) as { rows: { kind: string; number?: string; closing: string }[] };
-          const debitors = rows.filter((x) => x.kind === "debitor").sort((a, b) => (a.number! < b.number! ? -1 : 1));
-          expect(debitors.map((x) => [x.number, x.closing]), `receivables ${y}`).toEqual(receivables.slice(0, -1).map((l) => [l[0], l[i + 2]]));
-          const collective = (await susa(2023, y)).find((x) => x[0] === data.charts.get("skr04-2027")!.roles.forderungen_ll);
-          expect(collective?.[4], `Forderungen ${y}`).toBe(receivables.at(-1)![i + 2]);
+          const owed = new Map((await susa(2023, y)).map((x) => [x[0], x[4]]));
+          expect(receivables.map((l) => owed.get(l[0]!)), `receivables ${y}`).toEqual(receivables.map((l) => l[i + 1]));
         }
+        // claims and payments meet on the tenant's account: the rent accounts are even, but for the rents still open
+        const openRents = receivables.slice(0, 11).map((l) => l.slice(1).filter((v) => v !== "0").length);
+        expect(openRents.reduce((a, b) => a + b)).toBe(3);
         const claims = ((await get(`/${co}/entries?text=${encodeURIComponent("01/2024")}`)) as Entry[]).filter((e) => /^(Miete|Nebenkosten) /.test(e.text));
         expect(claims).toHaveLength(22); // rent and Nebenkosten per tenant
-        expect(new Set(claims.map((e) => e.lines[1]!.account)).size).toBe(22);
+        expect(new Set(claims.map((e) => e.lines[0]!.account)).size).toBe(22);
         // after the settlement the tenants have borne exactly the shared costs of the year
         const shared = ["6321", "6326", "6327", "6328", "6330", "6341", "6342", "6400"];
         for (const y of [2023, 2024, 2025, 2026]) {
           const rows = await susa(y, y);
-          const sum = (wanted: (a: string) => boolean) => rows.filter((x) => wanted(x[0]!)).reduce((s, x) => s + BigInt(x[4]!), 0n);
-          expect(-sum((a) => a >= "4021" && a <= "4031"), `Nebenkosten ${y}`).toBe(sum((a) => shared.includes(a)));
+          const sum = (accounts: string[]) => rows.filter((x) => accounts.includes(x[0]!)).reduce((s, x) => s + BigInt(x[4]!), 0n);
+          expect(-sum(["4021"]), `Nebenkosten ${y}`).toBe(sum(shared));
         }
         expect((await get(`/${co}/config`)).gobdMode).toBe("relaxed");
       },

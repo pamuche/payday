@@ -18,7 +18,8 @@ OUT = ROOT / "tenants/demo/companies/hausprojekt-gmbh"
 EXP = ROOT / "expected/hausprojekt-gmbh"
 YEARS = range(2023, 2027)
 
-BANK, CAPITAL, CREDIT, RECEIVABLE = "1800", "2900", "3171", "1200"
+BANK, CAPITAL, CREDIT = "1800", "2900", "3171"
+RENT_INCOME, NK_INCOME = "4001", "4021"
 LAND, BUILDING, DEPRECIATION = "0236", "0301", "6221"
 CREDIT_INTEREST, LOAN_INTEREST = "7325", "7321"
 
@@ -82,16 +83,19 @@ SUPPLIERS = [
     ("sanitaer", "Sanitär Petersen"), ("maler", "Malerbetrieb Kuhn"), ("elektro", "Elektro Simon"),
 ]
 
-rent_acc = {t[0]: str(4001 + i) for i, t in enumerate(TENANTS)}
-nk_acc = {t[0]: str(4021 + i) for i, t in enumerate(TENANTS)}
+# Two accounts per tenant that hold claims and payments, so they are even when everything is paid. They lie
+# among the receivables; the chart leaves no 22 numbers in a row free there.
+rent_acc = {t[0]: str(1226 + i) for i, t in enumerate(TENANTS)}
+nk_acc = {t[0]: str(1201 + i if i < 9 else 1228 + i) for i, t in enumerate(TENANTS)}
 loan_acc = {l[0]: str(3571 + i) for i, l in enumerate(LENDERS)}
 COST = {"strom": "6326", "waerme": "6321", "wasser": "6327", "abfall": "6328", "grundsteuer": "6341", "strasse": "6342", "repair": "6336"}
 
 accounts = [
     (LAND, "Grundstück Hausprojekt", "asset"), (BUILDING, "Wohnhaus Hausprojekt", "asset"), (CREDIT, "Bankkredit Hauskauf", "liability"),
     *[(loan_acc[k], f"Direktdarlehen {i + 1:02d} {n}", "liability") for i, (k, n, *_) in enumerate(LENDERS)],
-    *[(rent_acc[k], f"Miete Wohnung {i + 1:02d} {n}", "revenue") for i, (k, n, *_) in enumerate(TENANTS)],
-    *[(nk_acc[k], f"Nebenkosten Wohnung {i + 1:02d} {n}", "revenue") for i, (k, n, *_) in enumerate(TENANTS)],
+    *[(rent_acc[k], f"Miete Wohnung {i + 1:02d} {n}", "asset") for i, (k, n, *_) in enumerate(TENANTS)],
+    *[(nk_acc[k], f"Nebenkosten Wohnung {i + 1:02d} {n}", "asset") for i, (k, n, *_) in enumerate(TENANTS)],
+    (RENT_INCOME, "Mieterträge Wohnungen", "revenue"), (NK_INCOME, "Erträge aus Nebenkosten", "revenue"),
     (COST["waerme"], "Fernwärme", "expense"), (COST["strom"], "Allgemeinstrom", "expense"), (COST["wasser"], "Wasser und Abwasser", "expense"),
     (COST["abfall"], "Müllabfuhr", "expense"), (COST["repair"], "Instandhaltung Wohnhaus", "expense"), (COST["grundsteuer"], "Grundsteuer", "expense"),
     (COST["strasse"], "Straßenreinigung", "expense"), (LOAN_INTEREST, "Zinsen Direktdarlehen", "expense"),
@@ -129,15 +133,17 @@ def rents() -> None:
                 r, n = rent + (increase if y >= 2025 else 0), nk + NK_INCREASE[y]
                 # the rent is due on the 1st; the house is bought on 2 January 2023, the first rents come after that
                 first = date(y, m, 3 if (y, m) == (2023, 1) else 1)
-                book(first, f"Miete {m:02d}/{y} {name}", [(RECEIVABLE, rent_acc[key], r * 100)], key, order=0)
-                book(first, f"Nebenkosten {m:02d}/{y} {name}", [(RECEIVABLE, nk_acc[key], n * 100)], key, order=0)
+                book(first, f"Miete {m:02d}/{y} {name}", [(rent_acc[key], RENT_INCOME, r * 100)], key, order=0)
+                book(first, f"Nebenkosten {m:02d}/{y} {name}", [(nk_acc[key], NK_INCOME, n * 100)], key, order=0)
                 usual = date(y, m, 28 if (key, m) == ("dietz", 5) else max(day, first.day))  # one late payment a year
-                rest = r + n
+                rest, nk_open = r + n, n  # a part payment counts for the Nebenkosten first
                 for d, euros in UNUSUAL.get((key, y, m), [(usual.isoformat(), None)]):
                     part = rest if euros is None else euros
                     rest -= part
+                    for_nk = min(part, nk_open)
+                    nk_open -= for_nk
                     text = f"{'Mieteingang' if part == r + n else 'Teilzahlung Miete' if rest else 'Restzahlung Miete'} {m:02d}/{y} {name}"
-                    book(date.fromisoformat(d), text, [(BANK, RECEIVABLE, part * 100)], key)
+                    book(date.fromisoformat(d), text, [(BANK, rent_acc[key], (part - for_nk) * 100), (BANK, nk_acc[key], for_nk * 100)], key)
 
 
 def bank_credit() -> None:
@@ -240,13 +246,13 @@ def nebenkosten() -> None:
         for k in sorted(exact, key=lambda k: share[k] - exact[k])[: costs - sum(share.values())]:
             share[k] += 1
         for key, name, *_ in TENANTS:
-            advance = sum(c for _, b, c, _ in movements if b == nk_acc[key])
+            advance = sum(c for a, b, c, _ in movements if a == nk_acc[key] and b == NK_INCOME)
             due = share[key] - advance
             kind = "Nachzahlung" if due > 0 else "Guthaben"
-            claim = (RECEIVABLE, nk_acc[key], due) if due > 0 else (nk_acc[key], RECEIVABLE, -due)
+            claim = (nk_acc[key], NK_INCOME, due) if due > 0 else (NK_INCOME, nk_acc[key], -due)
             book(date(y, 12, 31), f"Nebenkostenabrechnung {y} {name}: {kind}", [claim], key, order=10)
             if y + 1 in YEARS:
-                paid = (BANK, RECEIVABLE, due) if due > 0 else (RECEIVABLE, BANK, -due)
+                paid = (BANK, nk_acc[key], due) if due > 0 else (nk_acc[key], BANK, -due)
                 book(date(y + 1, 3, 20), f"{kind} Nebenkosten {y} {name}", [paid], key)
         print(y, "Nebenkosten", costs / 100, "settled", sum(share.values()) / 100)
 
@@ -282,21 +288,10 @@ def susa(years) -> list[tuple]:
     return [*rows, ("total", "", 0, *total)]
 
 
-def receivables() -> list[tuple]:
-    """What each tenant owes at the end of each year. Debitor numbers follow the order of the first posting."""
-    owed: dict[str, dict[int, int]] = {}
-    for y in YEARS:
-        with (OUT / f"bookings-{y}.csv").open(encoding="utf-8") as f:
-            for r in csv.DictReader(f, delimiter=";"):
-                cents = int(r["gross"].replace(".", "").replace(",", ""))
-                sign = (r["debit"] == RECEIVABLE) - (r["credit"] == RECEIVABLE)
-                if sign:
-                    of = owed.setdefault(r["partner"], dict.fromkeys(YEARS, 0))
-                    for later in range(y, YEARS.stop):
-                        of[later] += sign * cents
-    names = {t[0]: t[1] for t in TENANTS}
-    rows = [(10000 + i, names[k], *v.values()) for i, (k, v) in enumerate(owed.items())]
-    return [*rows, ("total", "", *(sum(r[i] for r in rows) for i in range(2, 2 + len(YEARS))))]
+def balances(accounts_wanted: list[str], sign: int) -> list[tuple]:
+    """What is owed on these accounts at the end of each year."""
+    at_end = {y: {r[0]: sign * r[5] for r in susa(range(2023, y + 1))} for y in YEARS}
+    return [(a, *(at_end[y].get(a, 0) for y in YEARS)) for a in accounts_wanted]
 
 
 def main() -> None:
@@ -322,10 +317,9 @@ def main() -> None:
         write(EXP / f"susa-{y}.csv", "account;name;opening;debit;credit;closing", susa([y]))
         print(y, "bookings", rows[-1][0], "result", -sum(r[5] for r in susa([y])[:-1] if r[0][0] in "4567") / 100)
     write(EXP / "susa-2023-2026.csv", "account;name;opening;debit;credit;closing", susa(YEARS))
-    loans = [CREDIT, *loan_acc.values()]
-    at_end = {y: {r[0]: -r[5] for r in susa(range(2023, y + 1))} for y in YEARS}
-    write(EXP / "loans.csv", "account;" + ";".join(map(str, YEARS)), [(a, *(at_end[y].get(a, 0) for y in YEARS)) for a in loans])
-    write(EXP / "receivables.csv", "number;partner;" + ";".join(map(str, YEARS)), receivables())
+    header = "account;" + ";".join(map(str, YEARS))
+    write(EXP / "loans.csv", header, balances([CREDIT, *loan_acc.values()], -1))
+    write(EXP / "receivables.csv", header, balances([*rent_acc.values(), *nk_acc.values()], 1))
     print("lowest bank balance", low[0] / 100, low[1], "at the end", cash / 100)
 
 
