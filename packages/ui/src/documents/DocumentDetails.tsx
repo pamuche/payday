@@ -1,79 +1,82 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { documentsApi, ledgerApi, type DocumentDto, type LinkedBookingDto } from "../api/client";
+import { documentsApi, ledgerApi, type DocumentDto, type DocumentFolderDto, type LinkedBookingDto, type PartyDto } from "../api/client";
 import { INPUT, ProblemNotice, useLang } from "../bank/shared";
-import { PartnerPicker } from "../booking/PartnerPicker";
+import { PartnerPicker, usePartners } from "../booking/PartnerPicker";
 import { formatCents, parseAmount } from "../booking/format";
 import { DateInput } from "../components/DateInput";
-import { CloseIcon } from "../components/IconButton";
 import { SearchField } from "../components/SearchField";
 import { Button } from "../components/ui";
 import { formatDateText } from "../dates";
 import { SourceNotice } from "./SourceNotice";
-import { DocumentView, formatSize, saveBlob, useRefreshDocuments } from "./shared";
+import { FolderSelect, formatSize, saveBlob, titleOf, useRefreshDocuments } from "./shared";
 
 const FOUND = 10;
 
 export const bookingNo = (b: LinkedBookingDto, draft: string) => (b.number === undefined ? draft : `${b.fiscalYear}/${b.number}`);
 
-/** One document: the file, its details, its bookings. */
-export function DocumentDrawer({ companyId, document: d, onClose, onReplaced, onMessage }: { companyId: string; document: DocumentDto; onClose: () => void; onReplaced: (id: string) => void; onMessage: (m: string) => void }) {
+/** One document in the details pane: what is known about it, its addresses, its bookings. */
+export function DocumentDetails({ companyId, document: d, folders, onRemoved, onReplaced, onMessage }: { companyId: string; document: DocumentDto; folders: readonly DocumentFolderDto[]; onRemoved: () => void; onReplaced: (id: string) => void; onMessage: (m: string) => void }) {
   const { t } = useTranslation();
   const lang = useLang();
   const api = documentsApi(companyId);
   const refresh = useRefreshDocuments(companyId);
-  const [problem, setProblem] = useState<unknown>();
   const [confirm, setConfirm] = useState(false);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onClose]);
   const download = useMutation({ mutationFn: async () => saveBlob(await api.content(d.id), d.name) });
   const remove = useMutation({
     mutationFn: () => api.remove(d.id),
     onSuccess: async () => {
-      onMessage(t("documents.deleted", { name: d.name }));
-      onClose();
+      onMessage(t("documents.deleted", { name: titleOf(d) }));
+      onRemoved();
       await refresh();
     },
     onError: () => setConfirm(false),
   });
   return (
-    <aside data-testid="document-drawer" aria-label={t("documents.drawer", { name: d.name })} className="fixed right-0 top-0 z-30 flex h-full w-full max-w-[44rem] flex-col border-l border-border-strong bg-surface shadow-lg">
-      <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="break-all font-semibold">{d.name}</h2>
-          <p className="text-xs text-muted">{t("documents.addedOn", { date: formatDateText(d.createdAt.slice(0, 10), lang), size: formatSize(d.size, lang) })}</p>
-        </div>
-        <button type="button" data-testid="document-close" aria-label={t("ledger.close")} title={t("ledger.close")} className="rounded-sm p-1 text-muted hover:bg-subtle hover:text-text" onClick={onClose}>
-          <CloseIcon />
-        </button>
-      </header>
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
-        <ProblemNotice error={problem ?? download.error ?? remove.error} />
-        {d.sourcePath !== undefined && <SourceNotice companyId={companyId} document={d} onReplaced={onReplaced} onMessage={onMessage} />}
-        <DocumentView key={`${d.sourceState}`} companyId={companyId} document={d} onError={setProblem} />
-        <Fields key={d.version} companyId={companyId} document={d} onSaved={() => onMessage(t("documents.saved"))} />
-        <Bookings companyId={companyId} document={d} onMessage={onMessage} />
-        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-          <Button data-testid="document-download" disabled={download.isPending} onClick={() => download.mutate()}>{t("documents.download")}</Button>
-          {d.bookings.length === 0 && (confirm ? (
-            <Button variant="danger" data-testid="document-delete-confirm" disabled={remove.isPending} onClick={() => remove.mutate()}>{t("documents.deleteConfirm")}</Button>
-          ) : (
-            <Button variant="ghost" data-testid="document-delete" onClick={() => setConfirm(true)}>{t("documents.delete")}</Button>
-          ))}
-        </div>
+    <div data-testid="document-details" className="space-y-4">
+      <p className="break-all text-xs text-muted">{t("documents.file", { name: d.name })}<br />{t("documents.addedOn", { date: formatDateText(d.createdAt.slice(0, 10), lang), size: formatSize(d.size, lang) })}</p>
+      <ProblemNotice error={download.error ?? remove.error} />
+      {d.sourcePath !== undefined && <SourceNotice companyId={companyId} document={d} onReplaced={onReplaced} onMessage={onMessage} />}
+      <Fields key={d.version} companyId={companyId} document={d} folders={folders} onSaved={() => onMessage(t("documents.saved"))} />
+      <Bookings companyId={companyId} document={d} onMessage={onMessage} />
+      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+        <Button data-testid="document-download" disabled={download.isPending} onClick={() => download.mutate()}>{t("documents.download")}</Button>
+        {d.bookings.length === 0 && (confirm ? (
+          <Button variant="danger" data-testid="document-delete-confirm" disabled={remove.isPending} onClick={() => remove.mutate()}>{t("documents.deleteConfirm")}</Button>
+        ) : (
+          <Button variant="ghost" data-testid="document-delete" onClick={() => setConfirm(true)}>{t("documents.delete")}</Button>
+        ))}
       </div>
-    </aside>
+    </div>
   );
 }
 
-function Fields({ companyId, document: d, onSaved }: { companyId: string; document: DocumentDto; onSaved: () => void }) {
+/** Name, address and e-mail of a connected contact. */
+function AddressCard({ party, onRemove }: { party: PartyDto | undefined; onRemove?: () => void }) {
+  const { t } = useTranslation();
+  if (!party) return null;
+  const lines = [party.address, party.email, party.iban].filter(Boolean);
+  return (
+    <div data-testid="document-address" className="flex items-start gap-2 rounded-sm border border-border bg-subtle px-2 py-1.5">
+      <div className="min-w-0 flex-1 break-words">
+        <p className="font-medium">{party.name}</p>
+        {lines.length === 0 ? <p className="text-xs text-muted">{t("documents.noAddress")}</p> : lines.map((l) => <p key={l} className="whitespace-pre-line text-xs text-muted">{l}</p>)}
+      </div>
+      {onRemove && <button type="button" data-testid="document-address-remove" className="min-h-6 text-xs text-muted underline-offset-2 hover:underline" onClick={onRemove}>{t("documents.removeAddress")}</button>}
+    </div>
+  );
+}
+
+function Fields({ companyId, document: d, folders, onSaved }: { companyId: string; document: DocumentDto; folders: readonly DocumentFolderDto[]; onSaved: () => void }) {
   const { t } = useTranslation();
   const lang = useLang();
   const refresh = useRefreshDocuments(companyId);
+  const partners = usePartners(companyId);
+  const partner = (id: string) => partners.data?.find((p) => p.id === id);
+  const [title, setTitle] = useState(d.title ?? "");
+  const [folderId, setFolderId] = useState(d.folderId);
+  const [others, setOthers] = useState(d.partyIds);
   const [date, setDate] = useState(d.date ?? "");
   const [number, setNumber] = useState(d.number ?? "");
   const [amount, setAmount] = useState(d.amount ? formatCents(d.amount, lang) : "");
@@ -82,9 +85,14 @@ function Fields({ companyId, document: d, onSaved }: { companyId: string; docume
   const parsed = amount.trim() ? parseAmount(amount, lang) : undefined;
   const bad = !!amount.trim() && (!parsed || parsed.isNegative());
   const cents = parsed?.cents.toString();
-  const changed = date !== (d.date ?? "") || number.trim() !== (d.number ?? "") || cents !== d.amount || partyId !== d.partyId || note.trim() !== (d.note ?? "");
+  const moved = folderId !== d.folderId;
+  const changed = moved || title.trim() !== (d.title ?? "") || others.join() !== d.partyIds.join() || date !== (d.date ?? "") || number.trim() !== (d.number ?? "") || cents !== d.amount || partyId !== d.partyId || note.trim() !== (d.note ?? "");
   const save = useMutation({
-    mutationFn: () => documentsApi(companyId).update(d.id, { date, number, amount: cents, partyId, note }, d.version),
+    mutationFn: async () => {
+      const api = documentsApi(companyId);
+      await api.update(d.id, { title, date, number, amount: cents, partyId, partyIds: others, note }, d.version);
+      if (moved) await api.move(d.id, folderId);
+    },
     onSuccess: onSaved,
     onSettled: refresh,
   });
@@ -98,12 +106,20 @@ function Fields({ companyId, document: d, onSaved }: { companyId: string; docume
         if (!bad && changed) save.mutate();
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      {field(t("documents.colName"), <input data-testid="document-title" maxLength={255} className={INPUT} placeholder={d.name} value={title} onChange={(e) => setTitle(e.target.value)} />)}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
         {field(t("documents.colDate"), <DateInput data-testid="document-date" className={`${INPUT} w-full`} value={date} onChange={(e) => setDate(e.target.value)} />)}
-        {field(t("documents.colNumber"), <input data-testid="document-number" maxLength={100} className={INPUT} value={number} onChange={(e) => setNumber(e.target.value)} />)}
-        {field(t("documents.colAmount"), <input data-testid="document-amount" inputMode="decimal" aria-invalid={bad} className={`${INPUT} num`} value={amount} onChange={(e) => setAmount(e.target.value)} />)}
+        {field(t("documents.colNumber"), <input data-testid="document-number" maxLength={100} className={`${INPUT} w-full`} value={number} onChange={(e) => setNumber(e.target.value)} />)}
+        {field(t("documents.colAmount"), <input data-testid="document-amount" inputMode="decimal" aria-invalid={bad} className={`${INPUT} num w-full`} value={amount} onChange={(e) => setAmount(e.target.value)} />)}
       </div>
-      <PartnerPicker companyId={companyId} label={t("documents.colPartner")} value={partyId} onChange={setPartyId} testId="document-partner" />
+      <FolderSelect testId="document-folder" label={t("documents.folder")} folders={folders} value={folderId} onChange={setFolderId} />
+      <fieldset className="space-y-2">
+        <legend className="mb-1 font-semibold">{t("documents.addresses")}</legend>
+        <PartnerPicker companyId={companyId} label={t("documents.colPartner")} value={partyId} onChange={setPartyId} testId="document-partner" />
+        {partyId && <AddressCard party={partner(partyId)} />}
+        {others.map((id) => <AddressCard key={id} party={partner(id)} onRemove={() => setOthers((o) => o.filter((x) => x !== id))} />)}
+        <PartnerPicker companyId={companyId} label={t("documents.addAddress")} value={undefined} onChange={(id) => id && id !== partyId && setOthers((o) => (o.includes(id) ? o : [...o, id]))} testId="document-add-address" />
+      </fieldset>
       {field(t("documents.note"), <input data-testid="document-note" maxLength={2000} className={INPUT} value={note} onChange={(e) => setNote(e.target.value)} />)}
       {bad && <p role="alert" className="text-danger">{t("documents.badAmount")}</p>}
       <ProblemNotice error={save.error} />

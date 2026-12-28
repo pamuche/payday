@@ -32,6 +32,20 @@ export function sniffDocument(b: Uint8Array): string {
 /** Largest document: uploaded, linked or found in a watched folder. */
 export const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
 
+/** A folder of the document tree. */
+export interface FolderNode {
+  id: string;
+  name: string;
+  parentId?: string;
+}
+
+/** The folder and everything it lies in, from the top; ends at an unknown parent or a loop. */
+export function folderChain<T extends FolderNode>(folders: ReadonlyMap<string, T>, id: string | undefined): T[] {
+  const out: T[] = [];
+  for (let f = id === undefined ? undefined : folders.get(id); f && !out.includes(f); f = f.parentId === undefined ? undefined : folders.get(f.parentId)) out.unshift(f);
+  return out;
+}
+
 export interface DocumentFacts {
   date?: IsoDate;
   amount?: Money;

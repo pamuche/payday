@@ -329,6 +329,8 @@ Run: `make test-file F=packages/server/test/folders-api.test.ts`
 |---|---|
 | storing | a file is stored once under its SHA-256 and comes back unchanged; date and amount come from its name; the type comes from the content, so a web page is only ever a download; empty and too large files are refused |
 | tenant isolation | another tenant or company can't list, read, add or delete |
+| folders | a tree without loops and without two equal names in one place; documents move only into folders of their company; removing a folder keeps what lies in it |
+| name and contacts | own name beside the file name, further contacts without duplicates; a connected contact can't be deleted |
 | fields | version check; wrong dates and amounts are a 400; a contact named by a document can't be deleted |
 | links | proposals by amount and date, only bookings without a document; link and unlink; discarding a draft frees its document; Storno + new hands it on |
 | GoBD strict | a document that ever belonged to a posted booking can't be deleted, neither over the API nor in the database; relaxed: after unlinking it can |
@@ -356,6 +358,8 @@ The sample files are written by `tests/fixtures/scripts/vermoegen_documents.py`.
 ### Web interface — `packages/ui/test/`
 
 **[documents.test.ts](../packages/ui/test/documents.test.ts)** — search and filter of the document list, documents per booking
+
+**[document-tree.test.ts](../packages/ui/test/document-tree.test.ts)** — document tree (F2g): order, counts, search results, no document gets lost, a folder never moves into itself; panes: move, resize, hide, restore. Run: `make test-file F=packages/ui/test/document-tree.test.ts`
 
 **[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64; the sentence on what an import books
 
@@ -627,7 +631,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 ### Browser tests — `tests/e2e/`
 
-**[documents.spec.ts](../tests/e2e/documents.spec.ts)** — Belege screen (F1, F2, F2d, F2e): add files, details, link the proposed booking, search and filter, export a zip with its index, delete; attach a file in the booking drawer, find bookings without a document in the journal. Run: `make e2e-test F=documents`
+**[documents.spec.ts](../tests/e2e/documents.spec.ts)** — Dokumente screen (F1, F2, F2d, F2e, F2g): add files, details, link the proposed booking, search and filter, export a zip with its index, delete; attach a file in the booking drawer, find bookings without a document in the journal, document count in journal and Kontoblatt; folders by mouse and in the details, name and addresses, keyboard in the tree; panes moved, resized, hidden and kept. Run: `make e2e-test F=documents`
 
 **[folders.spec.ts](../tests/e2e/folders.spec.ts)** — linked files and watched folders (F2a, F5, D6): link files, settle a moved and a changed one; a watched folder brings documents in, names what it can't take, is paused and removed; a folder on the Bank screen imports statements. Run: `make e2e-test F=folders`
 

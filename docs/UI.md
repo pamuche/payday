@@ -15,6 +15,8 @@ theme tokens (a lint rule refuses raw colours).
 - **Lists of bookings** use `DataTable`: adjustable columns, sorting, hover checkboxes, row icons,
   the drawer from the right (`EntryDrawer`), account lines, a bold sum line (`footer`). From two
   ticked rows the `BatchBar` appears above the table.
+- **Panes** (`documents/Panes.tsx`, screen "Dokumente"): parts of one screen side by side, which the
+  user moves, resizes and hides; each scrolls on its own, below each other in a narrow window.
 - **Wide tables scroll inside their own box** (`overflow-x-auto`), never the whole page.
 
 ## Changing stored data: preview → save

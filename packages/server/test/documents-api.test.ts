@@ -93,6 +93,52 @@ for (const h of harnesses) {
       expect((await list()).map((x) => x.name)).not.toContain("groß.pdf");
     });
 
+    it("folders form a tree; documents are moved in it; removing a folder keeps what lies in it", async () => {
+      const mine = company;
+      await create("strict");
+      const folder = async (name: string, parentId?: string) => (await call("POST", "/documents/folders", { name, parentId })).json() as { id: string; name: string; parentId?: string };
+      const contracts = await folder("Verträge");
+      const rent = await folder("Miete", contracts.id);
+      expect(rent.parentId).toBe(contracts.id);
+      expect(code(await call("POST", "/documents/folders", { name: "miete", parentId: contracts.id }))).toBe("doc_folder_exists");
+      expect(code(await call("PUT", `/documents/folders/${contracts.id}`, { name: "Verträge", parentId: rent.id }))).toBe("doc_folder_loop");
+      expect(code(await call("PUT", `/documents/folders/${contracts.id}`, { name: "Verträge", parentId: contracts.id }))).toBe("doc_folder_loop");
+      expect((await call("POST", "/documents/folders", { name: "  " })).statusCode).toBe(400);
+      const r = await upload("Mietvertrag.pdf", PDF("Miete"), `&folderId=${rent.id}`);
+      expect(r.json().document.folderId).toBe(rent.id);
+      const d = r.json().document as Doc;
+      expect((await call("PUT", `/documents/${d.id}/folder`, { folderId: contracts.id })).json().folderId).toBe(contracts.id);
+      expect((await call("PUT", `/documents/${d.id}/folder`, {})).json().folderId).toBeUndefined();
+      await call("PUT", `/documents/${d.id}/folder`, { folderId: rent.id });
+      // not into a folder of another company, not by another tenant
+      company = mine;
+      const [own] = await list();
+      expect((await call("PUT", `/documents/${own!.id}/folder`, { folderId: rent.id })).statusCode).toBe(404);
+      expect((await call("GET", "/documents/folders")).json()).toEqual([]);
+      expect((await call("GET", "/documents/folders", undefined, other)).statusCode).toBe(404);
+      company = (await app.inject({ method: "GET", url: "/api/companies", headers: { "x-payday-tenant": tenant } })).json().map((c: { id: string }) => c.id).filter((c: string) => c !== mine).sort().at(-1);
+      expect((await call("DELETE", `/documents/folders/${rent.id}`)).statusCode).toBe(204);
+      expect(((await list())[0] as Doc & { folderId?: string }).folderId).toBe(contracts.id);
+      expect((await call("DELETE", `/documents/folders/${contracts.id}`)).statusCode).toBe(204);
+      expect(await list()).toHaveLength(1);
+      company = mine;
+    });
+
+    it("a document has a name of its own and several contacts, which can't be deleted then", async () => {
+      const [d] = (await list()) as (Doc & { title?: string; partyIds: string[]; partyId?: string })[];
+      const party = async (name: string) => (await call("POST", "/parties", { name, roles: ["supplier"] })).json().id as string;
+      const [a, b] = [await party("Kanzlei"), await party("Notar")];
+      const { version } = d!;
+      const saved = (await call("PUT", `/documents/${d!.id}`, { date: d!.date, amount: d!.amount, title: " Honorar März ", partyId: a, partyIds: [b, a, b], expectedVersion: version })).json();
+      expect(saved).toMatchObject({ name: d!.name, title: "Honorar März", partyId: a, partyIds: [b], version: version + 1 });
+      expect((await call("DELETE", `/parties/${b}`)).statusCode).toBeGreaterThanOrEqual(400);
+      const back = (await call("PUT", `/documents/${d!.id}`, { date: d!.date, amount: d!.amount, expectedVersion: version + 1 })).json();
+      expect(back.partyIds).toEqual([]);
+      expect(back.title).toBeUndefined();
+      expect((await call("DELETE", `/parties/${b}`)).statusCode).toBeLessThan(300);
+      expect((await call("PUT", `/documents/${d!.id}`, { partyIds: [b], expectedVersion: back.version })).statusCode).toBe(404);
+    });
+
     it("another tenant sees nothing and can't touch anything", async () => {
       const [d] = await list();
       for (const r of [await call("GET", "/documents", undefined, other), await call("GET", `/documents/${d!.id}/content`, undefined, other), await call("DELETE", `/documents/${d!.id}`, undefined, other), await upload("x.pdf", PDF("fremd"), "", other)])

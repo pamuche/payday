@@ -28,7 +28,7 @@ import { BatchEditor, BatchHistory } from "../journal/BatchEditor";
 import { useLayoutStore } from "../table/useLayout";
 import { useDisplay } from "../display";
 import { useInlineEdit } from "../entry/useInlineEdit";
-import { documentsByEntry, useDocuments } from "../documents/shared";
+import { DocumentCount, documentsByEntry, useDocuments } from "../documents/shared";
 import { DRAWER_SPACE, EntryDrawer } from "../entry/EntryDrawer";
 
 // Journal (M2): drafts to post or discard, posted entries with search, details and Storno.
@@ -190,7 +190,7 @@ function Journal({ companyId }: { companyId: string }) {
         case "tax":
           return r.tax ? amount(r.tax) : "";
         case "documents":
-          return documentsOf.has(r.entry.id) ? <span data-testid="entry-documents-count" title={documentsOf.get(r.entry.id)!.map((d) => d.name).join("\n")}>{documentsOf.get(r.entry.id)!.length}</span> : "";
+          return <DocumentCount documents={documentsOf.get(r.entry.id)} onOpen={() => setOpen(r.entry.id)} />;
         case "status":
           return (
             <span data-testid="entry-status" className={r.status === "posted" ? "" : "text-muted"}>
@@ -282,6 +282,7 @@ function Journal({ companyId }: { companyId: string }) {
                 </th>
                 <th className="py-1.5 font-medium">{t("journal.col.date")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.text")}</th>
+                <th className="py-1.5 font-medium">{t("journal.col.documents")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.accounts")}</th>
                 <th className="num py-1.5 text-right font-medium">{t("journal.col.amount")}</th>
                 <th />
@@ -295,6 +296,7 @@ function Journal({ companyId }: { companyId: string }) {
                   </td>
                   <td className="py-1.5">{d.date}</td>
                   <td className="py-1.5">{d.text}</td>
+                  <td className="py-1.5"><DocumentCount documents={documentsOf.get(d.id)} /></td>
                   <td className="py-1.5">{[...new Set(d.lines.map((l) => l.account))].map((a) => accountLabel(a, byNo)).join(", ")}</td>
                   <td className="num py-1.5 text-right">{amount(d.lines.filter((l) => l.side === "debit").reduce((a, l) => a + BigInt(l.amount), 0n))}</td>
                   <td className="py-1.5 text-right">

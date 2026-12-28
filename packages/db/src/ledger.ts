@@ -422,7 +422,7 @@ export class LedgerService {
       if (!row) throw new LedgerError("contact not found");
       const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
       if (Number(u?.n ?? 0) > 0) throw new LedgerError("the contact has bookings and can't be deleted; deactivate it instead");
-      const [d] = await db.all<Row>("SELECT count(*) AS n FROM document WHERE party_id = ?", [id]);
+      const [d] = await db.all<Row>("SELECT (SELECT count(*) FROM document WHERE party_id = ?) + (SELECT count(*) FROM document_party WHERE party_id = ?) AS n", [id, id]);
       if (Number(d?.n ?? 0) > 0) throw new LedgerError("the contact has documents and can't be deleted; deactivate it instead");
       await db.run("DELETE FROM party WHERE id = ?", [id]);
       await this.repo.logChange(db, companyId, "party", id, 2, "delete");

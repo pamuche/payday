@@ -30,13 +30,14 @@ test("files are linked from the shared folder; a moved and a changed one are not
     f.copy(`${samples}Rechnung SB-2024-017.pdf`, "2026-02-10 Kanzlei 1500,00.pdf");
     f.copy(`${samples}Police 2024.pdf`, "Police.pdf");
     await createCompany(page, "Ordner GmbH");
-    await page.getByRole("link", { name: "Belege" }).click();
+    await page.getByRole("link", { name: "Dokumente" }).click();
+    await page.getByTestId("documents-view-list").click();
     await page.getByTestId("document-pick").click();
     await openFolder(page, f.dir);
     await expect(page.getByTestId("file-pick")).toHaveCount(2);
     for (const box of await page.getByTestId("file-pick").all()) await box.check();
     await page.getByTestId("file-link").click();
-    await expect(page.getByTestId("documents-message")).toContainText("2 Beleg(e) verknüpft");
+    await expect(page.getByTestId("documents-message")).toContainText("2 Dokument(e) verknüpft");
     await expect(rows(page)).toHaveCount(2);
     await expect(page.getByTestId("document-source").first()).toHaveText("nur verknüpft");
 
@@ -50,7 +51,6 @@ test("files are linked from the shared folder; a moved and a changed one are not
     await page.getByTestId("document-find-file").click();
     await expect(page.getByTestId("documents-message")).toContainText("Police neu.pdf");
     await expect(page.getByTestId("document-view")).toBeVisible();
-    await page.keyboard.press("Escape");
     await rows(page).filter({ hasText: "Datei geändert" }).getByTestId("document-open").click();
     await page.getByTestId("document-take").click();
     await expect(page.getByTestId("documents-message")).toContainText("neue Inhalt ist übernommen");
@@ -67,14 +67,15 @@ test("a watched folder brings documents in, names what it can't take, is paused 
     f.copy(`${samples}Police 2024.pdf`, "Police.pdf");
     f.write("leer.pdf", "");
     await createCompany(page, "Eingang GmbH");
-    await page.getByRole("link", { name: "Belege" }).click();
+    await page.getByRole("link", { name: "Dokumente" }).click();
+    await page.getByTestId("documents-view-list").click();
     await page.getByTestId("folder-add").click();
     await expect(page.getByTestId("folder-watch")).toBeDisabled();
     await openFolder(page, f.dir);
     await expect(page.getByTestId("folder-total")).toContainText("2 Dateien");
     await page.getByTestId("folder-action").selectOption("copy");
     await page.getByTestId("folder-watch").click();
-    await expect(page.getByTestId("documents-message")).toContainText("1 neue Belege, 0 Importe, 1 Dateien nicht übernommen");
+    await expect(page.getByTestId("documents-message")).toContainText("1 neue Dokumente, 0 Importe, 1 Dateien nicht übernommen");
     await expect(page.getByTestId("folder-failed")).toContainText("leer.pdf: Die Datei ist leer.");
     await expect(rows(page)).toHaveCount(1);
     f.copy(`${samples}Hausverwaltung Quartal 1.pdf`, "Hausverwaltung.pdf");

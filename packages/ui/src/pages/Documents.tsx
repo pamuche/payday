@@ -2,7 +2,7 @@ import { useState, type DragEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
-import { ApiError, documentsApi, type DocumentDto, type DocumentExportQuery, type ExportBasis } from "../api/client";
+import { ApiError, documentsApi, type DocumentDto, type DocumentExportQuery, type DocumentFolderDto, type ExportBasis } from "../api/client";
 import { INPUT, ProblemNotice, useLang } from "../bank/shared";
 import { usePartners } from "../booking/PartnerPicker";
 import { formatCents } from "../booking/format";
@@ -11,15 +11,18 @@ import { EmptyState } from "../components/SaveFlow";
 import { SearchField } from "../components/SearchField";
 import { Button, Notice, PageHeader, Panel } from "../components/ui";
 import { formatDateText } from "../dates";
-import { DocumentDrawer, bookingNo } from "../documents/DocumentDrawer";
+import { DocumentDetails, bookingNo } from "../documents/DocumentDetails";
+import { DocumentTree, type Selection } from "../documents/DocumentTree";
+import { FolderDetails } from "../documents/FolderDetails";
 import { FilePicker, Folders } from "../documents/Folders";
-import { DOCUMENT_MAX_BYTES, filterDocuments, hasProblem, saveBlob, useDocuments, useRefreshDocuments, type DocumentFilter } from "../documents/shared";
-import { DRAWER_SPACE } from "../entry/EntryDrawer";
+import { PaneSwitch, Panes, usePanes } from "../documents/Panes";
+import { DOCUMENT_MAX_BYTES, DocumentView, SourceState, filterDocuments, hasProblem, saveBlob, titleOf, useDocumentFolders, useDocuments, useRefreshDocuments, type DocumentFilter } from "../documents/shared";
 import { useFiscalYear } from "../fiscal-year";
 import { issueText } from "../issues";
 import { PeriodPicker, type Range } from "../reports/PeriodPicker";
+import { useTabState } from "../tabs/context";
 
-// Belege (F1, F2, F2d, F2e): add files, find them, link them to bookings, export a period.
+// Documents (F1, F2, F2d, F2e, F2g): tree, preview and details side by side; add files, export a period.
 
 const PAGE = 200;
 
@@ -36,22 +39,91 @@ export function DocumentsPage() {
 
 function Documents({ companyId }: { companyId: string }) {
   const { t } = useTranslation();
+  const lang = useLang();
   const documents = useDocuments(companyId);
-  const [open, setOpen] = useState<string>();
+  const folders = useDocumentFolders(companyId);
+  const partners = usePartners(companyId);
+  const names = new Map((partners.data ?? []).map((p) => [p.id, p.name]));
+  const [selected, setSelected] = useTabState<Selection | null>("documents.selected", null);
+  const [open, setOpen] = useTabState<string[]>("documents.open", []);
+  const [view, setView] = useTabState<"tree" | "list">("documents.view", "tree");
+  const [q, setQ] = useTabState("documents.search", "");
+  const [filter, setFilter] = useTabState<DocumentFilter>("documents.filter", "all");
+  const [panes, setPanes] = usePanes();
   const [message, setMessage] = useState<string>();
-  if (documents.error) return <ProblemNotice error={documents.error} />;
-  if (!documents.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
-  const current = documents.data.find((d) => d.id === open);
+  if (documents.error || folders.error) return <ProblemNotice error={documents.error ?? folders.error} />;
+  if (!documents.data || !folders.data) return <p className="text-sm text-muted">{t("status.loading")}</p>;
+  const rows = documents.data;
+  const document = selected?.kind === "document" ? rows.find((d) => d.id === selected.id) : undefined;
+  const folder = selected?.kind === "folder" ? folders.data.find((f) => f.id === selected.id) : undefined;
+  const list = filterDocuments(rows, q, filter, (id) => names.get(id), lang);
+  const show = (id: string) => setSelected({ kind: "document", id });
+  const nothing = <p className="text-muted">{t("documents.pane.nothing")}</p>;
+  const pill = (on: boolean) => `rounded-full border px-3 py-0.5 text-sm ${on ? "border-accent bg-accent-soft font-semibold" : "border-border hover:bg-subtle"}`;
+  const left = (
+    <div className="flex min-h-full flex-col gap-3">
+      <div role="radiogroup" aria-label={t("documents.view.label")} className="flex gap-1">
+        {(["tree", "list"] as const).map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={view === v} data-testid={`documents-view-${v}`} onClick={() => setView(v)} className={pill(view === v)}>{t(`documents.view.${v}`)}</button>
+        ))}
+      </div>
+      <div role="radiogroup" aria-label={t("documents.filter.label")} className="flex flex-wrap gap-1">
+        {(["all", "open", "linked", ...(rows.some(hasProblem) || filter === "problem" ? ["problem" as const] : [])] as const).map((f) => (
+          <button key={f} type="button" role="radio" aria-checked={filter === f} data-testid={`document-filter-${f}`} onClick={() => setFilter(f)} className={pill(filter === f)}>{t(`documents.filter.${f}`)}</button>
+        ))}
+      </div>
+      {rows.length === 0 && <EmptyState testId="documents-empty">{t("documents.empty")}</EmptyState>}
+      {rows.length > 0 && list.length === 0 && <p className="text-muted">{t("documents.nothingFound")}</p>}
+      {view === "list" ? (
+        list.length > 0 && <List rows={list} names={names} open={document?.id} onOpen={(id) => { setMessage(undefined); show(id); }} />
+      ) : (
+        <DocumentTree
+          companyId={companyId}
+          folders={folders.data}
+          documents={list}
+          found={q.trim() !== "" || filter !== "all"}
+          open={open}
+          onOpen={setOpen}
+          selected={selected ?? undefined}
+          onSelect={(s) => {
+            setMessage(undefined);
+            setSelected(s ?? null);
+          }}
+        />
+      )}
+    </div>
+  );
   return (
-    <div className={`flex flex-col gap-4 ${current ? DRAWER_SPACE : ""}`}>
-      {current && <DocumentDrawer key={current.id} companyId={companyId} document={current} onClose={() => setOpen(undefined)} onReplaced={setOpen} onMessage={setMessage} />}
+    <div className="flex flex-col gap-4">
       {message && <div data-testid="documents-message"><Notice>{message}</Notice></div>}
-      <Upload companyId={companyId} onMessage={setMessage} onAdded={setOpen} />
-      <List companyId={companyId} rows={documents.data} open={open} onOpen={(id) => { setMessage(undefined); setOpen(id); }} />
+      <Panel
+        title={t("documents.list", { n: rows.length })}
+        actions={<div className="flex flex-wrap items-center justify-end gap-2"><SearchField testId="document-search" placeholder={t("documents.search")} value={q} onChange={setQ} /><PaneSwitch layout={panes} onLayout={setPanes} /></div>}
+      >
+        <Panes
+          layout={panes}
+          onLayout={setPanes}
+          content={{
+            tree: left,
+            preview: document ? <Preview key={`${document.id} ${document.sourceState}`} companyId={companyId} document={document} /> : nothing,
+            details: document ? (
+              <DocumentDetails key={document.id} companyId={companyId} document={document} folders={folders.data} onRemoved={() => setSelected(null)} onReplaced={show} onMessage={setMessage} />
+            ) : folder ? (
+              <FolderDetails key={`${folder.id} ${folder.version}`} companyId={companyId} folder={folder} folders={folders.data} onRemoved={() => setSelected(null)} onMessage={setMessage} />
+            ) : nothing,
+          }}
+        />
+      </Panel>
+      <Upload companyId={companyId} folder={folder} onMessage={setMessage} onAdded={show} />
       <Folders companyId={companyId} actions={["link", "copy"]} onMessage={setMessage} />
       <Export companyId={companyId} />
     </div>
   );
+}
+
+function Preview({ companyId, document }: { companyId: string; document: DocumentDto }) {
+  const [problem, setProblem] = useState<unknown>();
+  return problem ? <ProblemNotice error={problem} /> : <DocumentView companyId={companyId} document={document} onError={setProblem} />;
 }
 
 function reason(e: unknown): string {
@@ -60,7 +132,7 @@ function reason(e: unknown): string {
 }
 
 /** One after the other; a refused file doesn't stop the rest. */
-function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessage: (m: string | undefined) => void; onAdded: (id: string) => void }) {
+function Upload({ companyId, folder, onMessage, onAdded }: { companyId: string; folder: DocumentFolderDto | undefined; onMessage: (m: string | undefined) => void; onAdded: (id: string) => void }) {
   const { t } = useTranslation();
   const refresh = useRefreshDocuments(companyId);
   const [round, setRound] = useState(0);
@@ -79,7 +151,7 @@ function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessag
       setProgress({ n: i + 1, total: files.length });
       try {
         if (f.size > DOCUMENT_MAX_BYTES) throw new Error(t("issue.file_too_large"));
-        const r = await documentsApi(companyId).upload(f);
+        const r = await documentsApi(companyId).upload(f, { folderId: folder?.id });
         if (r.existing) known.push(r.document.name);
         else added.push(r.document);
         if (files.length === 1) onAdded(r.document.id);
@@ -114,7 +186,7 @@ function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessag
           {progress ? t("documents.uploading", progress) : t("documents.drop")}
           <input key={round} type="file" multiple data-testid="document-file" aria-label={t("documents.choose")} disabled={!!progress} className={`${INPUT} max-w-full self-start py-1.5`} onChange={(e) => void send([...(e.target.files ?? [])])} />
         </label>
-        <p className="mt-2 text-xs text-muted">{t("documents.dropHint")}</p>
+        <p className="mt-2 text-xs text-muted">{folder && <span data-testid="upload-folder" className="block font-semibold">{t("documents.intoFolder", { name: folder.name })}</span>}{t("documents.dropHint")}</p>
       </div>
       {picking && (
         <FilePicker
@@ -132,74 +204,38 @@ function Upload({ companyId, onMessage, onAdded }: { companyId: string; onMessag
   );
 }
 
-function List({ companyId, rows, open, onOpen }: { companyId: string; rows: DocumentDto[]; open: string | undefined; onOpen: (id: string) => void }) {
+function List({ rows, names, open, onOpen }: { rows: DocumentDto[]; names: ReadonlyMap<string, string>; open: string | undefined; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const lang = useLang();
-  const partners = usePartners(companyId);
-  const names = new Map((partners.data ?? []).map((p) => [p.id, p.name]));
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<DocumentFilter>("all");
   const [shown, setShown] = useState(PAGE);
-  const list = filterDocuments(rows, q, filter, (id) => names.get(id), lang);
   return (
-    <Panel title={t("documents.list", { n: rows.length })} actions={<SearchField testId="document-search" placeholder={t("documents.search")} value={q} onChange={setQ} />}>
-      {rows.length === 0 ? (
-        <EmptyState testId="documents-empty">{t("documents.empty")}</EmptyState>
-      ) : (
-        <>
-          <div role="radiogroup" aria-label={t("documents.filter.label")} className="mb-3 flex flex-wrap gap-1">
-            {(["all", "open", "linked", ...(rows.some(hasProblem) || filter === "problem" ? ["problem" as const] : [])] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="radio"
-                aria-checked={filter === f}
-                data-testid={`document-filter-${f}`}
-                onClick={() => setFilter(f)}
-                className={`rounded-full border px-3 py-0.5 text-sm ${filter === f ? "border-accent bg-accent-soft font-semibold" : "border-border hover:bg-subtle"}`}
-              >
-                {t(`documents.filter.${f}`)}
-              </button>
+    <div className="overflow-x-auto">
+      <table data-testid="documents-table" className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border text-left text-muted">
+            {(["colDate", "colName", "colPartner", "colNumber", "colAmount", "colBookings"] as const).map((c) => (
+              <th key={c} className={`py-1 pr-3 font-normal ${c === "colAmount" ? "text-right" : ""}`}>{t(`documents.${c}`)}</th>
             ))}
-          </div>
-          {list.length === 0 ? (
-            <p className="text-sm text-muted">{t("documents.nothingFound")}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table data-testid="documents-table" className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-muted">
-                    {(["colDate", "colName", "colPartner", "colNumber", "colAmount", "colBookings"] as const).map((c) => (
-                      <th key={c} className={`py-1 pr-3 font-normal ${c === "colAmount" ? "text-right" : ""}`}>{t(`documents.${c}`)}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.slice(0, shown).map((d) => (
-                    <tr key={d.id} className={`cursor-pointer border-b border-border align-top hover:bg-subtle ${open === d.id ? "bg-accent-soft" : ""}`} onClick={() => onOpen(d.id)}>
-                      <td className="whitespace-nowrap py-1 pr-3">{d.date ? formatDateText(d.date, lang) : ""}</td>
-                      <td className="py-1 pr-3">
-                        <button type="button" data-testid="document-open" className="break-all text-left underline-offset-2 hover:underline">{d.name}</button>
-                        {d.sourcePath !== undefined && (
-                          <span data-testid="document-source" className={`block text-xs ${hasProblem(d) ? "text-danger" : "text-muted"}`}>
-                            {[d.sourceState !== "ok" && d.sourceState ? t(`documents.source.state.${d.sourceState}`) : "", d.archived ? "" : t("documents.source.onlyLinked")].filter(Boolean).join(" · ")}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-1 pr-3">{d.partyId ? names.get(d.partyId) : ""}</td>
-                      <td className="py-1 pr-3">{d.number}</td>
-                      <td className="num whitespace-nowrap py-1 pr-3 text-right">{d.amount ? formatCents(d.amount, lang) : ""}</td>
-                      <td className="py-1">{d.bookings.length ? d.bookings.map((b) => bookingNo(b, t("documents.draft"))).join(", ") : <span className="text-muted">{t("documents.noBooking")}</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {list.length > shown && <Button className="mt-2" onClick={() => setShown((n) => n + PAGE)}>{t("documents.more", { n: Math.min(PAGE, list.length - shown) })}</Button>}
-            </div>
-          )}
-        </>
-      )}
-    </Panel>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, shown).map((d) => (
+            <tr key={d.id} className={`cursor-pointer border-b border-border align-top hover:bg-subtle ${open === d.id ? "bg-accent-soft" : ""}`} onClick={() => onOpen(d.id)}>
+              <td className="whitespace-nowrap py-1 pr-3">{d.date ? formatDateText(d.date, lang) : ""}</td>
+              <td className="min-w-40 py-1 pr-3">
+                <button type="button" data-testid="document-open" className="break-words text-left underline-offset-2 hover:underline">{titleOf(d)}</button>
+                <SourceState document={d} />
+              </td>
+              <td className="py-1 pr-3">{[...(d.partyId ? [d.partyId] : []), ...d.partyIds].map((id) => names.get(id)).filter(Boolean).join(", ")}</td>
+              <td className="py-1 pr-3">{d.number}</td>
+              <td className="num whitespace-nowrap py-1 pr-3 text-right">{d.amount ? formatCents(d.amount, lang) : ""}</td>
+              <td className="py-1">{d.bookings.length ? d.bookings.map((b) => bookingNo(b, t("documents.draft"))).join(", ") : <span className="text-muted">{t("documents.noBooking")}</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length > shown && <Button className="mt-2" onClick={() => setShown((n) => n + PAGE)}>{t("documents.more", { n: Math.min(PAGE, rows.length - shown) })}</Button>}
+    </div>
   );
 }
 
@@ -213,7 +249,7 @@ function Export({ companyId }: { companyId: string }) {
   const period = range && fy && range.from >= fy.start && range.to <= fy.end ? range : fy ? { from: fy.start, to: fy.end } : undefined;
   const query: DocumentExportQuery | undefined = period && { ...period, by, ...(account.trim() ? { account: account.trim() } : {}) };
   const preview = useQuery({ queryKey: ["documents", companyId, "export", query], queryFn: () => api.exportPreview(query!), enabled: !!query });
-  const run = useMutation({ mutationFn: async (q: DocumentExportQuery) => saveBlob(await api.exportZip(q), `Belege_${q.from}_${q.to}.zip`) });
+  const run = useMutation({ mutationFn: async (q: DocumentExportQuery) => saveBlob(await api.exportZip(q), `Dokumente_${q.from}_${q.to}.zip`) });
   const p = preview.data;
   return (
     <Panel title={t("documents.export")} actions={<PeriodPicker value={period} onChange={setRange} />}>

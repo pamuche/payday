@@ -611,6 +611,12 @@ export interface DocumentDto {
   mime: string;
   createdAt: string;
   version: number;
+  /** Name to show instead of the file name. */
+  title?: string;
+  /** Folder in the tree; none: at the top. */
+  folderId?: string;
+  /** Contacts besides partyId. */
+  partyIds: string[];
   date?: string;
   number?: string;
   amount?: string;
@@ -623,7 +629,15 @@ export interface DocumentDto {
   sourceState?: "ok" | "changed" | "missing";
   bookings: LinkedBookingDto[];
 }
+export interface DocumentFolderDto {
+  id: string;
+  name: string;
+  parentId?: string;
+  version: number;
+}
 export interface DocumentFieldsInput {
+  title?: string | undefined;
+  partyIds?: string[] | undefined;
   date?: string | undefined;
   number?: string | undefined;
   amount?: string | undefined;
@@ -651,14 +665,19 @@ export function documentsApi(companyId: string) {
   };
   return {
     list: () => api<DocumentDto[]>(c),
-    upload: async (file: File, entryId?: string) => {
-      const q = new URLSearchParams({ name: file.name, ...(entryId ? { entryId } : {}) });
+    upload: async (file: File, to: { entryId?: string | undefined; folderId?: string | undefined } = {}) => {
+      const q = new URLSearchParams({ name: file.name, ...(to.entryId ? { entryId: to.entryId } : {}), ...(to.folderId ? { folderId: to.folderId } : {}) });
       const r = await raw(`${c}?${q}`, { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
       return (await r.json()) as { document: DocumentDto; existing: boolean };
     },
     content: async (id: string) => (await raw(`${c}/${id}/content`)).blob(),
     update: (id: string, f: DocumentFieldsInput, expectedVersion: number) => api<DocumentDto>(`${c}/${id}`, { method: "PUT", body: { ...f, expectedVersion } }),
     remove: (id: string) => api<void>(`${c}/${id}`, { method: "DELETE" }),
+    folders: () => api<DocumentFolderDto[]>(`${c}/folders`),
+    addFolder: (f: { name: string; parentId?: string | undefined }) => api<DocumentFolderDto>(`${c}/folders`, { method: "POST", body: f }),
+    saveFolder: (id: string, f: { name: string; parentId?: string | undefined }) => api<DocumentFolderDto>(`${c}/folders/${id}`, { method: "PUT", body: f }),
+    removeFolder: (id: string) => api<void>(`${c}/folders/${id}`, { method: "DELETE" }),
+    move: (id: string, folderId: string | undefined) => api<DocumentDto>(`${c}/${id}/folder`, { method: "PUT", body: { folderId } }),
     proposals: (id: string) => api<(LinkedBookingDto & { amount: string })[]>(`${c}/${id}/proposals`),
     link: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links`, { method: "POST", body: { entryId } }),
     unlink: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links/${entryId}`, { method: "DELETE" }),

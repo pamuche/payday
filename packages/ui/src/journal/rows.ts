@@ -24,6 +24,7 @@ export interface JournalRow {
 export const JOURNAL_COLUMNS: ColumnDef[] = [
   { id: "no", defaultVisible: true, width: 90 },
   { id: "date", defaultVisible: true, width: 100 },
+  { id: "documents", defaultVisible: true, width: 100 },
   { id: "text", defaultVisible: true, width: 220 },
   { id: "debit", defaultVisible: true, width: 180 },
   { id: "credit", defaultVisible: true, width: 180 },
@@ -31,7 +32,6 @@ export const JOURNAL_COLUMNS: ColumnDef[] = [
   { id: "partner", defaultVisible: true, width: 200 },
   { id: "taxCode", defaultVisible: true, width: 90 },
   { id: "tax", defaultVisible: false, width: 100 },
-  { id: "documents", defaultVisible: true, width: 70 },
   { id: "status", defaultVisible: true, width: 110 },
   { id: "lines", defaultVisible: false, width: 70 },
   { id: "postedAt", defaultVisible: false, width: 150 },

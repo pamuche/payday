@@ -305,7 +305,8 @@
       "credit": "Credit",
       "balance": "Balance",
       "partner": "Business partner",
-      "amount": "Amount"
+      "amount": "Amount",
+      "documents": "Documents"
     },
     "features": "Actions",
     "bookHere": "Book on this account",
@@ -931,7 +932,9 @@
     "doc_not_found": "No file with this content was found in the shared folder.",
     "doc_not_linked": "The document is not linked to a file.",
     "doc_known": "The new content is a document of its own already.",
-    "doc_not_archived": "The document “{{name}}” is only linked and not copied into the archive yet. Click “Check now” under “Documents”, then post again."
+    "doc_not_archived": "The document “{{name}}” is only linked and not copied into the archive yet. Click “Check now” under “Documents”, then post again.",
+    "doc_folder_exists": "There is already a folder “{{name}}” at this place.",
+    "doc_folder_loop": "The folder “{{name}}” can’t lie in itself."
   },
   "documents": {
     "title": "Documents",
@@ -944,9 +947,9 @@
     "added": "{{n}} document(s) added.",
     "known": "Already in the archive: {{names}}.",
     "failed": "{{name}}: {{reason}}",
-    "list": "Archive ({{n}})",
+    "list": "Documents ({{n}})",
     "search": "Search documents",
-    "empty": "No documents yet. Drop files into the field above.",
+    "empty": "No documents yet. Drop files into the field “Add documents”.",
     "nothingFound": "No matching documents.",
     "filter": {
       "label": "Show documents",
@@ -955,16 +958,15 @@
       "linked": "With booking",
       "problem": "With a problem"
     },
-    "colName": "File",
-    "colDate": "Document date",
+    "colName": "Name",
+    "colDate": "Invoice date",
     "colPartner": "Contact",
-    "colNumber": "Document no.",
+    "colNumber": "Invoice no.",
     "colAmount": "Amount",
     "colBookings": "Bookings",
     "noBooking": "without booking",
     "draft": "Draft",
     "more": "Show {{n}} more",
-    "drawer": "Document {{name}}",
     "download": "Download",
     "noPreview": "There is no preview for this file type.",
     "addedOn": "Added on {{date}} · {{size}}",
@@ -993,7 +995,7 @@
     "exportHint": "ZIP file with all documents and a list (index.csv) of which document belongs to which booking.",
     "by": "Period by",
     "byBooking": "Booking date",
-    "byDocument": "Document date",
+    "byDocument": "Invoice date",
     "byPosted": "Posting date",
     "account": "Only account (optional)",
     "exportCount_one": "{{count}} document",
@@ -1017,6 +1019,47 @@
       "missingHint": "The linked file is no longer in its place.",
       "find": "Search for the file",
       "found": "Found: {{path}}"
+    },
+    "file": "File: {{name}}",
+    "folder": "Folder",
+    "intoFolder": "New files go into the folder “{{name}}”.",
+    "addresses": "Addresses",
+    "addAddress": "Connect another address",
+    "removeAddress": "Remove",
+    "noAddress": "No address on file.",
+    "linkedTo_one": "Linked to {{count}} booking",
+    "linkedTo_other": "Linked to {{count}} bookings",
+    "countLabel_one": "{{count}} document, open the booking",
+    "countLabel_other": "{{count}} documents, open the booking",
+    "view": {
+      "label": "View",
+      "tree": "Tree",
+      "list": "List"
+    },
+    "tree": {
+      "root": "All documents",
+      "new": "New folder",
+      "name": "Folder name",
+      "create": "Create",
+      "parent": "Lies in",
+      "saved": "Folder saved.",
+      "remove": "Remove folder",
+      "removed": "Folder {{name}} removed.",
+      "removeHint": "What lies in it stays and moves one level up.",
+      "hint": "Drag documents and folders into another folder with the mouse."
+    },
+    "pane": {
+      "label": "Show panes",
+      "tree": "Folders",
+      "preview": "Preview",
+      "details": "Details",
+      "reset": "Reset",
+      "move": "Drag to move this pane",
+      "left": "Move {{name}} left",
+      "right": "Move {{name}} right",
+      "hide": "Hide {{name}}",
+      "resize": "Change the width of {{left}} and {{right}}",
+      "nothing": "Choose a document."
     }
   },
   "folders": {

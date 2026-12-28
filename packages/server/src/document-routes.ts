@@ -30,12 +30,12 @@ export function registerDocumentRoutes(app: FastifyInstance, opts: FolderRouteOp
   app.get(base, async (req) => (await service(req).list(company(req))).map(plain));
 
   app.post(base, { bodyLimit: DOCUMENT_MAX_BYTES }, async (req, reply) => {
-    const { name, entryId } = query(req);
+    const { name, entryId, folderId } = query(req);
     // only the last part of a path, no control characters
     const clean = (name ?? "").split(/[/\\]/).at(-1)!.replace(/\p{Cc}/gu, "").trim();
     if (!clean || clean.length > 255) throw new RangeError("name missing or too long");
     const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    const r = await service(req).add(company(req), { name: clean, data, mime: sniffDocument(data) }, entryId === undefined ? undefined : uuid(entryId, "entryId"));
+    const r = await service(req).add(company(req), { name: clean, data, mime: sniffDocument(data) }, entryId === undefined ? undefined : uuid(entryId, "entryId"), folderId === undefined ? undefined : uuid(folderId, "folderId"));
     return reply.code(r.existing ? 200 : 201).send({ document: plain(r.document), existing: r.existing });
   });
 
@@ -59,13 +59,35 @@ export function registerDocumentRoutes(app: FastifyInstance, opts: FolderRouteOp
       if (typeof v !== "string" || v.length > max) throw new RangeError(`invalid ${k}`);
       return v.trim() || undefined;
     };
-    const [date, number, amount, partyId, note] = [text("date", 10), text("number", 100), text("amount", 18), text("partyId", 36), text("note", 2000)];
+    const [title, date, number, amount, partyId, note] = [text("title", 255), text("date", 10), text("number", 100), text("amount", 18), text("partyId", 36), text("note", 2000)];
     if (amount !== undefined && !/^\d{1,16}$/.test(amount)) throw new RangeError("invalid amount");
+    const others = b.partyIds ?? [];
+    if (!Array.isArray(others) || others.length > 50) throw new RangeError("invalid partyIds");
     const f: DocumentFields = {
+      ...(title ? { title } : {}), partyIds: others.map((p) => uuid(p, "partyIds")),
       ...(date ? { date } : {}), ...(number ? { number } : {}), ...(amount ? { amount: Money.fromCents(BigInt(amount)) } : {}),
       ...(partyId ? { partyId: uuid(partyId, "partyId") } : {}), ...(note ? { note } : {}),
     };
     return plain(await service(req).update(company(req), param(req, "id"), f, b.expectedVersion));
+  });
+
+  // the tree (F2g)
+  const folderInput = (req: FastifyRequest): { name: string; parentId?: string } => {
+    const { name, parentId } = (req.body ?? {}) as Record<string, unknown>;
+    const plainName = typeof name === "string" ? name.replace(/\p{Cc}/gu, "").trim() : "";
+    if (!plainName || plainName.length > 100) throw new RangeError("name missing or too long");
+    return { name: plainName, ...(parentId === undefined || parentId === null ? {} : { parentId: uuid(parentId, "parentId") }) };
+  };
+  app.get(`${base}/folders`, async (req) => service(req).folders(company(req)));
+  app.post(`${base}/folders`, async (req, reply) => reply.code(201).send(await service(req).saveFolder(company(req), folderInput(req))));
+  app.put(`${base}/folders/:folderId`, async (req) => service(req).saveFolder(company(req), folderInput(req), param(req, "folderId")));
+  app.delete(`${base}/folders/:folderId`, async (req, reply) => {
+    await service(req).removeFolder(company(req), param(req, "folderId"));
+    return reply.code(204).send();
+  });
+  app.put(`${base}/:id/folder`, async (req) => {
+    const folderId = (req.body as { folderId?: unknown } | undefined)?.folderId;
+    return plain(await service(req).move(company(req), param(req, "id"), folderId === undefined || folderId === null ? undefined : uuid(folderId, "folderId")));
   });
 
   app.delete(`${base}/:id`, async (req, reply) => {
@@ -131,6 +153,6 @@ export function registerDocumentRoutes(app: FastifyInstance, opts: FolderRouteOp
       // with a byte order mark, so spreadsheets read the umlauts
       yield { name: "index.csv", data: Buffer.from(`\ufeff${exportIndex(items, (d) => state.get(d) ?? "missing")}`, "utf8") };
     };
-    return reply.type("application/zip").header("content-disposition", `attachment; filename="Belege_${f.from}_${f.to}.zip"`).send(Readable.from(zip(entries())));
+    return reply.type("application/zip").header("content-disposition", `attachment; filename="Dokumente_${f.from}_${f.to}.zip"`).send(Readable.from(zip(entries())));
   });
 }

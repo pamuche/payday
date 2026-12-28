@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import {
-  DOCUMENT_MAX_BYTES, GobdPolicy, Money, bookingTotal, guessFromName, isIsoDate, planExport, proposeBookings, sniffDocument,
-  type ConfigCatalog, type ExportBooking, type ExportFilter, type ExportItem, type IsoDate,
+  DOCUMENT_MAX_BYTES, GobdPolicy, Money, bookingTotal, folderChain, guessFromName, isIsoDate, planExport, proposeBookings, sniffDocument,
+  type ConfigCatalog, type ExportBooking, type ExportFilter, type ExportItem, type FolderNode, type IsoDate,
 } from "@payday/core";
 import { cents, clean, str } from "./bank-row.js";
 import type { Db, TenantContext } from "./db.js";
@@ -52,13 +52,22 @@ export class DocumentError extends Error {
 }
 
 export interface DocumentFields {
+  /** Name to show instead of the file name. */
+  title?: string;
   date?: IsoDate;
   /** The document's own number (Rechnungsnummer). */
   number?: string;
   /** Gross amount, positive. */
   amount?: Money;
+  /** The main contact (Geschäftspartner): used for proposals and the export. */
   partyId?: string;
+  /** Further contacts. */
+  partyIds?: string[];
   note?: string;
+}
+
+export interface DocumentFolder extends FolderNode {
+  version: number;
 }
 
 export interface LinkedBooking {
@@ -78,6 +87,9 @@ export interface DocumentRow extends DocumentFields {
   mime: string;
   createdAt: string;
   version: number;
+  /** Where it lies in the tree; undefined: at the top. */
+  folderId?: string;
+  partyIds: string[];
   /** A copy lies in the archive; false: only linked. */
   archived: boolean;
   /** Where the linked file lies. */
@@ -142,11 +154,15 @@ export class DocumentService {
       });
       links.set(String(r.document_id), [...(links.get(String(r.document_id)) ?? []), b]);
     }
+    const parties = new Map<string, string[]>();
+    for (const r of await db.all<Row>(`SELECT document_id, party_id FROM document_party WHERE company_id = ? AND tenant_id = ?${id ? " AND document_id = ?" : ""} ORDER BY id`, p))
+      parties.set(String(r.document_id), [...(parties.get(String(r.document_id)) ?? []), String(r.party_id)]);
     const rows = await db.all<Row>(`SELECT * FROM document WHERE company_id = ? AND tenant_id = ?${id ? " AND id = ?" : ""} ORDER BY id DESC`, p);
     return rows.map((r) =>
       clean<DocumentRow>({
         id: String(r.id), name: String(r.name), sha256: String(r.sha256), size: Number(r.size), mime: String(r.mime), createdAt: String(r.created_at), version: Number(r.version),
         date: str(r.document_date), number: str(r.number), amount: cents(r.amount), partyId: str(r.party_id), note: str(r.note),
+        title: str(r.title), folderId: str(r.folder_id), partyIds: parties.get(String(r.id)) ?? [],
         archived: Number(r.archived) === 1, sourcePath: str(r.source_path), sourceState: str(r.source_state) as SourceState | undefined, bookings: links.get(String(r.id)) ?? [],
       }),
     );
@@ -165,9 +181,9 @@ export class DocumentService {
 
   /**
    * Stores a file; date and amount are taken from its name where it has them. The same file again
-   * gives the document that is there already (`existing`). `entryId` links it to a booking.
+   * gives the document that is there already (`existing`), where it lies. `entryId` links it to a booking.
    */
-  add(companyId: string, file: { name: string; data: Uint8Array; mime: string }, entryId?: string): Promise<{ document: DocumentRow; existing: boolean }> {
+  add(companyId: string, file: { name: string; data: Uint8Array; mime: string }, entryId?: string, folderId?: string): Promise<{ document: DocumentRow; existing: boolean }> {
     if (file.data.length === 0) throw new DocumentError("doc_empty", "the file is empty");
     const hash = sha256(file.data);
     return this.tx(
@@ -177,7 +193,7 @@ export class DocumentService {
         let id = old ? String(old.id) : undefined;
         // also for a known file: this repairs one that got lost or damaged
         await this.store.put(this.key(companyId, hash), file.data);
-        if (id === undefined) id = await this.insertIn(db, companyId, { name: file.name, hash, size: file.data.length, mime: file.mime, ...guessFromName(file.name) });
+        if (id === undefined) id = await this.insertIn(db, companyId, { name: file.name, hash, size: file.data.length, mime: file.mime, ...(folderId ? { folderId } : {}), ...guessFromName(file.name) });
         else if (Number(old!.archived) === 0) await this.setIn(db, companyId, id, { archived: 1 });
         if (entryId !== undefined) await this.linkIn(db, companyId, id, entryId, true);
         return { document: await this.one(db, companyId, id), existing: old !== undefined };
@@ -186,24 +202,26 @@ export class DocumentService {
     );
   }
 
-  private async insertIn(db: Db, companyId: string, d: DocumentFields & { name: string; hash: string; size: number; mime: string; source?: SourceFile }): Promise<string> {
+  private async insertIn(db: Db, companyId: string, d: DocumentFields & { name: string; hash: string; size: number; mime: string; folderId?: string; source?: SourceFile }): Promise<string> {
+    if (d.folderId !== undefined) await this.folderIn(db, companyId, d.folderId);
     const id = newId(this.env);
     const now = this.env.now().toISOString();
     await db.run(
       `INSERT INTO document (id, tenant_id, company_id, name, sha256, size, mime, document_date, number, amount, party_id, note, source_path, source_mtime, source_state, archived,
-         created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         title, folder_id, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id, this.ctx.tenantId, companyId, d.name, d.hash, d.size, d.mime, d.date ?? null, d.number ?? null, d.amount?.cents ?? null, d.partyId ?? null, d.note ?? null,
-        d.source?.path ?? null, d.source?.mtime ?? null, d.source ? "ok" : null, d.source ? 0 : 1, now, now, this.ctx.deviceId,
+        d.source?.path ?? null, d.source?.mtime ?? null, d.source ? "ok" : null, d.source ? 0 : 1, d.title ?? null, d.folderId ?? null, now, now, this.ctx.deviceId,
       ],
     );
     await this.repo.logChange(db, companyId, "document", id, 1, "insert");
+    await this.partiesIn(db, companyId, id, d.partyIds ?? []);
     await this.repo.appendAuditIn(db, { companyId, action: d.source ? "link_file" : "add_document", entity: "document", entityId: id, data: { name: d.name, sha256: d.hash, size: d.size, ...(d.source ? { path: d.source.path } : {}) } });
     return id;
   }
 
-  /** Where the file is and whether a copy is archived; the content never changes. */
-  private async setIn(db: Db, companyId: string, id: string, v: { source_path?: string | null; source_mtime?: string | null; source_state?: SourceState | null; archived?: 1 }): Promise<void> {
+  /** Where the file is, in which folder it is shown and whether a copy is archived; the content never changes. */
+  private async setIn(db: Db, companyId: string, id: string, v: { source_path?: string | null; source_mtime?: string | null; source_state?: SourceState | null; archived?: 1; folder_id?: string | null }): Promise<void> {
     const keys = Object.keys(v) as (keyof typeof v)[];
     const [r] = await db.all<Row>(`UPDATE document SET ${keys.map((k) => `${k} = ?`).join(", ")}, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ? AND company_id = ? RETURNING version`, [
       ...keys.map((k) => v[k] ?? null), this.env.now().toISOString(), this.ctx.deviceId, id, companyId,
@@ -379,10 +397,10 @@ export class DocumentService {
           const created = await this.insertIn(db, companyId, { name: d.name, hash, size: data.length, mime: sniffDocument(data), source: file, ...guessFromName(d.name) });
           return this.one(db, companyId, created);
         }
-        const { date, number, amount, partyId, note } = d;
+        const { title, date, number, amount, partyId, partyIds, note, folderId } = d;
         const created = await this.insertIn(db, companyId, {
           name: d.name, hash, size: data.length, mime: sniffDocument(data), source: file,
-          ...clean<DocumentFields>({ date, number, amount, partyId, note }),
+          ...clean<DocumentFields & { folderId?: string }>({ title, date, number, amount, partyId, partyIds, note, folderId }),
         });
         for (const b of d.bookings) await this.linkIn(db, companyId, created, b.entryId, false);
         await this.removeIn(db, companyId, d);
@@ -401,18 +419,125 @@ export class DocumentService {
       async (db) => {
         const old = await this.one(db, companyId, id);
         if (old.version !== expectedVersion) throw new DocumentError("doc_stale", "the document was changed in the meantime; reload and try again");
-        if (f.partyId !== undefined) {
-          const found = await db.all("SELECT id FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [f.partyId, companyId, this.ctx.tenantId]);
+        // the main contact isn't also a further one
+        const partyIds = [...new Set(f.partyIds ?? [])].filter((p) => p !== f.partyId);
+        for (const party of [...(f.partyId === undefined ? [] : [f.partyId]), ...partyIds]) {
+          const found = await db.all("SELECT id FROM party WHERE id = ? AND company_id = ? AND tenant_id = ?", [party, companyId, this.ctx.tenantId]);
           if (found.length !== 1) throw new LedgerError("contact not found");
         }
-        const plain = (d: DocumentFields) => ({ date: d.date ?? null, number: d.number ?? null, amount: d.amount?.cents.toString() ?? null, party: d.partyId ?? null, note: d.note ?? null });
-        const [before, after] = [plain(old), plain(f)];
+        const plain = (d: DocumentFields) => ({ title: d.title ?? null, parties: [...(d.partyIds ?? [])].sort(), date: d.date ?? null, number: d.number ?? null, amount: d.amount?.cents.toString() ?? null, party: d.partyId ?? null, note: d.note ?? null });
+        const [before, after] = [plain(old), plain({ ...f, partyIds })];
         if (JSON.stringify(before) === JSON.stringify(after)) return old;
-        await db.run("UPDATE document SET document_date = ?, number = ?, amount = ?, party_id = ?, note = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ?", [
-          after.date, after.number, f.amount?.cents ?? null, after.party, after.note, this.env.now().toISOString(), this.ctx.deviceId, id,
+        await db.run("UPDATE document SET title = ?, document_date = ?, number = ?, amount = ?, party_id = ?, note = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ?", [
+          after.title, after.date, after.number, f.amount?.cents ?? null, after.party, after.note, this.env.now().toISOString(), this.ctx.deviceId, id,
         ]);
         await this.repo.logChange(db, companyId, "document", id, old.version + 1, "update");
+        await this.partiesIn(db, companyId, id, partyIds);
         await this.repo.appendAuditIn(db, { companyId, action: "update_document", entity: "document", entityId: id, data: { before, after } });
+        return this.one(db, companyId, id);
+      },
+      true,
+    );
+  }
+
+  /** Makes the further contacts exactly these. */
+  private async partiesIn(db: Db, companyId: string, id: string, partyIds: readonly string[]): Promise<void> {
+    const old = await db.all<Row>("SELECT id, party_id, version FROM document_party WHERE document_id = ? AND company_id = ?", [id, companyId]);
+    for (const r of old.filter((o) => !partyIds.includes(String(o.party_id)))) {
+      await db.run("DELETE FROM document_party WHERE id = ?", [String(r.id)]);
+      await this.repo.logChange(db, companyId, "document_party", String(r.id), Number(r.version) + 1, "delete");
+    }
+    const now = this.env.now().toISOString();
+    for (const party of partyIds.filter((p) => !old.some((o) => String(o.party_id) === p))) {
+      const rowId = newId(this.env);
+      await db.run("INSERT INTO document_party (id, tenant_id, company_id, document_id, party_id, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+        rowId, this.ctx.tenantId, companyId, id, party, now, now, this.ctx.deviceId,
+      ]);
+      await this.repo.logChange(db, companyId, "document_party", rowId, 1, "insert");
+    }
+  }
+
+  // ---------------------------------------------------------------- the tree (F2g)
+
+  private async foldersIn(db: Db, companyId: string): Promise<DocumentFolder[]> {
+    const rows = await db.all<Row>("SELECT id, name, parent_id, version FROM document_folder WHERE company_id = ? AND tenant_id = ? ORDER BY id", [companyId, this.ctx.tenantId]);
+    return rows.map((r) => clean<DocumentFolder>({ id: String(r.id), name: String(r.name), parentId: str(r.parent_id), version: Number(r.version) }));
+  }
+
+  private async folderIn(db: Db, companyId: string, id: string): Promise<DocumentFolder> {
+    const f = (await this.foldersIn(db, companyId)).find((x) => x.id === id);
+    if (!f) throw new LedgerError("document folder not found");
+    return f;
+  }
+
+  folders(companyId: string): Promise<DocumentFolder[]> {
+    return this.tx(companyId, (db) => this.foldersIn(db, companyId));
+  }
+
+  /** Creates a folder, or (with `id`) renames and moves one. */
+  saveFolder(companyId: string, f: { name: string; parentId?: string }, id?: string): Promise<DocumentFolder> {
+    return this.tx(
+      companyId,
+      async (db) => {
+        const all = await this.foldersIn(db, companyId);
+        const old = id === undefined ? undefined : await this.folderIn(db, companyId, id);
+        if (f.parentId !== undefined) {
+          await this.folderIn(db, companyId, f.parentId);
+          if (id !== undefined && folderChain(new Map(all.map((x) => [x.id, x])), f.parentId).some((x) => x.id === id))
+            throw new DocumentError("doc_folder_loop", "a folder can't lie in itself", { name: f.name });
+        }
+        if (all.some((x) => x.id !== id && x.parentId === f.parentId && x.name.toLowerCase() === f.name.toLowerCase()))
+          throw new DocumentError("doc_folder_exists", "there is a folder with this name already", { name: f.name });
+        const folderId = id ?? newId(this.env);
+        const now = this.env.now().toISOString();
+        if (old)
+          await db.run("UPDATE document_folder SET name = ?, parent_id = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ?", [f.name, f.parentId ?? null, now, this.ctx.deviceId, folderId]);
+        else
+          await db.run("INSERT INTO document_folder (id, tenant_id, company_id, parent_id, name, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+            folderId, this.ctx.tenantId, companyId, f.parentId ?? null, f.name, now, now, this.ctx.deviceId,
+          ]);
+        await this.repo.logChange(db, companyId, "document_folder", folderId, (old?.version ?? 0) + 1, old ? "update" : "insert");
+        await this.repo.appendAuditIn(db, { companyId, action: old ? "update_document_folder" : "add_document_folder", entity: "document_folder", entityId: folderId, data: { name: f.name, parent: f.parentId ?? null } });
+        return this.folderIn(db, companyId, folderId);
+      },
+      true,
+    );
+  }
+
+  /** Removes the folder only: what lies in it moves one level up. */
+  async removeFolder(companyId: string, id: string): Promise<void> {
+    await this.tx(
+      companyId,
+      async (db) => {
+        const f = await this.folderIn(db, companyId, id);
+        const all = await this.foldersIn(db, companyId);
+        const names = new Set(all.filter((x) => x.parentId === f.parentId && x.id !== id).map((x) => x.name.toLowerCase()));
+        const clash = all.find((x) => x.parentId === id && names.has(x.name.toLowerCase()));
+        if (clash) throw new DocumentError("doc_folder_exists", "there is a folder with this name already", { name: clash.name });
+        const docs = await db.all<Row>("SELECT id FROM document WHERE folder_id = ? AND company_id = ?", [id, companyId]);
+        for (const d of docs) await this.setIn(db, companyId, String(d.id), { folder_id: f.parentId ?? null });
+        for (const x of all.filter((y) => y.parentId === id)) {
+          await db.run("UPDATE document_folder SET parent_id = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE id = ?", [f.parentId ?? null, this.env.now().toISOString(), this.ctx.deviceId, x.id]);
+          await this.repo.logChange(db, companyId, "document_folder", x.id, x.version + 1, "update");
+        }
+        await db.run("DELETE FROM document_folder WHERE id = ?", [id]);
+        await this.repo.logChange(db, companyId, "document_folder", id, f.version + 1, "delete");
+        await this.repo.appendAuditIn(db, { companyId, action: "delete_document_folder", entity: "document_folder", entityId: id, data: { name: f.name } });
+      },
+      true,
+    );
+  }
+
+  /** Puts a document into a folder (undefined: to the top of the tree). */
+  move(companyId: string, id: string, folderId: string | undefined): Promise<DocumentRow> {
+    return this.tx(
+      companyId,
+      async (db) => {
+        const d = await this.one(db, companyId, id);
+        if (d.folderId === folderId) return d;
+        if (folderId !== undefined) await this.folderIn(db, companyId, folderId);
+        await this.setIn(db, companyId, id, { folder_id: folderId ?? null });
+        await this.repo.appendAuditIn(db, { companyId, action: "move_document", entity: "document", entityId: id, data: { from: d.folderId ?? null, to: folderId ?? null } });
         return this.one(db, companyId, id);
       },
       true,
@@ -497,6 +622,7 @@ export class DocumentService {
 
   private async removeIn(db: Db, companyId: string, d: DocumentRow): Promise<void> {
     for (const r of await db.all<Row>("DELETE FROM document_link WHERE document_id = ? RETURNING id, version", [d.id])) await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version) + 1, "delete");
+    await this.partiesIn(db, companyId, d.id, []);
     await db.run("DELETE FROM document WHERE id = ?", [d.id]);
     await this.repo.logChange(db, companyId, "document", d.id, d.version + 1, "delete");
     await this.repo.appendAuditIn(db, { companyId, action: "delete_document", entity: "document", entityId: d.id, data: { name: d.name, sha256: d.sha256, path: d.sourcePath ?? null } });
