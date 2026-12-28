@@ -28,6 +28,7 @@ import { BatchEditor, BatchHistory } from "../journal/BatchEditor";
 import { useLayoutStore } from "../table/useLayout";
 import { useDisplay } from "../display";
 import { useInlineEdit } from "../entry/useInlineEdit";
+import { DocumentCount, documentsByEntry, useDocuments } from "../documents/shared";
 import { DRAWER_SPACE, EntryDrawer } from "../entry/EntryDrawer";
 
 // Journal (M2): drafts to post or discard, posted entries with search, details and Storno.
@@ -69,6 +70,9 @@ function Journal({ companyId }: { companyId: string }) {
   const fy = { data: fyCurrent };
   const [filter, setFilter] = useTabState("journal.filter", { text: "", from: "", to: "", account: "", min: "", max: "" });
   const [partyFilter, setPartyFilter] = useTabState<string | undefined>("journal.partner", undefined);
+  const [withoutDocument, setWithoutDocument] = useTabState("journal.withoutDocument", false);
+  const documents = useDocuments(companyId);
+  const documentsOf = useMemo(() => documentsByEntry(documents.data ?? []), [documents.data]);
   const [moreOpen, setMoreOpen] = useTabState("journal.more", false);
   // The period (as on SuSa and Kontoblatt): inside the chosen fiscal year, default the whole year.
   const inYear = !!fy.data && !!filter.from && !!filter.to && filter.from >= fy.data.start && filter.to <= fy.data.end;
@@ -76,10 +80,12 @@ function Journal({ companyId }: { companyId: string }) {
   const detailCount =
     [filter.account, filter.min, filter.max].filter((v) => v.trim()).length +
     (partyFilter ? 1 : 0) +
+    (withoutDocument ? 1 : 0) +
     Object.values(catFilter).filter((v) => v.trim()).length;
   const resetDetails = () => {
     setFilter((f) => ({ ...f, account: "", min: "", max: "" }));
     setPartyFilter(undefined);
+    setWithoutDocument(false);
     setCatFilter({});
   };
   const partners = usePartners(companyId);
@@ -123,7 +129,7 @@ function Journal({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string }>();
   const [store, setStore] = useLayoutStore("journal", COLS);
-  const [display] = useDisplay();
+  const display = useDisplay();
   const say = (text: string, tone: "info" | "error" = "info") => setMessage({ tone, text });
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
@@ -151,7 +157,8 @@ function Journal({ companyId }: { companyId: string }) {
     });
   const inline = useInlineEdit(companyId, accounts.data ?? [], say);
 
-  const rows = journalRows(entries.data ?? []);
+  // Stornos and what they cancel need no document
+  const rows = journalRows(entries.data ?? []).filter((r) => !withoutDocument || !documents.data || (r.status === "posted" && !documentsOf.has(r.entry.id)));
   const amount = (c: bigint) => formatCents(c, lang);
   const accs = (xs: string[]) => <AccountLinks accounts={xs} byNo={byNo} />;
   const catName = new Map(categories.map((c) => [`cat.${c.id}`, c.name]));
@@ -182,6 +189,8 @@ function Journal({ companyId }: { companyId: string }) {
           return shownBelow(r.entry.id) ? "" : r.taxCodes.join(", ");
         case "tax":
           return r.tax ? amount(r.tax) : "";
+        case "documents":
+          return <DocumentCount documents={documentsOf.get(r.entry.id)} onOpen={() => setOpen(r.entry.id)} />;
         case "status":
           return (
             <span data-testid="entry-status" className={r.status === "posted" ? "" : "text-muted"}>
@@ -203,7 +212,7 @@ function Journal({ companyId }: { companyId: string }) {
   const columns: TableColumn<JournalRow>[] = COLS.map((c) => ({
     ...c,
     label: catName.get(c.id) ?? t(`journal.col.${c.id}`),
-    ...(c.id === "amount" || c.id === "tax" || c.id === "lines" ? { align: "right" as const } : {}),
+    ...(c.id === "amount" || c.id === "tax" || c.id === "lines" || c.id === "documents" ? { align: "right" as const } : {}),
     cell: (r: JournalRow) => cellOf(c.id, r),
     ...(editors[c.id] ? { edit: (r: JournalRow) => editors[c.id]!() ?? cellOf(c.id, r) } : {}),
   }));
@@ -217,6 +226,18 @@ function Journal({ companyId }: { companyId: string }) {
     mutationFn: (d: DraftDto) => api.post(d),
     onSuccess: async (e) => {
       setMessage({ tone: "info", text: t("journal.posted", { no: `${e.fiscalYear.label}/${e.number}` }) });
+      await refresh();
+    },
+    onError: (e) => setMessage({ tone: "error", text: errorText(e) }),
+  });
+
+  const chosenDrafts = (drafts.data ?? []).filter((d) => selected.has(d.id)).map((d) => d.id);
+  const allDrafts = chosenDrafts.length > 0 && chosenDrafts.length === drafts.data?.length;
+  const postSelected = useMutation({
+    mutationFn: (ids: string[]) => api.postDrafts(ids),
+    onSuccess: async (r, ids) => {
+      setSelected((s) => new Set([...s].filter((id) => !ids.includes(id))));
+      setMessage({ tone: "info", text: t("journal.postedMany", { n: r.posted }) });
       await refresh();
     },
     onError: (e) => setMessage({ tone: "error", text: errorText(e) }),
@@ -236,13 +257,32 @@ function Journal({ companyId }: { companyId: string }) {
       )}
 
       {(drafts.data?.length ?? 0) > 0 && (
-        <Panel title={t("journal.drafts", { count: drafts.data!.length })}>
+        <Panel
+          title={t("journal.drafts", { count: drafts.data!.length })}
+          actions={chosenDrafts.length > 0 && (
+            <Button variant="primary" data-testid="drafts-post" disabled={postSelected.isPending} onClick={() => postSelected.mutate(chosenDrafts)}>
+              {t("journal.postSelected", { n: chosenDrafts.length })}
+            </Button>
+          )}
+        >
           <table data-testid="drafts-table" className="w-full text-sm">
             <thead>
               <tr className="border-b border-border-strong text-left text-muted">
-                <th className="w-9 py-1.5" />
+                <th className="w-9 py-1.5">
+                  <input
+                    type="checkbox"
+                    data-testid="drafts-select-all"
+                    aria-label={t("journal.selectDrafts")}
+                    checked={allDrafts}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setSelected((s) => new Set([...[...s].filter((id) => !drafts.data!.some((d) => d.id === id)), ...(on ? drafts.data!.map((d) => d.id) : [])]));
+                    }}
+                  />
+                </th>
                 <th className="py-1.5 font-medium">{t("journal.col.date")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.text")}</th>
+                <th className="py-1.5 font-medium">{t("journal.col.documents")}</th>
                 <th className="py-1.5 font-medium">{t("journal.col.accounts")}</th>
                 <th className="num py-1.5 text-right font-medium">{t("journal.col.amount")}</th>
                 <th />
@@ -256,6 +296,7 @@ function Journal({ companyId }: { companyId: string }) {
                   </td>
                   <td className="py-1.5">{d.date}</td>
                   <td className="py-1.5">{d.text}</td>
+                  <td className="py-1.5"><DocumentCount documents={documentsOf.get(d.id)} /></td>
                   <td className="py-1.5">{[...new Set(d.lines.map((l) => l.account))].map((a) => accountLabel(a, byNo)).join(", ")}</td>
                   <td className="num py-1.5 text-right">{amount(d.lines.filter((l) => l.side === "debit").reduce((a, l) => a + BigInt(l.amount), 0n))}</td>
                   <td className="py-1.5 text-right">
@@ -297,6 +338,10 @@ function Journal({ companyId }: { companyId: string }) {
                 <PartnerPicker hideLabel companyId={companyId} label={t("journal.filter.partner")} value={partyFilter} onChange={setPartyFilter} testId="filter-partner" />
               </div>
             </div>
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <input type="checkbox" data-testid="filter-without-document" checked={withoutDocument} onChange={(e) => setWithoutDocument(e.target.checked)} />
+              {t("journal.filter.withoutDocument")}
+            </label>
             {categories.length > 0 && (
               <div className="mt-3">
                 <CategoryFields categories={categories.map(alwaysActive)} date="" values={catFilter} onChange={setCatFilter} testId="filter-cat" />
@@ -334,7 +379,7 @@ function Journal({ companyId }: { companyId: string }) {
           columns={columns}
           rows={rows}
           rowKey={(r) => r.entry.id}
-          sortValue={(r: JournalRow, id: string) => sortValue(r, id, (pid) => partyById.get(pid)?.name)}
+          sortValue={(r: JournalRow, id: string) => sortValue(r, id, (pid) => partyById.get(pid)?.name, documentsOf)}
           store={store}
           onStore={setStore}
           empty={entries.isLoading ? t("status.loading") : t("journal.empty")}

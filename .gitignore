@@ -15,3 +15,14 @@ test-results/
 # Locally installed charts of accounts (DATEV names are not published), see kontenrahmen/README.md
 /kontenrahmen/*
 !/kontenrahmen/README.md
+
+# files shared with PayDay by default (PAYDAY_FILES)
+/files/*
+!/files/.gitkeep
+
+# document archive of the dev server
+/.data/
+payday-documents/
+
+# real bank files: never commit them (docs/WORKFLOW.md)
+/import/

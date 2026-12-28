@@ -1,4 +1,4 @@
-import { SUPPORTED_LOCALES, type ConfigCatalog } from "./config.js";
+import { APPEARANCE_VALUES, SUPPORTED_LOCALES, type ConfigCatalog } from "./config.js";
 
 // Description of every setting in company.yaml (PLAN 3.13). The settings screens are generated
 // from it; tests check that it matches parseCompanyConfig exactly, so screen and file import
@@ -45,7 +45,8 @@ export interface SettingField {
     | "modules"
     | "banks"
     | "categories"
-    | "display";
+    | "display"
+    | "appearance";
 }
 
 const t = (de: string, en: string): Text => ({ de, en });
@@ -111,6 +112,20 @@ export const COMPANY_SETTINGS: readonly SettingField[] = [
     ),
     default: "de-DE",
     section: "display",
+  },
+  {
+    key: "appearance",
+    type: {
+      kind: "group",
+      fields: [
+        { key: "palette", type: { kind: "enum", values: APPEARANCE_VALUES.palette }, label: t("Farbpalette", "Colour palette"), section: "appearance" },
+        { key: "mode", type: { kind: "enum", values: APPEARANCE_VALUES.mode }, label: t("Hell / Dunkel", "Light / dark"), section: "appearance" },
+        { key: "rows", type: { kind: "enum", values: APPEARANCE_VALUES.rows }, label: t("Zeilen in Buchungslisten", "Rows in booking lists"), section: "appearance" },
+        { key: "amounts", type: { kind: "enum", values: APPEARANCE_VALUES.amounts }, label: t("Soll und Haben", "Debit and credit"), section: "appearance" },
+      ],
+    },
+    label: t("Darstellung", "Appearance"),
+    section: "appearance",
   },
   {
     key: "fiscal_year",

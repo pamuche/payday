@@ -14,6 +14,7 @@ import { Button, Notice } from "../components/ui";
 import { CloseIcon } from "../components/IconButton";
 import { useDisplay } from "../display";
 import { useHasVat } from "../vat";
+import { EntryDocuments } from "../documents/EntryDocuments";
 import { errorText } from "../pages/Journal";
 
 // One booking in a drawer from the right, the same from the journal and the Kontoblatt.
@@ -118,6 +119,7 @@ export function EntryDrawer(p: {
             </>
           )
         )}
+        {e?.status === "posted" && <EntryDocuments companyId={p.companyId} entryId={e.id} />}
       </div>
     </aside>
   );
@@ -135,7 +137,7 @@ function EntryDetail(p: {
   const lang = i18n.language === "en" ? "en" : "de";
   const qc = useQueryClient();
   const api = useMemo(() => ledgerApi(p.companyId), [p.companyId]);
-  const [display] = useDisplay();
+  const display = useDisplay();
   const e = p.entry;
   const no = `${e.fiscalYear.label}/${e.number}`;
   const vat = useHasVat();

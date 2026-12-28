@@ -24,6 +24,7 @@ export interface JournalRow {
 export const JOURNAL_COLUMNS: ColumnDef[] = [
   { id: "no", defaultVisible: true, width: 90 },
   { id: "date", defaultVisible: true, width: 100 },
+  { id: "documents", defaultVisible: true, width: 100 },
   { id: "text", defaultVisible: true, width: 220 },
   { id: "debit", defaultVisible: true, width: 180 },
   { id: "credit", defaultVisible: true, width: 180 },
@@ -70,11 +71,13 @@ export function journalRows(entries: PostedDto[]): JournalRow[] {
 export const canReverse = (r: JournalRow) => r.status === "posted";
 
 /** Sort value of a column. */
-export function sortValue(r: JournalRow, id: string, partnerName?: (id: string) => string | undefined): string | number | bigint | undefined {
+export function sortValue(r: JournalRow, id: string, partnerName?: (id: string) => string | undefined, documentsOf?: ReadonlyMap<string, unknown[]>): string | number | bigint | undefined {
   const e = r.entry;
   switch (id) {
     case "partner":
       return r.partners[0] ? (partnerName?.(r.partners[0]) ?? r.partners[0]).toLowerCase() : undefined;
+    case "documents":
+      return documentsOf?.get(e.id)?.length ?? 0;
     case "no":
       return e.fiscalYear.start + String(e.number).padStart(10, "0");
     case "date":

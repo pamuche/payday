@@ -20,7 +20,7 @@ export function CategoriesPanel() {
   const { current } = useCompany();
   if (!current) return null;
   return (
-    <Panel title={t("categories.settingsTitle", { company: current.name })}>
+    <Panel title={t("settings.section.categories")}>
       <CategoryEditor key={current.id} companyId={current.id} />
     </Panel>
   );
@@ -42,6 +42,7 @@ function CategoryEditor({ companyId }: { companyId: string }) {
     onSuccess: async () => {
       setSaved(true);
       await qc.invalidateQueries({ queryKey: ["config", companyId] });
+      await qc.invalidateQueries({ queryKey: ["config-raw", companyId] });
       setRows(undefined); // reload from the saved config (ids of new rows)
     },
   });

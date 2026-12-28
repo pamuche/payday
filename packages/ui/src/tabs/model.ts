@@ -32,6 +32,14 @@ export function openTab(s: TabSet, href: string, id: string, background = false)
   return { tabs, active: background ? s.active : id };
 }
 
+/** Show `href`: the tab that already shows this screen, else a new one, else (no room) the active tab. */
+export function showTab(s: TabSet, href: string, id: string): TabSet {
+  const path = (h: string) => h.split("?")[0];
+  const there = s.tabs.find((t) => t.href === href) ?? s.tabs.find((t) => path(t.href) === path(href));
+  if (there) return setHref({ ...s, active: there.id }, href);
+  return s.tabs.length >= MAX_TABS ? setHref(s, href) : openTab(s, href, id);
+}
+
 /** A copy of tab `id` (same view and settings) right after it, active. */
 export function duplicateTab(s: TabSet, id: string, newId: string): TabSet {
   const i = s.tabs.findIndex((t) => t.id === id);

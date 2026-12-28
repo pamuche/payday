@@ -50,6 +50,30 @@ export const GobdPolicy = {
     return mode === "strict";
   },
 
+  /**
+   * Whether a bank import posts its bookings (against "Unzugeordnet") at once. Strict keeps them as
+   * drafts: once posted, every one would need a Storno when its Gegenkonto is assigned.
+   */
+  postsImports(mode: GobdMode): boolean {
+    return mode === "relaxed";
+  },
+
+  /**
+   * Whether a file that is only linked (its original lies outside PayDay) needs a copy in the archive
+   * once it belongs to this booking: a change or loss outside must not break the books (PLAN F2c).
+   */
+  archivesLinkedFiles(mode: GobdMode, entry: Pick<PostedEntry, "hash">): boolean {
+    return mode === "strict" || entry.hash !== undefined;
+  },
+
+  /**
+   * Whether a document may leave the archive. Not once it belonged to a booking posted in strict
+   * mode, also when that link was taken back since.
+   */
+  canDeleteDocument(everLinked: readonly Pick<PostedEntry, "hash">[]): Decision {
+    return everLinked.some((e) => e.hash !== undefined) ? deny("the document belongs to a booking posted in GoBD strict mode") : allow;
+  },
+
   /** Switching to relaxed is refused while the current fiscal year is closed. */
   canSwitchMode(
     from: GobdMode,

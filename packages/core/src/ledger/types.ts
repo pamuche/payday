@@ -115,6 +115,7 @@ export interface LedgerIssue {
     | "party"
     | "category"
     | "batch"
+    | "doc_not_archived"
     | "empty"
     | "amount"
     | "unknown_account"
@@ -130,7 +131,8 @@ export interface LedgerIssue {
     | "tax_role_missing"
     | "net_only"
     | "module_disabled"
-    | "already_reversed";
+    | "already_reversed"
+    | "draft_refused";
   /** English text, for logs and API clients; screens translate `code` with `params`. */
   message: string;
   /** Values for the translated text (account, date, amounts …). */

@@ -1,0 +1,5 @@
+Beispielbank account export
+Tag,Wert,Partner,Partner-IBAN,Text 1,Text 2,Abgang,Zugang,Stand
+02/01/2026,02/01/2026,Vermieter Beispiel KG,DE75512108001245126199,Miete Januar,Büro,"1,190.00",,"3,810.00"
+09/01/2026,10/01/2026,Kunde Nord AG,DE88100900001234567892,RE-2026-010,,,500.50,"4,310.50"
+20/01/2026,20/01/2026,Parkhaus Mitte,,Parken,20.01.,25.00,,"4,285.50"

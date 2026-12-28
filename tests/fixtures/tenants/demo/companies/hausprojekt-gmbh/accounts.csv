@@ -1,0 +1,56 @@
+number;name;type
+0236;Grundstück Hausprojekt;asset
+0301;Wohnhaus Hausprojekt;asset
+3171;Bankkredit Hauskauf;liability
+3571;Direktdarlehen 01 Anke Brandt;liability
+3572;Direktdarlehen 02 Bernd Cordes;liability
+3573;Direktdarlehen 03 Carla Domin;liability
+3574;Direktdarlehen 04 David Ehlers;liability
+3575;Direktdarlehen 05 Elif Findik;liability
+3576;Direktdarlehen 06 Frauke Gerdes;liability
+3577;Direktdarlehen 07 Gregor Heine;liability
+3578;Direktdarlehen 08 Hatice Inan;liability
+3579;Direktdarlehen 09 Ingo Jahnke;liability
+3580;Direktdarlehen 10 Jule Kramer;liability
+3581;Direktdarlehen 11 Karim Lahlou;liability
+3582;Direktdarlehen 12 Lena Mohr;liability
+3583;Direktdarlehen 13 Matthis Nolte;liability
+3584;Direktdarlehen 14 Nele Otten;liability
+3585;Direktdarlehen 15 Osman Polat;liability
+3586;Direktdarlehen 16 Pia Quast;liability
+3587;Direktdarlehen 17 Ralf Sander;liability
+3588;Direktdarlehen 18 Selma Thies;liability
+3589;Direktdarlehen 19 Uwe Voss;liability
+3590;Direktdarlehen 20 Wiebke Zander;liability
+1226;Miete Wohnung 01 Nora Albrecht;asset
+1227;Miete Wohnung 02 Deniz Bayram;asset
+1228;Miete Wohnung 03 Lucia Castro;asset
+1229;Miete Wohnung 04 Paul Dietz;asset
+1230;Miete Wohnung 05 Rosa Engel;asset
+1231;Miete Wohnung 06 Amadou Fofana;asset
+1232;Miete Wohnung 07 Hanne Greve;asset
+1233;Miete Wohnung 08 Samir Haddad;asset
+1234;Miete Wohnung 09 Mila Ivanova;asset
+1235;Miete Wohnung 10 Okka Jansen;asset
+1236;Miete Wohnung 11 Till Koller;asset
+1201;Nebenkosten Wohnung 01 Nora Albrecht;asset
+1202;Nebenkosten Wohnung 02 Deniz Bayram;asset
+1203;Nebenkosten Wohnung 03 Lucia Castro;asset
+1204;Nebenkosten Wohnung 04 Paul Dietz;asset
+1205;Nebenkosten Wohnung 05 Rosa Engel;asset
+1206;Nebenkosten Wohnung 06 Amadou Fofana;asset
+1207;Nebenkosten Wohnung 07 Hanne Greve;asset
+1208;Nebenkosten Wohnung 08 Samir Haddad;asset
+1209;Nebenkosten Wohnung 09 Mila Ivanova;asset
+1237;Nebenkosten Wohnung 10 Okka Jansen;asset
+1238;Nebenkosten Wohnung 11 Till Koller;asset
+4001;Mieterträge Wohnungen;revenue
+4021;Erträge aus Nebenkosten;revenue
+6321;Fernwärme;expense
+6326;Allgemeinstrom;expense
+6327;Wasser und Abwasser;expense
+6328;Müllabfuhr;expense
+6336;Instandhaltung Wohnhaus;expense
+6341;Grundsteuer;expense
+6342;Straßenreinigung;expense
+7321;Zinsen Direktdarlehen;expense

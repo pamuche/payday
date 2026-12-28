@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "include": [
+    "packages/bank",
     "packages/core",
     "packages/data/src",
     "packages/data/test",

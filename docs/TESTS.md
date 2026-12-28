@@ -181,6 +181,30 @@ These tests load the real files in `packages/data` (charts, tax codes, layouts, 
 | several tax code files | a second file loads next to `de-ust`; duplicate ids are refused; a chart is checked against the file its manifest names; unknown files are refused |
 | cross-file checks | a legal form needing a role the chart lacks, unknown closing steps and shrinking size limits are refused; chart issues name the chart folder |
 
+**[banks.test.ts](../packages/data/test/banks.test.ts)** — bank profiles `banks/*.yaml` (D0): GLS, DKB and ING load with a CSV layout and its source; duplicate ids are refused; all mistakes in a layout are named
+
+### Bank files — `packages/bank/test/`
+
+**[parse.test.ts](../packages/bank/test/parse.test.ts)** — CAMT, MT940 and CSV (D6), against hand-written results in `tests/fixtures/expected/bank/`
+
+| Test | What it protects |
+|---|---|
+| each format | the fixture statements give the expected dates, amounts, names, IBANs, purposes and balances; GLS January is the same as CAMT, MT940 and CSV |
+| period, pending, references | the period comes from the file; pending DKB transactions are counted and left out; "NOTPROVIDED" is no reference; a CSV layout not yet compared with a real export gives a hint |
+| CAMT | zip of several files, CAMT.052, namespace prefixes, entries not booked yet, returned payments, collective bookings stay one transaction |
+| MT940 | signs D/C/RD/RC, booking date over the turn of the year, Windows-1252, BLZ/account → IBAN |
+| refused files | empty, unknown, damaged or cut off, foreign currency, fractions of a cent, impossible dates, DOCTYPE, mixed zip: each with its own reason |
+
+**[config.test.ts](../packages/bank/test/config.test.ts)** — import configurations (D6): the file reads and writes unchanged; a CSV no bundled layout knows is read with one (separator, date format, two amount columns, Soll/Haben mark, joined purpose); separator, header line and formats of an unknown file are found; a configuration that doesn't fit is refused
+
+**[dedupe.test.ts](../packages/bank/test/dedupe.test.ts)** — duplicates (D7) and balance check (D7a)
+
+| Test | What it protects |
+|---|---|
+| duplicates | same file twice → 0 new; overlap → only the new part; identical twins stay two; the same month in another format gives nothing twice, unclear ones are flagged; reused references don't hide a second payment |
+| property | any list imported in two overlapping parts keeps every transaction exactly once |
+| balance | missing transaction, gap with its dates, overlap, wrong opening balance, older files, several statements on one day |
+
 ### Database — `packages/db/test/`
 
 **[repo.test.ts](../packages/db/test/repo.test.ts)** — runs once on SQLite and once on Postgres
@@ -238,6 +262,7 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | Test | What it protects |
 |---|---|
 | `/health`, `/api/version` | return 200 without a tenant |
+| `/health` without a database | answers 503 when the database can't be reached or doesn't answer in time, and 200 again once it does; the error goes to the log only; a hanging check isn't started twice |
 | `/api` without tenant | 400 when the tenant is missing or invalid |
 | each tenant sees only its own companies | isolation through the API |
 | logs never contain secrets | PIN, password, TAN, token, authorization header and cookies never reach the log; normal values stay |
@@ -268,11 +293,95 @@ Plus **schema is identical on SQLite and Postgres**: same tables and columns.
 | tax codes (A11) | rate periods per code with the last posting date; a new rate before it is a 422; one after it is previewed (only the new period listed), saved, and used by a booking in that period; unknown file 422, bad body 400, other tenants 404 |
 | chart of accounts (B2, A11) | table with in-use flag, roles and report positions; preview writes nothing; add, duplicate and wrong length; an account in use can only be renamed; a role account stays active; unknown account refused; accounts.csv export in the chart file format; other tenants get 404 |
 | company settings (A11) | raw config with version and locks; preview changes nothing; the company.yaml export can be imported again (name changes, version + 1); a chart change is a 422; bad YAML and a missing version are 400; a stale version is 422; other tenants get 404 |
+| appearance per company (A11a) | saved for one company only, nothing else in its config changes; in the list of companies and in company.yaml; the same values write nothing; unknown values are a 422; another tenant gets 404 |
 | correction from the drawer | a whole booking replaced through `/batches` gives Storno + new in strict mode; an unbalanced correction is refused (422); `replace` is for one booking only (400) |
 
 Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/server`
 
+**[bank-api.test.ts](../packages/server/test/bank-api.test.ts)** — bank file import (D6, D7, D7a, D7b), once on SQLite and once on Postgres
+
+| Test | What it protects |
+|---|---|
+| preview and import | the preview writes nothing; the account is found by IBAN |
+| duplicates | same file twice, overlap, CSV after CAMT; a decision for a possible duplicate is remembered and can be taken back; the history lists duplicates that were not imported |
+| undo | removes exactly the import's transactions, once; refused when one is booked by hand; a decided duplicate counts again when its original is removed |
+| at the same moment | three imports of one file at once store it once |
+| refused | wrong or unknown account, unreadable files, bad input: nothing is stored |
+| import configurations | set up from a sample, saved, changed with a preview, saved as a file and loaded in another company, deleted; a changed one doesn't import known transactions again unnoticed |
+| bank account in use | id and IBAN can't change and it can't be removed once transactions are imported |
+| tenant isolation | another tenant gets 404 on every route |
+
+**[folders-api.test.ts](../packages/server/test/folders-api.test.ts)** — linked files (F2a, F2c) and watched folders (F5, D6), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| browsing | only below the shared folder: no way up, no symbolic links, no hidden or unfinished files |
+| linked files | linked without a copy; changed, lost, moved and restored files are noticed; a share that isn't mounted doesn't mark everything as lost |
+| GoBD | relaxed: a booking may have a linked file only; strict: the file is copied into the archive with its first booking, also after a switch from relaxed |
+| deleting | a deleted link leaves the file alone, and its watched folder doesn't bring it back |
+| watched folders | linked, copied or imported as bank statements, each file once; moved files are followed; unfinished files wait; unreadable files are named; the folder is never written to |
+| access | pause and stop; another tenant can't see or change a folder |
+| timer | folders are checked without anybody asking |
+
+Run: `make test-file F=packages/server/test/folders-api.test.ts`
+
+**[config-bundle-api.test.ts](../packages/server/test/config-bundle-api.test.ts)** — export and import of the whole configuration (A9, 3.7), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| round trip | export → new company in an empty tenant → export gives identical files, for a company that uses every part of the bundle and for every fixture company (SKR04 where installed); the watched folder arrives paused |
+| no secrets | contacts and ids are not in the files; a PIN put into `company.yaml` is refused |
+| damaged files | no zip, cut off, newer format, changed, missing or unknown files, broken content, unknown chart or bank account: refused with the reason, nothing is written |
+| names | a taken name gets a number; a taken name asked for is refused |
+| update | the preview lists every change and writes nothing; saving does the same; nothing is deleted; a change in between is noticed |
+| posted bookings | locked VAT settings and rates are refused; roles in use stay |
+| other tenants | can neither export nor update; saving needs a preview |
+| golden values | the bundle of Monat GmbH plus its bookings gives `tests/fixtures/expected/monat-gmbh/susa-2026-01.csv` |
+
+Run: `make test-file F=packages/server/test/config-bundle-api.test.ts`
+
+**[documents-api.test.ts](../packages/server/test/documents-api.test.ts)** — document archive (F1, F2, F2d) and export by period (F2e), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| storing | a file is stored once under its SHA-256 and comes back unchanged; date and amount come from its name; the type comes from the content, so a web page is only ever a download; empty and too large files are refused |
+| tenant isolation | another tenant or company can't list, read, add or delete |
+| folders | a tree without loops and without two equal names in one place; documents move only into folders of their company; removing a folder keeps what lies in it |
+| name and contacts | own name beside the file name, further contacts without duplicates; a connected contact can't be deleted |
+| fields | version check; wrong dates and amounts are a 400; a contact named by a document can't be deleted |
+| links | proposals by amount and date, only bookings without a document; link and unlink; discarding a draft frees its document; Storno + new hands it on |
+| GoBD strict | a document that ever belonged to a posted booking can't be deleted, neither over the API nor in the database; relaxed: after unlinking it can |
+| lost or damaged files | are noticed on reading; uploading the same file again repairs them |
+| export of a quarter | files and index of Vermögen GmbH equal `tests/fixtures/expected/vermoegen-gmbh/documents-2024-q1-*.csv` (M3 exit criterion); missing and damaged files are named in the index |
+
+The sample files are written by `tests/fixtures/scripts/vermoegen_documents.py`.
+
+**[bank-inbox-api.test.ts](../packages/server/test/bank-inbox-api.test.ts)** — the import books on "Unzugeordnet" (E6), with an anonymised GLS statement, on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| relaxed: posted at once | 62 transactions are posted; bank account and "Unzugeordnet" changed by exactly closing − opening balance; numbers are gapless, oldest first; the preview writes nothing; the same file again books nothing |
+| strict: drafts | 62 drafts; assigned in one batch and posted together, the balances and the hash chain are right |
+| posting drafts together | a refused draft is named and nothing is posted |
+| locked period | what can't be posted waits as a draft |
+| undo | removes the import with its bookings; refused once one was changed or posted in strict mode; the journal doesn't list deleted bookings |
+| open again | a discarded draft, a Storno or a deletion opens the transaction; three requests at the same moment book it once; Storno + new entry keeps it linked |
+| booked by hand | a matching booking or draft is not booked twice: linked, taken back, or booked all the same; no match for reversed bookings, other amounts or far dates |
+| own transfers | both sides on "Unzugeordnet" cancel out; once one side is assigned, the other is not booked again |
+| older companies, own charts | the missing role is added with the first import; without the role nothing is booked and a warning says so |
+| possible duplicate | is booked once it is confirmed as new |
+| tenant isolation | another tenant gets 404 on every route |
+
 ### Web interface — `packages/ui/test/`
+
+**[documents.test.ts](../packages/ui/test/documents.test.ts)** — search and filter of the document list, documents per booking
+
+**[document-tree.test.ts](../packages/ui/test/document-tree.test.ts)** — document tree (F2g): order, counts, search results, no document gets lost, a folder never moves into itself; panes: move, resize, hide, restore. Run: `make test-file F=packages/ui/test/document-tree.test.ts`
+
+**[bank-list.test.ts](../packages/ui/test/bank-list.test.ts)** — filters and search of the bank transaction list; file content as base64; the sentence on what an import books
+
+**[import-config.test.ts](../packages/ui/test/import-config.test.ts)** — form of the import configuration editor: file → form → file changes nothing; missing fields are named; a sample file fills the form without losing chosen columns; id from the name
+
 
 **[fixtures-load.test.ts](../packages/server/test/fixtures-load.test.ts)** — `make fixtures` / `pnpm fixtures:load`, once on SQLite and once on Postgres
 
@@ -285,6 +394,23 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 | Debitoren and Kreditoren | for Monat GmbH (January 2026) and every year of Vermögen GmbH, the balance per Personenkonto and the SuSa equal `tests/fixtures/expected/<company>/personenkonten-*.csv` and `susa-*.csv` (calculated outside PayDay, awaiting the owner's review); every Sammelkonto line has a contact, and the Personenkonten add up to the Sammelkonto |
 | SKR04 copies | where SKR04 2027 is installed: "Monat GmbH SKR04" and "Vermögen GmbH SKR04" (the same bookings, accounts renumbered by `account-map.csv`) load and give the renumbered expected SuSa and Personenkonten of `tests/fixtures/expected/*-skr04/`; skipped in CI |
 | load again as a copy | with `--new` (`make fixtures … NEW=1`) a company that is already there is loaded as "… (2)", then "… (3)"; without it, it is left unchanged |
+
+**[fixtures-reset.test.ts](../packages/server/test/fixtures-reset.test.ts)** — `make fixtures-reset` (Postgres only)
+
+| Test | What it protects |
+|---|---|
+| only the dev database | the production database, other hosts or names, and SQLite are refused |
+| confirmation | only the typed word "delete" is a yes; an empty answer, "yes" or no terminal is a no |
+| delete and load again | posted bookings, contacts, folders and archived files are gone, other files stay; the tenant keeps its id, so a running app goes on working; the fixture loads again from booking 1; the protection of posted bookings is still in place |
+
+**[fixture-hausprojekt.test.ts](../packages/server/test/fixture-hausprojekt.test.ts)** — Hausprojekt GmbH (2023–2026, SKR04, GoBD relaxed), on SQLite and Postgres
+
+| Test | What it protects |
+|---|---|
+| loader | `accounts.csv` adds own accounts; rows with the same nr become one split booking |
+| four years | the SuSa of every year and of all years, and what is owed on the bank loan and the 20 Direktdarlehen and what is open on the rent and Nebenkosten account of each tenant at the end of each year, equal `tests/fixtures/expected/hausprojekt-gmbh/`; every month 11 claims for rent and 11 for Nebenkosten on 22 tenant accounts, which are even once paid; after the settlement on 31 December the Nebenkosten revenue equals the shared costs of the year. Runs only where SKR04 is installed; skipped in CI |
+
+The bookings and expected files are written by `tests/fixtures/scripts/hausprojekt_gmbh.py`.
 
 **[month-fixture.test.ts](../packages/server/test/month-fixture.test.ts)** — M2 exit criterion, once on SQLite and once on Postgres
 
@@ -331,9 +457,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run packages/se
 
 | Test | What it protects |
 |---|---|
-| palettes offered | every palette is shown; Warm is preselected and its colours are applied |
-| choose palette and mode | the page colours change at once, dark mode sets the `dark` class, the choice is remembered |
-| stored values | an unknown stored palette falls back to the default; the older dark switch is still honoured |
+| palettes | the palettes on screen are exactly the ones the configuration accepts |
+| without a company | every palette is offered, Warm in system mode first; a choice changes the colours and is kept in the browser |
+| per company | each company shows its own appearance and language; one without its own shows the browser's; two quick changes are both kept and stay with their company |
+| refused change | the stored appearance comes back and the error is shown |
+| old browser settings | an unknown stored palette falls back to the default; the old dark switch is honoured |
+| sections | the section comes from the address; without a company only companies and appearance exist |
 
 **[modulesBanks.test.ts](../packages/ui/test/modulesBanks.test.ts)** — modules and bank accounts in the company settings (A11)
 
@@ -459,6 +588,10 @@ These tests use the real charts and tax code files from `packages/data`, so they
 | posting through the core | a disabled module can't post; an enabled one posts like any entry, marked with its id; not before its valid-from date; same double-entry checks |
 | contacts | several roles per contact; empty name, no or duplicate roles, unknown role, bad IBAN or VAT id refused |
 
+**[documents.test.ts](../tests/ledger/documents.test.ts)** — documents in the core: date and amount from a file name, proposed bookings, export by booking, document or posting date, safe and unique file names (property test), index.csv (formulas stay text), what may be deleted
+
+**[bank-booking.test.ts](../tests/ledger/bank-booking.test.ts)** — from a bank transaction to its booking (E6): booking text, Soll and Haben of the Gegenkonto; imports are posted in relaxed and saved as drafts in strict mode; probable double bookings: none is missed (property test), a booking explains only one transaction
+
 **[simple.test.ts](../tests/ledger/simple.test.ts)** — simple booking dialog (C1) in the core
 
 | Test | What it protects |
@@ -526,6 +659,12 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 
 ### Browser tests — `tests/e2e/`
 
+**[documents.spec.ts](../tests/e2e/documents.spec.ts)** — Dokumente screen (F1, F2, F2d, F2e, F2g): add files, details, link the proposed booking, search and filter, export a zip with its index, delete; attach a file in the booking drawer, find bookings without a document in the journal, document count in journal and Kontoblatt; folders by mouse and in the details, name and addresses, keyboard in the tree; panes moved, resized, hidden and kept. Run: `make e2e-test F=documents`
+
+**[folders.spec.ts](../tests/e2e/folders.spec.ts)** — linked files and watched folders (F2a, F5, D6): link files, settle a moved and a changed one; a watched folder brings documents in, names what it can't take, is paused and removed; a folder on the Bank screen imports statements. Run: `make e2e-test F=folders`
+
+**[bank.spec.ts](../tests/e2e/bank.spec.ts)** — bank screen (D6, D7): set up a bank account, preview and import a statement, the same file again, an overlap, search, undo; a possible duplicate from a CSV is decided; a file for an unknown account is explained; an unknown CSV is set up, imported, its configuration saved as a file, changed, and loaded in another company; strict: an anonymised GLS statement becomes drafts that get their Gegenkonto and are posted together; relaxed: it is posted at once, a payment booked by hand is linked, not booked twice, and the import is undone. Run: `make e2e-test F=bank`
+
 **[smoke.spec.ts](../tests/e2e/smoke.spec.ts)** — runs against the app started with Docker
 
 | Test | What it protects |
@@ -533,7 +672,7 @@ Run: `docker compose -f compose.dev.yml run --rm dev pnpm vitest run tests/ledge
 | app loads | the page shows "PayDay" and the server version from the API |
 | language switch | German ↔ English in the settings changes the texts and is remembered after reload |
 | menu | the menu links open the screens and mark the current one |
-| colour palette | a palette chosen in the settings is applied and remembered after reload |
+| appearance per company | palette and dark mode are remembered after a reload, differ in another company, come back when switching, and are in company.yaml |
 
 **[setup.spec.ts](../tests/e2e/setup.spec.ts)** — setup wizard against the real server: a new company is created with the test chart and is shown as the company in use in the menu (shared steps in [helpers.ts](../tests/e2e/helpers.ts))
 
@@ -576,7 +715,8 @@ Run: `make e2e-test F=booking-rows`
 | Test | What it protects |
 |---|---|
 | modules and banks | Nebenkosten without Mietverwaltung is hinted and refused; a bank account with wrong IBAN check digits is refused, with a valid (public example) IBAN it is saved and still there after a reload |
-| preview, save, locks, VAT, file | "Konfigurieren" opens the settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
+| preview, save, locks, VAT, file | a click on the company opens its settings; a rename is previewed and saved and appears in the menu; after a posting the fiscal year and the used VAT setting are read-only; a new VAT setting from a later date is saved; the company.yaml is shown, and an imported changed copy is previewed before it is saved |
+| one form over all sections | entries stay when the section changes, also while the appearance is saved, and are saved together; a click on another company in "Firmen" switches to it and opens its settings; the company picker switches and stays in the section; neither works while entries are unsaved, "Verwerfen" drops them; the old address `/company-settings` still works |
 
 **[month.spec.ts](../tests/e2e/month.spec.ts)** — M2 exit criterion in the browser
 
@@ -736,6 +876,8 @@ German core error texts in the screens are checked in chart.spec.ts ("3 Stellen"
 | 119 € with VSt19 | counter-account found by search, the preview shows 100 / 19 / 119, posting gives no. 2026/1 and clears the form |
 | invalid amount | "12,3,4" is reported and cannot be posted |
 | company without VAT (C17) | no tax field is shown; the preview and the posted entry have only the two main lines |
+
+**[config-bundle.spec.ts](../tests/e2e/config-bundle.spec.ts)** — whole configuration as a zip file (A9): export; a new company from it, with a taken name refused; import into another company with preview → save; a damaged file is refused
 
 **[companies.spec.ts](../tests/e2e/companies.spec.ts)** — Settings › Firmen (A3b, A3c), with the logos in [tests/fixtures/logos/](../tests/fixtures/logos/)
 

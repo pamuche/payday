@@ -9,6 +9,7 @@ import { hrefTitle, type Tab } from "./model";
 const SCREENS: Record<string, string> = {
   "/": "dashboard",
   "/book": "book",
+  "/bank": "bank",
   "/journal": "journal",
   "/accounts": "accounts",
   "/trial-balance": "trialBalance",

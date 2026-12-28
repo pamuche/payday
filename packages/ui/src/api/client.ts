@@ -45,14 +45,25 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return body as T;
 }
 
+/** What the company has set itself (company.yaml: `appearance` and `locale`). */
+export interface CompanyAppearance {
+  palette?: string;
+  mode?: string;
+  rows?: string;
+  amounts?: string;
+  locale?: string;
+}
+
 export interface Company {
   id: string;
   name: string;
   hasLogo: boolean;
   version: number;
+  appearance?: CompanyAppearance;
 }
 
 export const companiesApi = {
+  setAppearance: (id: string, body: CompanyAppearance) => api<CompanyAppearance>(`/companies/${id}/appearance`, { method: "PUT", body }),
   list: () => api<Company[]>("/companies"),
   logo: (id: string) => api<{ mime: string; data: string }>(`/companies/${id}/logo`),
   setLogo: (id: string, base64: string) => api<{ mime: string }>(`/companies/${id}/logo`, { method: "PUT", body: { data: base64 } }),
@@ -117,6 +128,40 @@ export function settingsApi(companyId: string) {
     },
   };
 }
+
+export interface BundleResultDto {
+  ok: boolean;
+  companyId?: string;
+  name: string;
+  issues: ConfigIssueDto[];
+  notes: ConfigIssueDto[];
+  changes: ConfigChangeDto[];
+  contents: { accounts: number; taxCodes: number; layouts: number; folders: number; watched: number };
+  token: string;
+}
+
+/** The whole configuration as one zip file (A9). A refused import (422) is returned, not thrown. */
+export const bundleApi = {
+  download: async (companyId: string): Promise<{ name: string; blob: Blob }> => {
+    const { tenantId } = await getSession();
+    const r = await fetch(`/api/companies/${companyId}/config/bundle`, { headers: { "x-payday-tenant": tenantId } });
+    if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`, null);
+    return { name: /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "config.zip", blob: await r.blob() };
+  },
+  /** Without `token` a preview; a save sends the token of the preview. */
+  load: async (file: File, o: { companyId?: string | undefined; name?: string | undefined; token?: string | undefined }): Promise<BundleResultDto> => {
+    const { tenantId } = await getSession();
+    const q = new URLSearchParams({ ...(o.token ? { token: o.token } : { preview: "1" }), ...(o.name ? { name: o.name } : {}) });
+    const r = await fetch(`/api${o.companyId ? `/companies/${o.companyId}/config/bundle` : "/config-bundles"}?${q}`, {
+      method: "POST",
+      headers: { "x-payday-tenant": tenantId, "content-type": "application/octet-stream" },
+      body: file,
+    });
+    const body = (await r.json().catch(() => null)) as (BundleResultDto & { error?: string }) | null;
+    if ((r.ok || r.status === 422) && body?.contents) return body;
+    throw new ApiError(r.status, body?.error ?? `HTTP ${r.status}`, body);
+  },
+};
 
 export interface ChartAccountDto {
   number: string;
@@ -443,6 +488,7 @@ export function ledgerApi(companyId: string) {
       api<TrialBalanceDto>(c(`/susa?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
     ledger: (account: string, from: string, to: string, cats: Record<string, string> = {}) =>
       api<AccountLedgerDto>(c(`/accounts/${encodeURIComponent(account)}/ledger?${new URLSearchParams({ from, to, ...catParams(cats) })}`)),
+    postDrafts: (ids: string[]) => api<{ posted: number }>(c("/drafts/post"), { method: "POST", body: { ids } }),
     deleteDraft: (id: string) => api<void>(c(`/drafts/${id}`), { method: "DELETE" }),
     previewBatch: (entryIds: string[], change: BatchChangeDto) =>
       api<BatchResultDto>(c("/batches/preview"), { method: "POST", body: { entryIds, change } }),
@@ -465,4 +511,263 @@ export function ledgerApi(companyId: string) {
 /** Category filters (C14) as query parameters `cat.<id>=<value>`; empty values are left out. */
 export function catParams(cats: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(cats).filter(([, v]) => v.trim()).map(([k, v]) => [`cat.${k}`, v.trim()]));
+}
+
+// ---------------------------------------------------------------- bank import (D6, D7)
+
+export interface BankTxDto {
+  bookingDate: string;
+  valueDate: string;
+  /** Cents; + in, − out. */
+  amount: string;
+  name?: string;
+  iban?: string;
+  purpose: string;
+  bookingText?: string;
+}
+export interface StoredBankTxDto extends BankTxDto {
+  id: string;
+  importId: string;
+  bankId: string;
+  status: "imported" | "uncertain" | "duplicate";
+  duplicateOf?: string;
+  /** The booking made from it or linked to it. */
+  entryId?: string;
+  entryStatus?: "draft" | "posted";
+  /** The import made the booking by itself. */
+  auto?: boolean;
+}
+/** A bank transaction that isn't booked yet. */
+export interface OpenBankTxDto {
+  id: string;
+  text: string;
+  /** A booking made by hand that is probably this transaction; a draft has no number. */
+  booked?: { entryId: string; number?: number; fiscalYear?: string; date: string; text: string };
+}
+/** How many transactions are posted, saved as drafts, or left open. */
+export interface ImportBookingsDto {
+  posted: number;
+  draft: number;
+  open: number;
+  /** The account "Unzugeordnet". */
+  account?: string;
+}
+export interface BankIssueDto {
+  code: string;
+  message: string;
+  params?: Record<string, string>;
+}
+interface ImportSummaryDto {
+  bankId: string;
+  fileName: string;
+  format: string;
+  from?: string;
+  to?: string;
+  opening?: string;
+  closing?: string;
+  counts: { new: number; duplicate: number; uncertain: number; pending: number };
+  warnings: BankIssueDto[];
+}
+export interface ImportReportDto extends ImportSummaryDto {
+  importId?: string;
+  bookings: ImportBookingsDto;
+  items: { transaction: BankTxDto; status: "new" | "duplicate" | "uncertain"; matched?: { bookingDate: string; name?: string; purpose: string } }[];
+}
+export interface BankImportDto extends ImportSummaryDto {
+  id: string;
+  duplicates: { bookingDate: string; amount: string; name?: string; purpose: string }[];
+  status: "active" | "undone";
+  createdAt: string;
+  canUndo: boolean;
+}
+export interface BankFileInput {
+  fileName: string;
+  /** base64 */
+  data: string;
+  bankId?: string;
+  /** Import configuration to read a CSV with; without it the layout is recognised. */
+  configId?: string;
+}
+export type CsvDelimiter = ";" | "," | "\t";
+export interface CsvInspectionDto {
+  delimiter: CsvDelimiter;
+  rows: string[][];
+  headerRow: number;
+  dateFormat: string;
+  amountFormat: string;
+  columns: Record<string, string>;
+}
+/** Content of an import configuration file (packages/data/banks/*.yaml format). */
+export type ImportConfigFile = Record<string, unknown>;
+export interface ImportConfigDto {
+  id: string;
+  name: string;
+  bankAccount?: string;
+  version: number;
+  config: ImportConfigFile;
+}
+export interface ConfigTrialDto {
+  transactions: BankTxDto[];
+  count: number;
+  opening?: string;
+  closing?: string;
+}
+
+export function bankApi(companyId: string) {
+  const c = `/companies/${companyId}`;
+  return {
+    preview: (f: BankFileInput) => api<ImportReportDto>(`${c}/bank-imports/preview`, { method: "POST", body: f }),
+    import: (f: BankFileInput) => api<ImportReportDto>(`${c}/bank-imports`, { method: "POST", body: f }),
+    imports: () => api<BankImportDto[]>(`${c}/bank-imports`),
+    undo: (id: string) => api<{ removed: number }>(`${c}/bank-imports/${id}/undo`, { method: "POST", body: {} }),
+    configs: () => api<ImportConfigDto[]>(`${c}/import-configs`),
+    inspect: (data: string, delimiter?: CsvDelimiter) => api<CsvInspectionDto>(`${c}/import-configs/inspect`, { method: "POST", body: { data, ...(delimiter ? { delimiter } : {}) } }),
+    tryConfig: (data: string, config: ImportConfigFile) => api<ConfigTrialDto>(`${c}/import-configs/try`, { method: "POST", body: { data, config } }),
+    readConfigFile: (yaml: string) => api<ImportConfigFile>(`${c}/import-configs/read-file`, { method: "POST", body: { yaml } }),
+    configFile: (id: string) => api<{ fileName: string; yaml: string }>(`${c}/import-configs/${id}/file`),
+    createConfig: (config: ImportConfigFile) => api<ImportConfigDto>(`${c}/import-configs`, { method: "POST", body: { config } }),
+    updateConfig: (id: string, config: ImportConfigFile, expectedVersion: number, preview: boolean) =>
+      api<{ changes: ConfigChangeDto[] }>(`${c}/import-configs/${id}`, { method: "PUT", body: { config, expectedVersion, preview } }),
+    deleteConfig: (id: string) => api<void>(`${c}/import-configs/${id}`, { method: "DELETE" }),
+    linkBooked: (id: string, entryId: string) => api<void>(`${c}/bank-transactions/${id}/link`, { method: "POST", body: { entryId } }),
+    unlink: (id: string) => api<void>(`${c}/bank-transactions/${id}/unlink`, { method: "POST", body: {} }),
+    open: () => api<OpenBankTxDto[]>(`${c}/bank-transactions/open`),
+    book: (ids: string[], evenIfBooked: boolean) => api<ImportBookingsDto>(`${c}/bank-transactions/book`, { method: "POST", body: { ids, evenIfBooked } }),
+    transactions: () => api<StoredBankTxDto[]>(`${c}/bank-transactions`),
+    decide: (ids: string[], decision: "new" | "duplicate") => api<void>(`${c}/bank-transactions/decide`, { method: "POST", body: { ids, decision } }),
+  };
+}
+
+// ---------------------------------------------------------------- documents (F1, F2, F2d, F2e)
+
+export interface LinkedBookingDto {
+  entryId: string;
+  status: "draft" | "posted";
+  date: string;
+  text: string;
+  number?: number;
+  fiscalYear?: string;
+}
+export interface DocumentDto {
+  id: string;
+  name: string;
+  sha256: string;
+  size: number;
+  mime: string;
+  createdAt: string;
+  version: number;
+  /** Name to show instead of the file name. */
+  title?: string;
+  /** Folder in the tree; none: at the top. */
+  folderId?: string;
+  /** Contacts besides partyId. */
+  partyIds: string[];
+  date?: string;
+  number?: string;
+  amount?: string;
+  partyId?: string;
+  note?: string;
+  /** A copy lies in the archive; false: only linked. */
+  archived: boolean;
+  /** Where the linked file lies in the shared folder. */
+  sourcePath?: string;
+  sourceState?: "ok" | "changed" | "missing";
+  bookings: LinkedBookingDto[];
+}
+export interface DocumentFolderDto {
+  id: string;
+  name: string;
+  parentId?: string;
+  version: number;
+}
+export interface DocumentFieldsInput {
+  title?: string | undefined;
+  partyIds?: string[] | undefined;
+  date?: string | undefined;
+  number?: string | undefined;
+  amount?: string | undefined;
+  partyId?: string | undefined;
+  note?: string | undefined;
+}
+export type ExportBasis = "booking" | "document" | "posted";
+export interface DocumentExportQuery {
+  from: string;
+  to: string;
+  by: ExportBasis;
+  account?: string;
+}
+
+export function documentsApi(companyId: string) {
+  const c = `/companies/${companyId}/documents`;
+  const params = (q: DocumentExportQuery) => new URLSearchParams(Object.entries(q).filter(([, v]) => v !== ""));
+  /** Files don't travel as JSON. */
+  const raw = async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const { tenantId } = await getSession();
+    const r = await fetch(`/api${path}`, { ...init, headers: { "x-payday-tenant": tenantId, ...init.headers } });
+    if (r.ok) return r;
+    const body = (await r.json().catch(() => null)) as { error?: string } | null;
+    throw new ApiError(r.status, body?.error ?? `HTTP ${r.status}`, body);
+  };
+  return {
+    list: () => api<DocumentDto[]>(c),
+    upload: async (file: File, to: { entryId?: string | undefined; folderId?: string | undefined } = {}) => {
+      const q = new URLSearchParams({ name: file.name, ...(to.entryId ? { entryId: to.entryId } : {}), ...(to.folderId ? { folderId: to.folderId } : {}) });
+      const r = await raw(`${c}?${q}`, { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
+      return (await r.json()) as { document: DocumentDto; existing: boolean };
+    },
+    content: async (id: string) => (await raw(`${c}/${id}/content`)).blob(),
+    update: (id: string, f: DocumentFieldsInput, expectedVersion: number) => api<DocumentDto>(`${c}/${id}`, { method: "PUT", body: { ...f, expectedVersion } }),
+    remove: (id: string) => api<void>(`${c}/${id}`, { method: "DELETE" }),
+    folders: () => api<DocumentFolderDto[]>(`${c}/folders`),
+    addFolder: (f: { name: string; parentId?: string | undefined }) => api<DocumentFolderDto>(`${c}/folders`, { method: "POST", body: f }),
+    saveFolder: (id: string, f: { name: string; parentId?: string | undefined }) => api<DocumentFolderDto>(`${c}/folders/${id}`, { method: "PUT", body: f }),
+    removeFolder: (id: string) => api<void>(`${c}/folders/${id}`, { method: "DELETE" }),
+    move: (id: string, folderId: string | undefined) => api<DocumentDto>(`${c}/${id}/folder`, { method: "PUT", body: { folderId } }),
+    proposals: (id: string) => api<(LinkedBookingDto & { amount: string })[]>(`${c}/${id}/proposals`),
+    link: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links`, { method: "POST", body: { entryId } }),
+    unlink: (id: string, entryId: string) => api<DocumentDto>(`${c}/${id}/links/${entryId}`, { method: "DELETE" }),
+    linkFiles: (paths: string[]) => api<{ path: string; document?: DocumentDto; existing?: boolean; issue?: BankIssueDto }[]>(`${c}/link-files`, { method: "POST", body: { paths } }),
+    findFile: (id: string) => api<DocumentDto>(`${c}/${id}/find-file`, { method: "POST", body: {} }),
+    takeChanged: (id: string) => api<DocumentDto>(`${c}/${id}/take-changed`, { method: "POST", body: {} }),
+    exportPreview: (q: DocumentExportQuery) => api<{ files: number; withoutBooking: number; missing: number; names: string[] }>(`${c}/export/preview?${params(q)}`),
+    exportZip: async (q: DocumentExportQuery) => (await raw(`${c}/export?${params(q)}`)).blob(),
+  };
+}
+
+// ---------------------------------------------------------------- watched folders (F5, D6)
+
+export type FolderAction = "link" | "copy" | "bank";
+export interface WatchedFolderDto {
+  id: string;
+  path: string;
+  action: FolderAction;
+  active: boolean;
+  problem?: string;
+  checkedAt?: string;
+  counts: { done: number; waiting: number; failed: number };
+  failed: { id: string; path: string; issue: BankIssueDto }[];
+}
+export interface FolderListingDto {
+  path: string;
+  folders: string[];
+  files: { path: string; size: number; mtime: string }[];
+  total: number;
+}
+export interface ScanResultDto {
+  documents: number;
+  imports: number;
+  failed: number;
+}
+
+export function foldersApi(companyId: string) {
+  const c = `/companies/${companyId}/folders`;
+  return {
+    browse: (path: string) => api<FolderListingDto>(`${c}/browse?${new URLSearchParams({ path })}`),
+    list: () => api<WatchedFolderDto[]>(c),
+    create: (path: string, action: FolderAction) => api<ScanResultDto>(c, { method: "POST", body: { path, action } }),
+    setActive: (id: string, active: boolean) => api<void>(`${c}/${id}`, { method: "PUT", body: { active } }),
+    remove: (id: string) => api<void>(`${c}/${id}`, { method: "DELETE" }),
+    scan: () => api<ScanResultDto>(`${c}/scan`, { method: "POST", body: {} }),
+    retry: (id: string) => api<ScanResultDto>(`${c}/${id}/retry`, { method: "POST", body: {} }),
+  };
 }

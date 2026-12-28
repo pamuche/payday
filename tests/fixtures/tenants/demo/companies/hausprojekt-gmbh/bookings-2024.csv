@@ -1,0 +1,675 @@
+nr;date;text;debit;credit;gross;tax_code;partner
+1;2024-01-01;Miete 01/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+2;2024-01-01;Nebenkosten 01/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+3;2024-01-01;Miete 01/2024 Deniz Bayram;1227;4001;520,00;;bayram
+4;2024-01-01;Nebenkosten 01/2024 Deniz Bayram;1202;4021;190,00;;bayram
+5;2024-01-01;Miete 01/2024 Lucia Castro;1228;4001;610,00;;castro
+6;2024-01-01;Nebenkosten 01/2024 Lucia Castro;1203;4021;215,00;;castro
+7;2024-01-01;Miete 01/2024 Paul Dietz;1229;4001;395,00;;dietz
+8;2024-01-01;Nebenkosten 01/2024 Paul Dietz;1204;4021;150,00;;dietz
+9;2024-01-01;Miete 01/2024 Rosa Engel;1230;4001;720,00;;engel
+10;2024-01-01;Nebenkosten 01/2024 Rosa Engel;1205;4021;250,00;;engel
+11;2024-01-01;Miete 01/2024 Amadou Fofana;1231;4001;540,00;;fofana
+12;2024-01-01;Nebenkosten 01/2024 Amadou Fofana;1206;4021;195,00;;fofana
+13;2024-01-01;Miete 01/2024 Hanne Greve;1232;4001;450,00;;greve
+14;2024-01-01;Nebenkosten 01/2024 Hanne Greve;1207;4021;170,00;;greve
+15;2024-01-01;Miete 01/2024 Samir Haddad;1233;4001;655,00;;haddad
+16;2024-01-01;Nebenkosten 01/2024 Samir Haddad;1208;4021;230,00;;haddad
+17;2024-01-01;Miete 01/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+18;2024-01-01;Nebenkosten 01/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+19;2024-01-01;Miete 01/2024 Okka Jansen;1235;4001;420,00;;jansen
+20;2024-01-01;Nebenkosten 01/2024 Okka Jansen;1237;4021;160,00;;jansen
+21;2024-01-01;Miete 01/2024 Till Koller;1236;4001;690,00;;koller
+22;2024-01-01;Nebenkosten 01/2024 Till Koller;1238;4021;240,00;;koller
+23;2024-01-01;Mieteingang 01/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+23;2024-01-01;Mieteingang 01/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+24;2024-01-01;Mieteingang 01/2024 Paul Dietz;1800;1229;395,00;;dietz
+24;2024-01-01;Mieteingang 01/2024 Paul Dietz;1800;1204;150,00;;dietz
+25;2024-01-01;Mieteingang 01/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+25;2024-01-01;Mieteingang 01/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+26;2024-01-02;Mieteingang 01/2024 Deniz Bayram;1800;1227;520,00;;bayram
+26;2024-01-02;Mieteingang 01/2024 Deniz Bayram;1800;1202;190,00;;bayram
+27;2024-01-02;Mieteingang 01/2024 Hanne Greve;1800;1232;450,00;;greve
+27;2024-01-02;Mieteingang 01/2024 Hanne Greve;1800;1207;170,00;;greve
+28;2024-01-02;Mieteingang 01/2024 Till Koller;1800;1236;690,00;;koller
+28;2024-01-02;Mieteingang 01/2024 Till Koller;1800;1238;240,00;;koller
+29;2024-01-03;Mieteingang 01/2024 Lucia Castro;1800;1228;610,00;;castro
+29;2024-01-03;Mieteingang 01/2024 Lucia Castro;1800;1203;215,00;;castro
+30;2024-01-03;Mieteingang 01/2024 Amadou Fofana;1800;1231;540,00;;fofana
+30;2024-01-03;Mieteingang 01/2024 Amadou Fofana;1800;1206;195,00;;fofana
+31;2024-01-04;Mieteingang 01/2024 Rosa Engel;1800;1230;720,00;;engel
+31;2024-01-04;Mieteingang 01/2024 Rosa Engel;1800;1205;250,00;;engel
+32;2024-01-04;Mieteingang 01/2024 Okka Jansen;1800;1235;420,00;;jansen
+32;2024-01-04;Mieteingang 01/2024 Okka Jansen;1800;1237;160,00;;jansen
+33;2024-01-05;Mieteingang 01/2024 Samir Haddad;1800;1233;655,00;;haddad
+33;2024-01-05;Mieteingang 01/2024 Samir Haddad;1800;1208;230,00;;haddad
+34;2024-01-10;Gebäudeversicherung 2024;6400;1800;3.425,00;;versicherung
+35;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Carla Domin;3573;1800;372,92;;dk03
+36;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Frauke Gerdes;3576;1800;994,44;;dk06
+37;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Karim Lahlou;3581;1800;522,08;;dk11
+38;2024-01-15;Auszahlung Zinsen 2023 Direktdarlehen Pia Quast;3586;1800;67,71;;dk16
+39;2024-01-15;Abschlag Strom 01/2024;6326;1800;126,00;;strom
+40;2024-01-15;Abschlag Fernwärme 01/2024;6321;1800;1.120,00;;waerme
+41;2024-01-20;Telefon und Internet 01/2024;6805;1800;39,95;;telekom
+42;2024-01-25;Treppenhausreinigung 01/2024;6330;1800;174,00;;reinigung
+43;2024-01-31;Kreditrate 01/2024: Tilgung und Zins;3171;1800;1.462,67;;bank
+43;2024-01-31;Kreditrate 01/2024: Tilgung und Zins;7325;1800;2.220,66;;bank
+44;2024-02-01;Miete 02/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+45;2024-02-01;Nebenkosten 02/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+46;2024-02-01;Miete 02/2024 Deniz Bayram;1227;4001;520,00;;bayram
+47;2024-02-01;Nebenkosten 02/2024 Deniz Bayram;1202;4021;190,00;;bayram
+48;2024-02-01;Miete 02/2024 Lucia Castro;1228;4001;610,00;;castro
+49;2024-02-01;Nebenkosten 02/2024 Lucia Castro;1203;4021;215,00;;castro
+50;2024-02-01;Miete 02/2024 Paul Dietz;1229;4001;395,00;;dietz
+51;2024-02-01;Nebenkosten 02/2024 Paul Dietz;1204;4021;150,00;;dietz
+52;2024-02-01;Miete 02/2024 Rosa Engel;1230;4001;720,00;;engel
+53;2024-02-01;Nebenkosten 02/2024 Rosa Engel;1205;4021;250,00;;engel
+54;2024-02-01;Miete 02/2024 Amadou Fofana;1231;4001;540,00;;fofana
+55;2024-02-01;Nebenkosten 02/2024 Amadou Fofana;1206;4021;195,00;;fofana
+56;2024-02-01;Miete 02/2024 Hanne Greve;1232;4001;450,00;;greve
+57;2024-02-01;Nebenkosten 02/2024 Hanne Greve;1207;4021;170,00;;greve
+58;2024-02-01;Miete 02/2024 Samir Haddad;1233;4001;655,00;;haddad
+59;2024-02-01;Nebenkosten 02/2024 Samir Haddad;1208;4021;230,00;;haddad
+60;2024-02-01;Miete 02/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+61;2024-02-01;Nebenkosten 02/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+62;2024-02-01;Miete 02/2024 Okka Jansen;1235;4001;420,00;;jansen
+63;2024-02-01;Nebenkosten 02/2024 Okka Jansen;1237;4021;160,00;;jansen
+64;2024-02-01;Miete 02/2024 Till Koller;1236;4001;690,00;;koller
+65;2024-02-01;Nebenkosten 02/2024 Till Koller;1238;4021;240,00;;koller
+66;2024-02-01;Einzahlung Direktdarlehen Selma Thies;1800;3588;15.000,00;;dk18
+67;2024-02-01;Mieteingang 02/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+67;2024-02-01;Mieteingang 02/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+68;2024-02-01;Mieteingang 02/2024 Paul Dietz;1800;1229;395,00;;dietz
+68;2024-02-01;Mieteingang 02/2024 Paul Dietz;1800;1204;150,00;;dietz
+69;2024-02-01;Mieteingang 02/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+69;2024-02-01;Mieteingang 02/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+70;2024-02-02;Mieteingang 02/2024 Deniz Bayram;1800;1227;520,00;;bayram
+70;2024-02-02;Mieteingang 02/2024 Deniz Bayram;1800;1202;190,00;;bayram
+71;2024-02-02;Mieteingang 02/2024 Hanne Greve;1800;1232;450,00;;greve
+71;2024-02-02;Mieteingang 02/2024 Hanne Greve;1800;1207;170,00;;greve
+72;2024-02-02;Mieteingang 02/2024 Till Koller;1800;1236;690,00;;koller
+72;2024-02-02;Mieteingang 02/2024 Till Koller;1800;1238;240,00;;koller
+73;2024-02-03;Mieteingang 02/2024 Lucia Castro;1800;1228;610,00;;castro
+73;2024-02-03;Mieteingang 02/2024 Lucia Castro;1800;1203;215,00;;castro
+74;2024-02-03;Mieteingang 02/2024 Amadou Fofana;1800;1231;540,00;;fofana
+74;2024-02-03;Mieteingang 02/2024 Amadou Fofana;1800;1206;195,00;;fofana
+75;2024-02-04;Mieteingang 02/2024 Rosa Engel;1800;1230;720,00;;engel
+75;2024-02-04;Mieteingang 02/2024 Rosa Engel;1800;1205;250,00;;engel
+76;2024-02-04;Mieteingang 02/2024 Okka Jansen;1800;1235;420,00;;jansen
+76;2024-02-04;Mieteingang 02/2024 Okka Jansen;1800;1237;160,00;;jansen
+77;2024-02-05;Mieteingang 02/2024 Samir Haddad;1800;1233;655,00;;haddad
+77;2024-02-05;Mieteingang 02/2024 Samir Haddad;1800;1208;230,00;;haddad
+78;2024-02-10;Abschlag Wasser und Abwasser 01-02/2024;6327;1800;498,00;;wasser
+79;2024-02-15;Abschlag Strom 02/2024;6326;1800;126,00;;strom
+80;2024-02-15;Abschlag Fernwärme 02/2024;6321;1800;1.120,00;;waerme
+81;2024-02-15;Grundsteuer 1. Quartal 2024;6341;1800;684,20;;stadt
+82;2024-02-15;Straßenreinigung 1. Quartal 2024;6342;1800;96,40;;stadt
+83;2024-02-20;Telefon und Internet 02/2024;6805;1800;39,95;;telekom
+84;2024-02-20;Jahresabrechnung Strom 2023;6326;1800;64,12;;strom
+85;2024-02-22;Jahresabrechnung Fernwärme 2023;6321;1800;1.863,20;;waerme
+86;2024-02-25;Treppenhausreinigung 02/2024;6330;1800;174,00;;reinigung
+87;2024-02-29;Kreditrate 02/2024: Tilgung und Zins;3171;1800;1.466,57;;bank
+87;2024-02-29;Kreditrate 02/2024: Tilgung und Zins;7325;1800;2.216,76;;bank
+88;2024-03-01;Miete 03/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+89;2024-03-01;Nebenkosten 03/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+90;2024-03-01;Miete 03/2024 Deniz Bayram;1227;4001;520,00;;bayram
+91;2024-03-01;Nebenkosten 03/2024 Deniz Bayram;1202;4021;190,00;;bayram
+92;2024-03-01;Miete 03/2024 Lucia Castro;1228;4001;610,00;;castro
+93;2024-03-01;Nebenkosten 03/2024 Lucia Castro;1203;4021;215,00;;castro
+94;2024-03-01;Miete 03/2024 Paul Dietz;1229;4001;395,00;;dietz
+95;2024-03-01;Nebenkosten 03/2024 Paul Dietz;1204;4021;150,00;;dietz
+96;2024-03-01;Miete 03/2024 Rosa Engel;1230;4001;720,00;;engel
+97;2024-03-01;Nebenkosten 03/2024 Rosa Engel;1205;4021;250,00;;engel
+98;2024-03-01;Miete 03/2024 Amadou Fofana;1231;4001;540,00;;fofana
+99;2024-03-01;Nebenkosten 03/2024 Amadou Fofana;1206;4021;195,00;;fofana
+100;2024-03-01;Miete 03/2024 Hanne Greve;1232;4001;450,00;;greve
+101;2024-03-01;Nebenkosten 03/2024 Hanne Greve;1207;4021;170,00;;greve
+102;2024-03-01;Miete 03/2024 Samir Haddad;1233;4001;655,00;;haddad
+103;2024-03-01;Nebenkosten 03/2024 Samir Haddad;1208;4021;230,00;;haddad
+104;2024-03-01;Miete 03/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+105;2024-03-01;Nebenkosten 03/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+106;2024-03-01;Miete 03/2024 Okka Jansen;1235;4001;420,00;;jansen
+107;2024-03-01;Nebenkosten 03/2024 Okka Jansen;1237;4021;160,00;;jansen
+108;2024-03-01;Miete 03/2024 Till Koller;1236;4001;690,00;;koller
+109;2024-03-01;Nebenkosten 03/2024 Till Koller;1238;4021;240,00;;koller
+110;2024-03-01;Mieteingang 03/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+110;2024-03-01;Mieteingang 03/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+111;2024-03-01;Mieteingang 03/2024 Paul Dietz;1800;1229;395,00;;dietz
+111;2024-03-01;Mieteingang 03/2024 Paul Dietz;1800;1204;150,00;;dietz
+112;2024-03-01;Mieteingang 03/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+112;2024-03-01;Mieteingang 03/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+113;2024-03-02;Mieteingang 03/2024 Deniz Bayram;1800;1227;520,00;;bayram
+113;2024-03-02;Mieteingang 03/2024 Deniz Bayram;1800;1202;190,00;;bayram
+114;2024-03-02;Mieteingang 03/2024 Hanne Greve;1800;1232;450,00;;greve
+114;2024-03-02;Mieteingang 03/2024 Hanne Greve;1800;1207;170,00;;greve
+115;2024-03-02;Mieteingang 03/2024 Till Koller;1800;1236;690,00;;koller
+115;2024-03-02;Mieteingang 03/2024 Till Koller;1800;1238;240,00;;koller
+116;2024-03-03;Mieteingang 03/2024 Lucia Castro;1800;1228;610,00;;castro
+116;2024-03-03;Mieteingang 03/2024 Lucia Castro;1800;1203;215,00;;castro
+117;2024-03-03;Mieteingang 03/2024 Amadou Fofana;1800;1231;540,00;;fofana
+117;2024-03-03;Mieteingang 03/2024 Amadou Fofana;1800;1206;195,00;;fofana
+118;2024-03-04;Mieteingang 03/2024 Rosa Engel;1800;1230;720,00;;engel
+118;2024-03-04;Mieteingang 03/2024 Rosa Engel;1800;1205;250,00;;engel
+119;2024-03-04;Mieteingang 03/2024 Okka Jansen;1800;1235;420,00;;jansen
+119;2024-03-04;Mieteingang 03/2024 Okka Jansen;1800;1237;160,00;;jansen
+120;2024-03-05;Mieteingang 03/2024 Samir Haddad;1800;1233;655,00;;haddad
+120;2024-03-05;Mieteingang 03/2024 Samir Haddad;1800;1208;230,00;;haddad
+121;2024-03-15;Abschlag Strom 03/2024;6326;1800;126,00;;strom
+122;2024-03-15;Abschlag Fernwärme 03/2024;6321;1800;1.120,00;;waerme
+123;2024-03-20;Telefon und Internet 03/2024;6805;1800;39,95;;telekom
+124;2024-03-20;Nachzahlung Nebenkosten 2023 Nora Albrecht;1800;1201;64,08;;albrecht
+125;2024-03-20;Nachzahlung Nebenkosten 2023 Deniz Bayram;1800;1202;173,01;;bayram
+126;2024-03-20;Nachzahlung Nebenkosten 2023 Lucia Castro;1800;1203;254,56;;castro
+127;2024-03-20;Nachzahlung Nebenkosten 2023 Paul Dietz;1800;1204;118,84;;dietz
+128;2024-03-20;Nachzahlung Nebenkosten 2023 Rosa Engel;1800;1205;292,43;;engel
+129;2024-03-20;Nachzahlung Nebenkosten 2023 Amadou Fofana;1800;1206;189,32;;fofana
+130;2024-03-20;Nachzahlung Nebenkosten 2023 Hanne Greve;1800;1207;107,77;;greve
+131;2024-03-20;Nachzahlung Nebenkosten 2023 Samir Haddad;1800;1208;265,34;;haddad
+132;2024-03-20;Nachzahlung Nebenkosten 2023 Mila Ivanova;1800;1209;221,94;;ivanova
+133;2024-03-20;Nachzahlung Nebenkosten 2023 Okka Jansen;1800;1237;113,30;;jansen
+134;2024-03-20;Nachzahlung Nebenkosten 2023 Till Koller;1800;1238;259,81;;koller
+135;2024-03-25;Treppenhausreinigung 03/2024;6330;1800;174,00;;reinigung
+136;2024-03-28;Müllabfuhr 1. Quartal 2024;6328;1800;421,80;;abfall
+137;2024-03-30;Kontoführung 1. Quartal 2024;6855;1800;28,50;;bank
+138;2024-03-31;Kreditrate 03/2024: Tilgung und Zins;3171;1800;1.470,48;;bank
+138;2024-03-31;Kreditrate 03/2024: Tilgung und Zins;7325;1800;2.212,85;;bank
+139;2024-04-01;Miete 04/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+140;2024-04-01;Nebenkosten 04/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+141;2024-04-01;Miete 04/2024 Deniz Bayram;1227;4001;520,00;;bayram
+142;2024-04-01;Nebenkosten 04/2024 Deniz Bayram;1202;4021;190,00;;bayram
+143;2024-04-01;Miete 04/2024 Lucia Castro;1228;4001;610,00;;castro
+144;2024-04-01;Nebenkosten 04/2024 Lucia Castro;1203;4021;215,00;;castro
+145;2024-04-01;Miete 04/2024 Paul Dietz;1229;4001;395,00;;dietz
+146;2024-04-01;Nebenkosten 04/2024 Paul Dietz;1204;4021;150,00;;dietz
+147;2024-04-01;Miete 04/2024 Rosa Engel;1230;4001;720,00;;engel
+148;2024-04-01;Nebenkosten 04/2024 Rosa Engel;1205;4021;250,00;;engel
+149;2024-04-01;Miete 04/2024 Amadou Fofana;1231;4001;540,00;;fofana
+150;2024-04-01;Nebenkosten 04/2024 Amadou Fofana;1206;4021;195,00;;fofana
+151;2024-04-01;Miete 04/2024 Hanne Greve;1232;4001;450,00;;greve
+152;2024-04-01;Nebenkosten 04/2024 Hanne Greve;1207;4021;170,00;;greve
+153;2024-04-01;Miete 04/2024 Samir Haddad;1233;4001;655,00;;haddad
+154;2024-04-01;Nebenkosten 04/2024 Samir Haddad;1208;4021;230,00;;haddad
+155;2024-04-01;Miete 04/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+156;2024-04-01;Nebenkosten 04/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+157;2024-04-01;Miete 04/2024 Okka Jansen;1235;4001;420,00;;jansen
+158;2024-04-01;Nebenkosten 04/2024 Okka Jansen;1237;4021;160,00;;jansen
+159;2024-04-01;Miete 04/2024 Till Koller;1236;4001;690,00;;koller
+160;2024-04-01;Nebenkosten 04/2024 Till Koller;1238;4021;240,00;;koller
+161;2024-04-01;Mieteingang 04/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+161;2024-04-01;Mieteingang 04/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+162;2024-04-01;Mieteingang 04/2024 Paul Dietz;1800;1229;395,00;;dietz
+162;2024-04-01;Mieteingang 04/2024 Paul Dietz;1800;1204;150,00;;dietz
+163;2024-04-01;Mieteingang 04/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+163;2024-04-01;Mieteingang 04/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+164;2024-04-02;Mieteingang 04/2024 Deniz Bayram;1800;1227;520,00;;bayram
+164;2024-04-02;Mieteingang 04/2024 Deniz Bayram;1800;1202;190,00;;bayram
+165;2024-04-02;Mieteingang 04/2024 Hanne Greve;1800;1232;450,00;;greve
+165;2024-04-02;Mieteingang 04/2024 Hanne Greve;1800;1207;170,00;;greve
+166;2024-04-02;Mieteingang 04/2024 Till Koller;1800;1236;690,00;;koller
+166;2024-04-02;Mieteingang 04/2024 Till Koller;1800;1238;240,00;;koller
+167;2024-04-03;Mieteingang 04/2024 Lucia Castro;1800;1228;610,00;;castro
+167;2024-04-03;Mieteingang 04/2024 Lucia Castro;1800;1203;215,00;;castro
+168;2024-04-03;Mieteingang 04/2024 Amadou Fofana;1800;1231;540,00;;fofana
+168;2024-04-03;Mieteingang 04/2024 Amadou Fofana;1800;1206;195,00;;fofana
+169;2024-04-04;Mieteingang 04/2024 Rosa Engel;1800;1230;720,00;;engel
+169;2024-04-04;Mieteingang 04/2024 Rosa Engel;1800;1205;250,00;;engel
+170;2024-04-04;Mieteingang 04/2024 Okka Jansen;1800;1235;420,00;;jansen
+170;2024-04-04;Mieteingang 04/2024 Okka Jansen;1800;1237;160,00;;jansen
+171;2024-04-05;Mieteingang 04/2024 Samir Haddad;1800;1233;655,00;;haddad
+171;2024-04-05;Mieteingang 04/2024 Samir Haddad;1800;1208;230,00;;haddad
+172;2024-04-10;Abschlag Wasser und Abwasser 03-04/2024;6327;1800;498,00;;wasser
+173;2024-04-15;Abschlag Strom 04/2024;6326;1800;126,00;;strom
+174;2024-04-15;Abschlag Fernwärme 04/2024;6321;1800;1.120,00;;waerme
+175;2024-04-18;Treppenhaus streichen;6336;1800;5.430,00;;maler
+176;2024-04-20;Telefon und Internet 04/2024;6805;1800;39,95;;telekom
+177;2024-04-25;Treppenhausreinigung 04/2024;6330;1800;174,00;;reinigung
+178;2024-04-30;Kreditrate 04/2024: Tilgung und Zins;3171;1800;1.474,40;;bank
+178;2024-04-30;Kreditrate 04/2024: Tilgung und Zins;7325;1800;2.208,93;;bank
+179;2024-05-01;Miete 05/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+180;2024-05-01;Nebenkosten 05/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+181;2024-05-01;Miete 05/2024 Deniz Bayram;1227;4001;520,00;;bayram
+182;2024-05-01;Nebenkosten 05/2024 Deniz Bayram;1202;4021;190,00;;bayram
+183;2024-05-01;Miete 05/2024 Lucia Castro;1228;4001;610,00;;castro
+184;2024-05-01;Nebenkosten 05/2024 Lucia Castro;1203;4021;215,00;;castro
+185;2024-05-01;Miete 05/2024 Paul Dietz;1229;4001;395,00;;dietz
+186;2024-05-01;Nebenkosten 05/2024 Paul Dietz;1204;4021;150,00;;dietz
+187;2024-05-01;Miete 05/2024 Rosa Engel;1230;4001;720,00;;engel
+188;2024-05-01;Nebenkosten 05/2024 Rosa Engel;1205;4021;250,00;;engel
+189;2024-05-01;Miete 05/2024 Amadou Fofana;1231;4001;540,00;;fofana
+190;2024-05-01;Nebenkosten 05/2024 Amadou Fofana;1206;4021;195,00;;fofana
+191;2024-05-01;Miete 05/2024 Hanne Greve;1232;4001;450,00;;greve
+192;2024-05-01;Nebenkosten 05/2024 Hanne Greve;1207;4021;170,00;;greve
+193;2024-05-01;Miete 05/2024 Samir Haddad;1233;4001;655,00;;haddad
+194;2024-05-01;Nebenkosten 05/2024 Samir Haddad;1208;4021;230,00;;haddad
+195;2024-05-01;Miete 05/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+196;2024-05-01;Nebenkosten 05/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+197;2024-05-01;Miete 05/2024 Okka Jansen;1235;4001;420,00;;jansen
+198;2024-05-01;Nebenkosten 05/2024 Okka Jansen;1237;4021;160,00;;jansen
+199;2024-05-01;Miete 05/2024 Till Koller;1236;4001;690,00;;koller
+200;2024-05-01;Nebenkosten 05/2024 Till Koller;1238;4021;240,00;;koller
+201;2024-05-01;Mieteingang 05/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+201;2024-05-01;Mieteingang 05/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+202;2024-05-01;Mieteingang 05/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+202;2024-05-01;Mieteingang 05/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+203;2024-05-02;Mieteingang 05/2024 Deniz Bayram;1800;1227;520,00;;bayram
+203;2024-05-02;Mieteingang 05/2024 Deniz Bayram;1800;1202;190,00;;bayram
+204;2024-05-02;Mieteingang 05/2024 Hanne Greve;1800;1232;450,00;;greve
+204;2024-05-02;Mieteingang 05/2024 Hanne Greve;1800;1207;170,00;;greve
+205;2024-05-02;Mieteingang 05/2024 Till Koller;1800;1236;690,00;;koller
+205;2024-05-02;Mieteingang 05/2024 Till Koller;1800;1238;240,00;;koller
+206;2024-05-03;Mieteingang 05/2024 Lucia Castro;1800;1228;610,00;;castro
+206;2024-05-03;Mieteingang 05/2024 Lucia Castro;1800;1203;215,00;;castro
+207;2024-05-03;Mieteingang 05/2024 Amadou Fofana;1800;1231;540,00;;fofana
+207;2024-05-03;Mieteingang 05/2024 Amadou Fofana;1800;1206;195,00;;fofana
+208;2024-05-04;Mieteingang 05/2024 Rosa Engel;1800;1230;720,00;;engel
+208;2024-05-04;Mieteingang 05/2024 Rosa Engel;1800;1205;250,00;;engel
+209;2024-05-04;Mieteingang 05/2024 Okka Jansen;1800;1235;420,00;;jansen
+209;2024-05-04;Mieteingang 05/2024 Okka Jansen;1800;1237;160,00;;jansen
+210;2024-05-05;Mieteingang 05/2024 Samir Haddad;1800;1233;655,00;;haddad
+210;2024-05-05;Mieteingang 05/2024 Samir Haddad;1800;1208;230,00;;haddad
+211;2024-05-15;Abschlag Strom 05/2024;6326;1800;126,00;;strom
+212;2024-05-15;Abschlag Fernwärme 05/2024;6321;1800;1.120,00;;waerme
+213;2024-05-15;Grundsteuer 2. Quartal 2024;6341;1800;684,20;;stadt
+214;2024-05-15;Straßenreinigung 2. Quartal 2024;6342;1800;96,40;;stadt
+215;2024-05-20;Telefon und Internet 05/2024;6805;1800;39,95;;telekom
+216;2024-05-25;Treppenhausreinigung 05/2024;6330;1800;174,00;;reinigung
+217;2024-05-28;Mieteingang 05/2024 Paul Dietz;1800;1229;395,00;;dietz
+217;2024-05-28;Mieteingang 05/2024 Paul Dietz;1800;1204;150,00;;dietz
+218;2024-05-31;Kreditrate 05/2024: Tilgung und Zins;3171;1800;1.478,33;;bank
+218;2024-05-31;Kreditrate 05/2024: Tilgung und Zins;7325;1800;2.205,00;;bank
+219;2024-06-01;Miete 06/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+220;2024-06-01;Nebenkosten 06/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+221;2024-06-01;Miete 06/2024 Deniz Bayram;1227;4001;520,00;;bayram
+222;2024-06-01;Nebenkosten 06/2024 Deniz Bayram;1202;4021;190,00;;bayram
+223;2024-06-01;Miete 06/2024 Lucia Castro;1228;4001;610,00;;castro
+224;2024-06-01;Nebenkosten 06/2024 Lucia Castro;1203;4021;215,00;;castro
+225;2024-06-01;Miete 06/2024 Paul Dietz;1229;4001;395,00;;dietz
+226;2024-06-01;Nebenkosten 06/2024 Paul Dietz;1204;4021;150,00;;dietz
+227;2024-06-01;Miete 06/2024 Rosa Engel;1230;4001;720,00;;engel
+228;2024-06-01;Nebenkosten 06/2024 Rosa Engel;1205;4021;250,00;;engel
+229;2024-06-01;Miete 06/2024 Amadou Fofana;1231;4001;540,00;;fofana
+230;2024-06-01;Nebenkosten 06/2024 Amadou Fofana;1206;4021;195,00;;fofana
+231;2024-06-01;Miete 06/2024 Hanne Greve;1232;4001;450,00;;greve
+232;2024-06-01;Nebenkosten 06/2024 Hanne Greve;1207;4021;170,00;;greve
+233;2024-06-01;Miete 06/2024 Samir Haddad;1233;4001;655,00;;haddad
+234;2024-06-01;Nebenkosten 06/2024 Samir Haddad;1208;4021;230,00;;haddad
+235;2024-06-01;Miete 06/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+236;2024-06-01;Nebenkosten 06/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+237;2024-06-01;Miete 06/2024 Okka Jansen;1235;4001;420,00;;jansen
+238;2024-06-01;Nebenkosten 06/2024 Okka Jansen;1237;4021;160,00;;jansen
+239;2024-06-01;Miete 06/2024 Till Koller;1236;4001;690,00;;koller
+240;2024-06-01;Nebenkosten 06/2024 Till Koller;1238;4021;240,00;;koller
+241;2024-06-01;Mieteingang 06/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+241;2024-06-01;Mieteingang 06/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+242;2024-06-01;Mieteingang 06/2024 Paul Dietz;1800;1229;395,00;;dietz
+242;2024-06-01;Mieteingang 06/2024 Paul Dietz;1800;1204;150,00;;dietz
+243;2024-06-01;Mieteingang 06/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+243;2024-06-01;Mieteingang 06/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+244;2024-06-02;Mieteingang 06/2024 Deniz Bayram;1800;1227;520,00;;bayram
+244;2024-06-02;Mieteingang 06/2024 Deniz Bayram;1800;1202;190,00;;bayram
+245;2024-06-02;Mieteingang 06/2024 Hanne Greve;1800;1232;450,00;;greve
+245;2024-06-02;Mieteingang 06/2024 Hanne Greve;1800;1207;170,00;;greve
+246;2024-06-02;Mieteingang 06/2024 Till Koller;1800;1236;690,00;;koller
+246;2024-06-02;Mieteingang 06/2024 Till Koller;1800;1238;240,00;;koller
+247;2024-06-03;Mieteingang 06/2024 Lucia Castro;1800;1228;610,00;;castro
+247;2024-06-03;Mieteingang 06/2024 Lucia Castro;1800;1203;215,00;;castro
+248;2024-06-03;Mieteingang 06/2024 Amadou Fofana;1800;1231;540,00;;fofana
+248;2024-06-03;Mieteingang 06/2024 Amadou Fofana;1800;1206;195,00;;fofana
+249;2024-06-04;Mieteingang 06/2024 Rosa Engel;1800;1230;720,00;;engel
+249;2024-06-04;Mieteingang 06/2024 Rosa Engel;1800;1205;250,00;;engel
+250;2024-06-04;Mieteingang 06/2024 Okka Jansen;1800;1235;420,00;;jansen
+250;2024-06-04;Mieteingang 06/2024 Okka Jansen;1800;1237;160,00;;jansen
+251;2024-06-05;Mieteingang 06/2024 Samir Haddad;1800;1233;655,00;;haddad
+251;2024-06-05;Mieteingang 06/2024 Samir Haddad;1800;1208;230,00;;haddad
+252;2024-06-10;Abschlag Wasser und Abwasser 05-06/2024;6327;1800;498,00;;wasser
+253;2024-06-12;Jahresabschluss 2023;6827;1800;1.850,00;;steuerberatung
+254;2024-06-15;Abschlag Strom 06/2024;6326;1800;126,00;;strom
+255;2024-06-15;Abschlag Fernwärme 06/2024;6321;1800;1.120,00;;waerme
+256;2024-06-20;Telefon und Internet 06/2024;6805;1800;39,95;;telekom
+257;2024-06-25;Treppenhausreinigung 06/2024;6330;1800;174,00;;reinigung
+258;2024-06-28;Müllabfuhr 2. Quartal 2024;6328;1800;421,80;;abfall
+259;2024-06-30;Kontoführung 2. Quartal 2024;6855;1800;28,50;;bank
+260;2024-06-30;Kreditrate 06/2024: Tilgung und Zins;3171;1800;1.482,27;;bank
+260;2024-06-30;Kreditrate 06/2024: Tilgung und Zins;7325;1800;2.201,06;;bank
+261;2024-07-01;Miete 07/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+262;2024-07-01;Nebenkosten 07/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+263;2024-07-01;Miete 07/2024 Deniz Bayram;1227;4001;520,00;;bayram
+264;2024-07-01;Nebenkosten 07/2024 Deniz Bayram;1202;4021;190,00;;bayram
+265;2024-07-01;Miete 07/2024 Lucia Castro;1228;4001;610,00;;castro
+266;2024-07-01;Nebenkosten 07/2024 Lucia Castro;1203;4021;215,00;;castro
+267;2024-07-01;Miete 07/2024 Paul Dietz;1229;4001;395,00;;dietz
+268;2024-07-01;Nebenkosten 07/2024 Paul Dietz;1204;4021;150,00;;dietz
+269;2024-07-01;Miete 07/2024 Rosa Engel;1230;4001;720,00;;engel
+270;2024-07-01;Nebenkosten 07/2024 Rosa Engel;1205;4021;250,00;;engel
+271;2024-07-01;Miete 07/2024 Amadou Fofana;1231;4001;540,00;;fofana
+272;2024-07-01;Nebenkosten 07/2024 Amadou Fofana;1206;4021;195,00;;fofana
+273;2024-07-01;Miete 07/2024 Hanne Greve;1232;4001;450,00;;greve
+274;2024-07-01;Nebenkosten 07/2024 Hanne Greve;1207;4021;170,00;;greve
+275;2024-07-01;Miete 07/2024 Samir Haddad;1233;4001;655,00;;haddad
+276;2024-07-01;Nebenkosten 07/2024 Samir Haddad;1208;4021;230,00;;haddad
+277;2024-07-01;Miete 07/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+278;2024-07-01;Nebenkosten 07/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+279;2024-07-01;Miete 07/2024 Okka Jansen;1235;4001;420,00;;jansen
+280;2024-07-01;Nebenkosten 07/2024 Okka Jansen;1237;4021;160,00;;jansen
+281;2024-07-01;Miete 07/2024 Till Koller;1236;4001;690,00;;koller
+282;2024-07-01;Nebenkosten 07/2024 Till Koller;1238;4021;240,00;;koller
+283;2024-07-01;Einzahlung Direktdarlehen Elif Findik;1800;3575;5.000,00;;dk05
+284;2024-07-01;Mieteingang 07/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+284;2024-07-01;Mieteingang 07/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+285;2024-07-01;Mieteingang 07/2024 Paul Dietz;1800;1229;395,00;;dietz
+285;2024-07-01;Mieteingang 07/2024 Paul Dietz;1800;1204;150,00;;dietz
+286;2024-07-01;Mieteingang 07/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+286;2024-07-01;Mieteingang 07/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+287;2024-07-02;Mieteingang 07/2024 Deniz Bayram;1800;1227;520,00;;bayram
+287;2024-07-02;Mieteingang 07/2024 Deniz Bayram;1800;1202;190,00;;bayram
+288;2024-07-02;Mieteingang 07/2024 Hanne Greve;1800;1232;450,00;;greve
+288;2024-07-02;Mieteingang 07/2024 Hanne Greve;1800;1207;170,00;;greve
+289;2024-07-02;Mieteingang 07/2024 Till Koller;1800;1236;690,00;;koller
+289;2024-07-02;Mieteingang 07/2024 Till Koller;1800;1238;240,00;;koller
+290;2024-07-03;Mieteingang 07/2024 Lucia Castro;1800;1228;610,00;;castro
+290;2024-07-03;Mieteingang 07/2024 Lucia Castro;1800;1203;215,00;;castro
+291;2024-07-03;Mieteingang 07/2024 Amadou Fofana;1800;1231;540,00;;fofana
+291;2024-07-03;Mieteingang 07/2024 Amadou Fofana;1800;1206;195,00;;fofana
+292;2024-07-04;Mieteingang 07/2024 Rosa Engel;1800;1230;720,00;;engel
+292;2024-07-04;Mieteingang 07/2024 Rosa Engel;1800;1205;250,00;;engel
+293;2024-07-04;Mieteingang 07/2024 Okka Jansen;1800;1235;420,00;;jansen
+293;2024-07-04;Mieteingang 07/2024 Okka Jansen;1800;1237;160,00;;jansen
+294;2024-07-05;Mieteingang 07/2024 Samir Haddad;1800;1233;655,00;;haddad
+294;2024-07-05;Mieteingang 07/2024 Samir Haddad;1800;1208;230,00;;haddad
+295;2024-07-15;Abschlag Strom 07/2024;6326;1800;126,00;;strom
+296;2024-07-15;Abschlag Fernwärme 07/2024;6321;1800;1.120,00;;waerme
+297;2024-07-20;Telefon und Internet 07/2024;6805;1800;39,95;;telekom
+298;2024-07-25;Treppenhausreinigung 07/2024;6330;1800;174,00;;reinigung
+299;2024-07-31;Kreditrate 07/2024: Tilgung und Zins;3171;1800;1.486,23;;bank
+299;2024-07-31;Kreditrate 07/2024: Tilgung und Zins;7325;1800;2.197,10;;bank
+300;2024-08-01;Miete 08/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+301;2024-08-01;Nebenkosten 08/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+302;2024-08-01;Miete 08/2024 Deniz Bayram;1227;4001;520,00;;bayram
+303;2024-08-01;Nebenkosten 08/2024 Deniz Bayram;1202;4021;190,00;;bayram
+304;2024-08-01;Miete 08/2024 Lucia Castro;1228;4001;610,00;;castro
+305;2024-08-01;Nebenkosten 08/2024 Lucia Castro;1203;4021;215,00;;castro
+306;2024-08-01;Miete 08/2024 Paul Dietz;1229;4001;395,00;;dietz
+307;2024-08-01;Nebenkosten 08/2024 Paul Dietz;1204;4021;150,00;;dietz
+308;2024-08-01;Miete 08/2024 Rosa Engel;1230;4001;720,00;;engel
+309;2024-08-01;Nebenkosten 08/2024 Rosa Engel;1205;4021;250,00;;engel
+310;2024-08-01;Miete 08/2024 Amadou Fofana;1231;4001;540,00;;fofana
+311;2024-08-01;Nebenkosten 08/2024 Amadou Fofana;1206;4021;195,00;;fofana
+312;2024-08-01;Miete 08/2024 Hanne Greve;1232;4001;450,00;;greve
+313;2024-08-01;Nebenkosten 08/2024 Hanne Greve;1207;4021;170,00;;greve
+314;2024-08-01;Miete 08/2024 Samir Haddad;1233;4001;655,00;;haddad
+315;2024-08-01;Nebenkosten 08/2024 Samir Haddad;1208;4021;230,00;;haddad
+316;2024-08-01;Miete 08/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+317;2024-08-01;Nebenkosten 08/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+318;2024-08-01;Miete 08/2024 Okka Jansen;1235;4001;420,00;;jansen
+319;2024-08-01;Nebenkosten 08/2024 Okka Jansen;1237;4021;160,00;;jansen
+320;2024-08-01;Miete 08/2024 Till Koller;1236;4001;690,00;;koller
+321;2024-08-01;Nebenkosten 08/2024 Till Koller;1238;4021;240,00;;koller
+322;2024-08-01;Mieteingang 08/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+322;2024-08-01;Mieteingang 08/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+323;2024-08-01;Mieteingang 08/2024 Paul Dietz;1800;1229;395,00;;dietz
+323;2024-08-01;Mieteingang 08/2024 Paul Dietz;1800;1204;150,00;;dietz
+324;2024-08-01;Mieteingang 08/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+324;2024-08-01;Mieteingang 08/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+325;2024-08-02;Mieteingang 08/2024 Deniz Bayram;1800;1227;520,00;;bayram
+325;2024-08-02;Mieteingang 08/2024 Deniz Bayram;1800;1202;190,00;;bayram
+326;2024-08-02;Mieteingang 08/2024 Hanne Greve;1800;1232;450,00;;greve
+326;2024-08-02;Mieteingang 08/2024 Hanne Greve;1800;1207;170,00;;greve
+327;2024-08-02;Mieteingang 08/2024 Till Koller;1800;1236;690,00;;koller
+327;2024-08-02;Mieteingang 08/2024 Till Koller;1800;1238;240,00;;koller
+328;2024-08-03;Mieteingang 08/2024 Lucia Castro;1800;1228;610,00;;castro
+328;2024-08-03;Mieteingang 08/2024 Lucia Castro;1800;1203;215,00;;castro
+329;2024-08-03;Mieteingang 08/2024 Amadou Fofana;1800;1231;540,00;;fofana
+329;2024-08-03;Mieteingang 08/2024 Amadou Fofana;1800;1206;195,00;;fofana
+330;2024-08-04;Mieteingang 08/2024 Rosa Engel;1800;1230;720,00;;engel
+330;2024-08-04;Mieteingang 08/2024 Rosa Engel;1800;1205;250,00;;engel
+331;2024-08-04;Mieteingang 08/2024 Okka Jansen;1800;1235;420,00;;jansen
+331;2024-08-04;Mieteingang 08/2024 Okka Jansen;1800;1237;160,00;;jansen
+332;2024-08-05;Mieteingang 08/2024 Samir Haddad;1800;1233;655,00;;haddad
+332;2024-08-05;Mieteingang 08/2024 Samir Haddad;1800;1208;230,00;;haddad
+333;2024-08-10;Abschlag Wasser und Abwasser 07-08/2024;6327;1800;498,00;;wasser
+334;2024-08-15;Abschlag Strom 08/2024;6326;1800;126,00;;strom
+335;2024-08-15;Abschlag Fernwärme 08/2024;6321;1800;1.120,00;;waerme
+336;2024-08-15;Grundsteuer 3. Quartal 2024;6341;1800;684,20;;stadt
+337;2024-08-15;Straßenreinigung 3. Quartal 2024;6342;1800;96,40;;stadt
+338;2024-08-20;Telefon und Internet 08/2024;6805;1800;39,95;;telekom
+339;2024-08-25;Treppenhausreinigung 08/2024;6330;1800;174,00;;reinigung
+340;2024-08-31;Kreditrate 08/2024: Tilgung und Zins;3171;1800;1.490,19;;bank
+340;2024-08-31;Kreditrate 08/2024: Tilgung und Zins;7325;1800;2.193,14;;bank
+341;2024-09-01;Miete 09/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+342;2024-09-01;Nebenkosten 09/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+343;2024-09-01;Miete 09/2024 Deniz Bayram;1227;4001;520,00;;bayram
+344;2024-09-01;Nebenkosten 09/2024 Deniz Bayram;1202;4021;190,00;;bayram
+345;2024-09-01;Miete 09/2024 Lucia Castro;1228;4001;610,00;;castro
+346;2024-09-01;Nebenkosten 09/2024 Lucia Castro;1203;4021;215,00;;castro
+347;2024-09-01;Miete 09/2024 Paul Dietz;1229;4001;395,00;;dietz
+348;2024-09-01;Nebenkosten 09/2024 Paul Dietz;1204;4021;150,00;;dietz
+349;2024-09-01;Miete 09/2024 Rosa Engel;1230;4001;720,00;;engel
+350;2024-09-01;Nebenkosten 09/2024 Rosa Engel;1205;4021;250,00;;engel
+351;2024-09-01;Miete 09/2024 Amadou Fofana;1231;4001;540,00;;fofana
+352;2024-09-01;Nebenkosten 09/2024 Amadou Fofana;1206;4021;195,00;;fofana
+353;2024-09-01;Miete 09/2024 Hanne Greve;1232;4001;450,00;;greve
+354;2024-09-01;Nebenkosten 09/2024 Hanne Greve;1207;4021;170,00;;greve
+355;2024-09-01;Miete 09/2024 Samir Haddad;1233;4001;655,00;;haddad
+356;2024-09-01;Nebenkosten 09/2024 Samir Haddad;1208;4021;230,00;;haddad
+357;2024-09-01;Miete 09/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+358;2024-09-01;Nebenkosten 09/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+359;2024-09-01;Miete 09/2024 Okka Jansen;1235;4001;420,00;;jansen
+360;2024-09-01;Nebenkosten 09/2024 Okka Jansen;1237;4021;160,00;;jansen
+361;2024-09-01;Miete 09/2024 Till Koller;1236;4001;690,00;;koller
+362;2024-09-01;Nebenkosten 09/2024 Till Koller;1238;4021;240,00;;koller
+363;2024-09-01;Mieteingang 09/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+363;2024-09-01;Mieteingang 09/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+364;2024-09-01;Mieteingang 09/2024 Paul Dietz;1800;1229;395,00;;dietz
+364;2024-09-01;Mieteingang 09/2024 Paul Dietz;1800;1204;150,00;;dietz
+365;2024-09-01;Mieteingang 09/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+365;2024-09-01;Mieteingang 09/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+366;2024-09-02;Mieteingang 09/2024 Deniz Bayram;1800;1227;520,00;;bayram
+366;2024-09-02;Mieteingang 09/2024 Deniz Bayram;1800;1202;190,00;;bayram
+367;2024-09-02;Mieteingang 09/2024 Hanne Greve;1800;1232;450,00;;greve
+367;2024-09-02;Mieteingang 09/2024 Hanne Greve;1800;1207;170,00;;greve
+368;2024-09-02;Mieteingang 09/2024 Till Koller;1800;1236;690,00;;koller
+368;2024-09-02;Mieteingang 09/2024 Till Koller;1800;1238;240,00;;koller
+369;2024-09-03;Mieteingang 09/2024 Lucia Castro;1800;1228;610,00;;castro
+369;2024-09-03;Mieteingang 09/2024 Lucia Castro;1800;1203;215,00;;castro
+370;2024-09-03;Mieteingang 09/2024 Amadou Fofana;1800;1231;540,00;;fofana
+370;2024-09-03;Mieteingang 09/2024 Amadou Fofana;1800;1206;195,00;;fofana
+371;2024-09-04;Mieteingang 09/2024 Rosa Engel;1800;1230;720,00;;engel
+371;2024-09-04;Mieteingang 09/2024 Rosa Engel;1800;1205;250,00;;engel
+372;2024-09-04;Mieteingang 09/2024 Okka Jansen;1800;1235;420,00;;jansen
+372;2024-09-04;Mieteingang 09/2024 Okka Jansen;1800;1237;160,00;;jansen
+373;2024-09-05;Mieteingang 09/2024 Samir Haddad;1800;1233;655,00;;haddad
+373;2024-09-05;Mieteingang 09/2024 Samir Haddad;1800;1208;230,00;;haddad
+374;2024-09-15;Abschlag Strom 09/2024;6326;1800;126,00;;strom
+375;2024-09-15;Abschlag Fernwärme 09/2024;6321;1800;1.120,00;;waerme
+376;2024-09-20;Telefon und Internet 09/2024;6805;1800;39,95;;telekom
+377;2024-09-25;Treppenhausreinigung 09/2024;6330;1800;174,00;;reinigung
+378;2024-09-28;Müllabfuhr 3. Quartal 2024;6328;1800;421,80;;abfall
+379;2024-09-30;Kontoführung 3. Quartal 2024;6855;1800;28,50;;bank
+380;2024-09-30;Kreditrate 09/2024: Tilgung und Zins;3171;1800;1.494,16;;bank
+380;2024-09-30;Kreditrate 09/2024: Tilgung und Zins;7325;1800;2.189,17;;bank
+381;2024-10-01;Miete 10/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+382;2024-10-01;Nebenkosten 10/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+383;2024-10-01;Miete 10/2024 Deniz Bayram;1227;4001;520,00;;bayram
+384;2024-10-01;Nebenkosten 10/2024 Deniz Bayram;1202;4021;190,00;;bayram
+385;2024-10-01;Miete 10/2024 Lucia Castro;1228;4001;610,00;;castro
+386;2024-10-01;Nebenkosten 10/2024 Lucia Castro;1203;4021;215,00;;castro
+387;2024-10-01;Miete 10/2024 Paul Dietz;1229;4001;395,00;;dietz
+388;2024-10-01;Nebenkosten 10/2024 Paul Dietz;1204;4021;150,00;;dietz
+389;2024-10-01;Miete 10/2024 Rosa Engel;1230;4001;720,00;;engel
+390;2024-10-01;Nebenkosten 10/2024 Rosa Engel;1205;4021;250,00;;engel
+391;2024-10-01;Miete 10/2024 Amadou Fofana;1231;4001;540,00;;fofana
+392;2024-10-01;Nebenkosten 10/2024 Amadou Fofana;1206;4021;195,00;;fofana
+393;2024-10-01;Miete 10/2024 Hanne Greve;1232;4001;450,00;;greve
+394;2024-10-01;Nebenkosten 10/2024 Hanne Greve;1207;4021;170,00;;greve
+395;2024-10-01;Miete 10/2024 Samir Haddad;1233;4001;655,00;;haddad
+396;2024-10-01;Nebenkosten 10/2024 Samir Haddad;1208;4021;230,00;;haddad
+397;2024-10-01;Miete 10/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+398;2024-10-01;Nebenkosten 10/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+399;2024-10-01;Miete 10/2024 Okka Jansen;1235;4001;420,00;;jansen
+400;2024-10-01;Nebenkosten 10/2024 Okka Jansen;1237;4021;160,00;;jansen
+401;2024-10-01;Miete 10/2024 Till Koller;1236;4001;690,00;;koller
+402;2024-10-01;Nebenkosten 10/2024 Till Koller;1238;4021;240,00;;koller
+403;2024-10-01;Mieteingang 10/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+403;2024-10-01;Mieteingang 10/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+404;2024-10-01;Mieteingang 10/2024 Paul Dietz;1800;1229;395,00;;dietz
+404;2024-10-01;Mieteingang 10/2024 Paul Dietz;1800;1204;150,00;;dietz
+405;2024-10-01;Mieteingang 10/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+405;2024-10-01;Mieteingang 10/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+406;2024-10-02;Mieteingang 10/2024 Deniz Bayram;1800;1227;520,00;;bayram
+406;2024-10-02;Mieteingang 10/2024 Deniz Bayram;1800;1202;190,00;;bayram
+407;2024-10-02;Mieteingang 10/2024 Hanne Greve;1800;1232;450,00;;greve
+407;2024-10-02;Mieteingang 10/2024 Hanne Greve;1800;1207;170,00;;greve
+408;2024-10-02;Mieteingang 10/2024 Till Koller;1800;1236;690,00;;koller
+408;2024-10-02;Mieteingang 10/2024 Till Koller;1800;1238;240,00;;koller
+409;2024-10-03;Mieteingang 10/2024 Lucia Castro;1800;1228;610,00;;castro
+409;2024-10-03;Mieteingang 10/2024 Lucia Castro;1800;1203;215,00;;castro
+410;2024-10-03;Mieteingang 10/2024 Amadou Fofana;1800;1231;540,00;;fofana
+410;2024-10-03;Mieteingang 10/2024 Amadou Fofana;1800;1206;195,00;;fofana
+411;2024-10-04;Mieteingang 10/2024 Rosa Engel;1800;1230;720,00;;engel
+411;2024-10-04;Mieteingang 10/2024 Rosa Engel;1800;1205;250,00;;engel
+412;2024-10-04;Mieteingang 10/2024 Okka Jansen;1800;1235;420,00;;jansen
+412;2024-10-04;Mieteingang 10/2024 Okka Jansen;1800;1237;160,00;;jansen
+413;2024-10-05;Mieteingang 10/2024 Samir Haddad;1800;1233;655,00;;haddad
+413;2024-10-05;Mieteingang 10/2024 Samir Haddad;1800;1208;230,00;;haddad
+414;2024-10-10;Abschlag Wasser und Abwasser 09-10/2024;6327;1800;498,00;;wasser
+415;2024-10-15;Einzahlung Direktdarlehen Uwe Voss;1800;3589;9.000,00;;dk19
+416;2024-10-15;Abschlag Strom 10/2024;6326;1800;126,00;;strom
+417;2024-10-15;Abschlag Fernwärme 10/2024;6321;1800;1.120,00;;waerme
+418;2024-10-20;Telefon und Internet 10/2024;6805;1800;39,95;;telekom
+419;2024-10-25;Treppenhausreinigung 10/2024;6330;1800;174,00;;reinigung
+420;2024-10-31;Kreditrate 10/2024: Tilgung und Zins;3171;1800;1.498,15;;bank
+420;2024-10-31;Kreditrate 10/2024: Tilgung und Zins;7325;1800;2.185,18;;bank
+421;2024-11-01;Miete 11/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+422;2024-11-01;Nebenkosten 11/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+423;2024-11-01;Miete 11/2024 Deniz Bayram;1227;4001;520,00;;bayram
+424;2024-11-01;Nebenkosten 11/2024 Deniz Bayram;1202;4021;190,00;;bayram
+425;2024-11-01;Miete 11/2024 Lucia Castro;1228;4001;610,00;;castro
+426;2024-11-01;Nebenkosten 11/2024 Lucia Castro;1203;4021;215,00;;castro
+427;2024-11-01;Miete 11/2024 Paul Dietz;1229;4001;395,00;;dietz
+428;2024-11-01;Nebenkosten 11/2024 Paul Dietz;1204;4021;150,00;;dietz
+429;2024-11-01;Miete 11/2024 Rosa Engel;1230;4001;720,00;;engel
+430;2024-11-01;Nebenkosten 11/2024 Rosa Engel;1205;4021;250,00;;engel
+431;2024-11-01;Miete 11/2024 Amadou Fofana;1231;4001;540,00;;fofana
+432;2024-11-01;Nebenkosten 11/2024 Amadou Fofana;1206;4021;195,00;;fofana
+433;2024-11-01;Miete 11/2024 Hanne Greve;1232;4001;450,00;;greve
+434;2024-11-01;Nebenkosten 11/2024 Hanne Greve;1207;4021;170,00;;greve
+435;2024-11-01;Miete 11/2024 Samir Haddad;1233;4001;655,00;;haddad
+436;2024-11-01;Nebenkosten 11/2024 Samir Haddad;1208;4021;230,00;;haddad
+437;2024-11-01;Miete 11/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+438;2024-11-01;Nebenkosten 11/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+439;2024-11-01;Miete 11/2024 Okka Jansen;1235;4001;420,00;;jansen
+440;2024-11-01;Nebenkosten 11/2024 Okka Jansen;1237;4021;160,00;;jansen
+441;2024-11-01;Miete 11/2024 Till Koller;1236;4001;690,00;;koller
+442;2024-11-01;Nebenkosten 11/2024 Till Koller;1238;4021;240,00;;koller
+443;2024-11-01;Mieteingang 11/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+443;2024-11-01;Mieteingang 11/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+444;2024-11-01;Mieteingang 11/2024 Paul Dietz;1800;1229;395,00;;dietz
+444;2024-11-01;Mieteingang 11/2024 Paul Dietz;1800;1204;150,00;;dietz
+445;2024-11-01;Mieteingang 11/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+445;2024-11-01;Mieteingang 11/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+446;2024-11-02;Mieteingang 11/2024 Deniz Bayram;1800;1227;520,00;;bayram
+446;2024-11-02;Mieteingang 11/2024 Deniz Bayram;1800;1202;190,00;;bayram
+447;2024-11-02;Mieteingang 11/2024 Hanne Greve;1800;1232;450,00;;greve
+447;2024-11-02;Mieteingang 11/2024 Hanne Greve;1800;1207;170,00;;greve
+448;2024-11-02;Mieteingang 11/2024 Till Koller;1800;1236;690,00;;koller
+448;2024-11-02;Mieteingang 11/2024 Till Koller;1800;1238;240,00;;koller
+449;2024-11-03;Mieteingang 11/2024 Lucia Castro;1800;1228;610,00;;castro
+449;2024-11-03;Mieteingang 11/2024 Lucia Castro;1800;1203;215,00;;castro
+450;2024-11-03;Mieteingang 11/2024 Amadou Fofana;1800;1231;540,00;;fofana
+450;2024-11-03;Mieteingang 11/2024 Amadou Fofana;1800;1206;195,00;;fofana
+451;2024-11-04;Mieteingang 11/2024 Rosa Engel;1800;1230;720,00;;engel
+451;2024-11-04;Mieteingang 11/2024 Rosa Engel;1800;1205;250,00;;engel
+452;2024-11-04;Mieteingang 11/2024 Okka Jansen;1800;1235;420,00;;jansen
+452;2024-11-04;Mieteingang 11/2024 Okka Jansen;1800;1237;160,00;;jansen
+453;2024-11-05;Mieteingang 11/2024 Samir Haddad;1800;1233;655,00;;haddad
+453;2024-11-05;Mieteingang 11/2024 Samir Haddad;1800;1208;230,00;;haddad
+454;2024-11-05;Reparatur Heizkreispumpe;6336;1800;1.274,35;;sanitaer
+455;2024-11-15;Abschlag Strom 11/2024;6326;1800;126,00;;strom
+456;2024-11-15;Abschlag Fernwärme 11/2024;6321;1800;1.120,00;;waerme
+457;2024-11-15;Grundsteuer 4. Quartal 2024;6341;1800;684,20;;stadt
+458;2024-11-15;Straßenreinigung 4. Quartal 2024;6342;1800;96,40;;stadt
+459;2024-11-20;Telefon und Internet 11/2024;6805;1800;39,95;;telekom
+460;2024-11-25;Treppenhausreinigung 11/2024;6330;1800;174,00;;reinigung
+461;2024-11-30;Kreditrate 11/2024: Tilgung und Zins;3171;1800;1.502,14;;bank
+461;2024-11-30;Kreditrate 11/2024: Tilgung und Zins;7325;1800;2.181,19;;bank
+462;2024-12-01;Miete 12/2024 Nora Albrecht;1226;4001;480,00;;albrecht
+463;2024-12-01;Nebenkosten 12/2024 Nora Albrecht;1201;4021;180,00;;albrecht
+464;2024-12-01;Miete 12/2024 Deniz Bayram;1227;4001;520,00;;bayram
+465;2024-12-01;Nebenkosten 12/2024 Deniz Bayram;1202;4021;190,00;;bayram
+466;2024-12-01;Miete 12/2024 Lucia Castro;1228;4001;610,00;;castro
+467;2024-12-01;Nebenkosten 12/2024 Lucia Castro;1203;4021;215,00;;castro
+468;2024-12-01;Miete 12/2024 Paul Dietz;1229;4001;395,00;;dietz
+469;2024-12-01;Nebenkosten 12/2024 Paul Dietz;1204;4021;150,00;;dietz
+470;2024-12-01;Miete 12/2024 Rosa Engel;1230;4001;720,00;;engel
+471;2024-12-01;Nebenkosten 12/2024 Rosa Engel;1205;4021;250,00;;engel
+472;2024-12-01;Miete 12/2024 Amadou Fofana;1231;4001;540,00;;fofana
+473;2024-12-01;Nebenkosten 12/2024 Amadou Fofana;1206;4021;195,00;;fofana
+474;2024-12-01;Miete 12/2024 Hanne Greve;1232;4001;450,00;;greve
+475;2024-12-01;Nebenkosten 12/2024 Hanne Greve;1207;4021;170,00;;greve
+476;2024-12-01;Miete 12/2024 Samir Haddad;1233;4001;655,00;;haddad
+477;2024-12-01;Nebenkosten 12/2024 Samir Haddad;1208;4021;230,00;;haddad
+478;2024-12-01;Miete 12/2024 Mila Ivanova;1234;4001;580,00;;ivanova
+479;2024-12-01;Nebenkosten 12/2024 Mila Ivanova;1209;4021;205,00;;ivanova
+480;2024-12-01;Miete 12/2024 Okka Jansen;1235;4001;420,00;;jansen
+481;2024-12-01;Nebenkosten 12/2024 Okka Jansen;1237;4021;160,00;;jansen
+482;2024-12-01;Miete 12/2024 Till Koller;1236;4001;690,00;;koller
+483;2024-12-01;Nebenkosten 12/2024 Till Koller;1238;4021;240,00;;koller
+484;2024-12-01;Mieteingang 12/2024 Nora Albrecht;1800;1226;480,00;;albrecht
+484;2024-12-01;Mieteingang 12/2024 Nora Albrecht;1800;1201;180,00;;albrecht
+485;2024-12-01;Mieteingang 12/2024 Paul Dietz;1800;1229;395,00;;dietz
+485;2024-12-01;Mieteingang 12/2024 Paul Dietz;1800;1204;150,00;;dietz
+486;2024-12-01;Mieteingang 12/2024 Mila Ivanova;1800;1234;580,00;;ivanova
+486;2024-12-01;Mieteingang 12/2024 Mila Ivanova;1800;1209;205,00;;ivanova
+487;2024-12-02;Mieteingang 12/2024 Deniz Bayram;1800;1227;520,00;;bayram
+487;2024-12-02;Mieteingang 12/2024 Deniz Bayram;1800;1202;190,00;;bayram
+488;2024-12-02;Mieteingang 12/2024 Hanne Greve;1800;1232;450,00;;greve
+488;2024-12-02;Mieteingang 12/2024 Hanne Greve;1800;1207;170,00;;greve
+489;2024-12-02;Mieteingang 12/2024 Till Koller;1800;1236;690,00;;koller
+489;2024-12-02;Mieteingang 12/2024 Till Koller;1800;1238;240,00;;koller
+490;2024-12-03;Mieteingang 12/2024 Lucia Castro;1800;1228;610,00;;castro
+490;2024-12-03;Mieteingang 12/2024 Lucia Castro;1800;1203;215,00;;castro
+491;2024-12-03;Mieteingang 12/2024 Amadou Fofana;1800;1231;540,00;;fofana
+491;2024-12-03;Mieteingang 12/2024 Amadou Fofana;1800;1206;195,00;;fofana
+492;2024-12-04;Mieteingang 12/2024 Rosa Engel;1800;1230;720,00;;engel
+492;2024-12-04;Mieteingang 12/2024 Rosa Engel;1800;1205;250,00;;engel
+493;2024-12-04;Mieteingang 12/2024 Okka Jansen;1800;1235;420,00;;jansen
+493;2024-12-04;Mieteingang 12/2024 Okka Jansen;1800;1237;160,00;;jansen
+494;2024-12-10;Abschlag Wasser und Abwasser 11-12/2024;6327;1800;498,00;;wasser
+495;2024-12-15;Abschlag Strom 12/2024;6326;1800;126,00;;strom
+496;2024-12-15;Abschlag Fernwärme 12/2024;6321;1800;1.120,00;;waerme
+497;2024-12-20;Telefon und Internet 12/2024;6805;1800;39,95;;telekom
+498;2024-12-25;Treppenhausreinigung 12/2024;6330;1800;174,00;;reinigung
+499;2024-12-28;Müllabfuhr 4. Quartal 2024;6328;1800;421,80;;abfall
+500;2024-12-30;Kontoführung 4. Quartal 2024;6855;1800;28,50;;bank
+501;2024-12-31;Kreditrate 12/2024: Tilgung und Zins;3171;1800;1.506,15;;bank
+501;2024-12-31;Kreditrate 12/2024: Tilgung und Zins;7325;1800;2.177,18;;bank
+502;2024-12-31;Zinsen 2024 Direktdarlehen Anke Brandt;7321;3571;302,98;;dk01
+503;2024-12-31;Zinsen 2024 Direktdarlehen Bernd Cordes;7321;3572;50,25;;dk02
+504;2024-12-31;Zinsen 2024 Direktdarlehen Carla Domin;7321;3573;375,00;;dk03
+505;2024-12-31;Zinsen 2024 Direktdarlehen Elif Findik;7321;3575;176,35;;dk05
+506;2024-12-31;Zinsen 2024 Direktdarlehen Frauke Gerdes;7321;3576;1.000,00;;dk06
+507;2024-12-31;Zinsen 2024 Direktdarlehen Gregor Heine;7321;3577;201,99;;dk07
+508;2024-12-31;Zinsen 2024 Direktdarlehen Hatice Inan;7321;3578;158,19;;dk08
+509;2024-12-31;Zinsen 2024 Direktdarlehen Ingo Jahnke;7321;3579;403,98;;dk09
+510;2024-12-31;Zinsen 2024 Direktdarlehen Jule Kramer;7321;3580;60,45;;dk10
+511;2024-12-31;Zinsen 2024 Direktdarlehen Karim Lahlou;7321;3581;525,00;;dk11
+512;2024-12-31;Zinsen 2024 Direktdarlehen Lena Mohr;7321;3582;222,19;;dk12
+513;2024-12-31;Zinsen 2024 Direktdarlehen Matthis Nolte;7321;3583;605,97;;dk13
+514;2024-12-31;Zinsen 2024 Direktdarlehen Nele Otten;7321;3584;30,12;;dk14
+515;2024-12-31;Zinsen 2024 Direktdarlehen Osman Polat;7321;3585;181,35;;dk15
+516;2024-12-31;Zinsen 2024 Direktdarlehen Pia Quast;7321;3586;125,00;;dk16
+517;2024-12-31;Zinsen 2024 Direktdarlehen Ralf Sander;7321;3587;275,91;;dk17
+518;2024-12-31;Zinsen 2024 Direktdarlehen Selma Thies;7321;3588;205,63;;dk18
+519;2024-12-31;Zinsen 2024 Direktdarlehen Uwe Voss;7321;3589;18,75;;dk19
+520;2024-12-31;Abschreibung Wohnhaus 2024 (2 %);6221;0301;17.730,00;;
+521;2024-12-31;Nebenkostenabrechnung 2024 Nora Albrecht: Nachzahlung;1201;4021;176,12;;albrecht
+522;2024-12-31;Nebenkostenabrechnung 2024 Deniz Bayram: Nachzahlung;1202;4021;325,68;;bayram
+523;2024-12-31;Nebenkostenabrechnung 2024 Lucia Castro: Nachzahlung;1203;4021;474,93;;castro
+524;2024-12-31;Nebenkostenabrechnung 2024 Paul Dietz: Nachzahlung;1204;4021;176,72;;dietz
+525;2024-12-31;Nebenkostenabrechnung 2024 Rosa Engel: Nachzahlung;1205;4021;594,04;;engel
+526;2024-12-31;Nebenkostenabrechnung 2024 Amadou Fofana: Nachzahlung;1206;4021;355,53;;fofana
+527;2024-12-31;Nebenkostenabrechnung 2024 Hanne Greve: Nachzahlung;1207;4021;206,27;;greve
+528;2024-12-31;Nebenkostenabrechnung 2024 Samir Haddad: Nachzahlung;1208;4021;519,56;;haddad
+529;2024-12-31;Nebenkostenabrechnung 2024 Mila Ivanova: Nachzahlung;1209;4021;415,23;;ivanova
+530;2024-12-31;Nebenkostenabrechnung 2024 Okka Jansen: Nachzahlung;1237;4021;191,50;;jansen
+531;2024-12-31;Nebenkostenabrechnung 2024 Till Koller: Nachzahlung;1238;4021;534,34;;koller

@@ -1,14 +1,20 @@
 # Residential renting is VAT-exempt: VAT disabled. Rental and Direktkredite modules on.
+# A house with 11 flats, bought on 2 January 2023 with a bank loan and 20 Direktdarlehen. Own accounts
+# (accounts.csv): per tenant one for the rent and one for the Nebenkosten, one per Direktdarlehen, one
+# for the bank loan. Every month a claim for
+# the rent and one for the Nebenkosten per tenant, then the payment; on 31 December the Nebenkosten are
+# settled per tenant. Bookings 2023 to 2026 (load with `make fixtures NAME=hausprojekt-gmbh`); written by
+# tests/fixtures/scripts/hausprojekt_gmbh.py.
 name: "Hausprojekt GmbH"
 legal_form: gmbh
 size_class: kleinst
 chart: skr04-2027
-gobd_mode: strict
+gobd_mode: relaxed
 fiscal_year:
   start: "01-01"
 vat:
   enabled: false
-  valid_from: 2024-01-01
+  valid_from: 2023-01-01
 modules:
   direktkredite: { enabled: true }
   mietverwaltung: { enabled: true }

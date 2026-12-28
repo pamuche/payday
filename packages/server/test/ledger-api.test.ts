@@ -229,6 +229,36 @@ for (const h of harnesses) {
       expect((await C("PUT", `/entries/${p2.json().id}/categories`, { values: { projekt: 5 } })).statusCode).toBe(400);
     });
 
+    it("appearance: per company, changes nothing else, refuses wrong values, writes nothing when unchanged", async () => {
+      const make = async (name: string) => (await api(tenantA, "POST", "/api/companies", { config: { ...config, name } })).json().id as string;
+      const [one, two] = [await make("Farbe Eins GmbH"), await make("Farbe Zwei GmbH")];
+      const listed = async (id: string) =>
+        ((await api(tenantA, "GET", "/api/companies")).json() as { id: string; version: number; appearance: Record<string, string> }[]).find((c) => c.id === id)!;
+      const put = (id: string, body: unknown, tenant = tenantA) => api(tenant, "PUT", `/api/companies/${id}/appearance`, body);
+      const before = (await api(tenantA, "GET", `/api/companies/${one}/config`)).json();
+      const other = await listed(two);
+
+      const values = { palette: "ozean", mode: "dark", rows: "two", amounts: "signed", locale: "en" };
+      const r = await put(one, values);
+      expect(r.statusCode, r.body).toBe(200);
+      expect(r.json()).toEqual(values);
+      const saved = await listed(one);
+      expect(saved.appearance).toEqual(values);
+      expect(await listed(two)).toEqual(other); // the other company keeps its own
+      const { locale, ...appearance } = values;
+      expect((await api(tenantA, "GET", `/api/companies/${one}/config`)).json()).toEqual({ ...before, locale, appearance });
+      expect((await api(tenantA, "GET", `/api/companies/${one}/config/file`)).body).toContain("palette: ozean");
+
+      expect((await put(one, values)).statusCode).toBe(200);
+      expect((await listed(one)).version).toBe(saved.version);
+      const bad = await put(one, { palette: "neon" });
+      expect(bad.statusCode).toBe(422);
+      expect(bad.json().configIssues[0].path).toBe("appearance.palette");
+      expect((await put(one, [])).statusCode).toBe(400);
+      expect((await put(one, values, tenantB)).statusCode).toBe(404);
+      expect((await listed(one)).appearance).toEqual(values);
+    });
+
     it("batch editing (C15): preview, apply (Storno + new in strict mode), undo; isolation; bad input", async () => {
       const r0 = await api(tenantA, "POST", "/api/companies", { config: { ...config, name: "Stapel GmbH" } });
       const co = r0.json().id as string;

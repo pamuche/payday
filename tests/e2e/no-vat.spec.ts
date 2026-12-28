@@ -49,8 +49,8 @@ test("company without VAT: no tax field, column or screen anywhere", async ({ pa
   await expect(page.getByTestId("ledger-table").locator("thead")).not.toContainText("Steuer");
 
   await page.goto("/settings");
-  await expect(page.getByTestId("open-tax-codes")).toHaveCount(0);
-  await page.getByTestId("open-chart").click();
+  await expect(page.getByTestId("settings-nav-taxCodes")).toHaveCount(0);
+  await page.getByTestId("settings-nav-chart").click();
   await expect(page.getByTestId("chart-table").locator("thead")).toContainText("Bilanz/GuV");
   await expect(page.getByTestId("chart-table").locator("thead")).not.toContainText("Steuer");
   await page.getByTestId("chart-edit-500").click();

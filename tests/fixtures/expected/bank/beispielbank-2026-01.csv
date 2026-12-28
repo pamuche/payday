@@ -1,0 +1,4 @@
+booking_date;value_date;amount;name;iban;purpose
+2026-01-02;2026-01-02;-1.190,00;Vermieter Beispiel KG;DE75512108001245126199;Miete Januar Büro
+2026-01-09;2026-01-10;500,50;Kunde Nord AG;DE88100900001234567892;RE-2026-010
+2026-01-20;2026-01-20;-25,00;Parkhaus Mitte;;Parken 20.01.

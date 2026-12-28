@@ -28,9 +28,10 @@ import {
   type EntryQuery,
   type IsoDate,
 } from "@payday/core";
+import { BankFileError } from "@payday/bank";
 import type { DataBundle } from "@payday/data";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
-import { LedgerError, LedgerService, TenantRepo, newId, systemEnv, type Db } from "@payday/db";
+import { DocumentError, LedgerError, LedgerService, TenantRepo, newId, systemEnv, type Db } from "@payday/db";
 
 /**
  * Bookkeeping API for the booking UI (M2). Every route is scoped by the tenant (header)
@@ -75,7 +76,11 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
 
   app.setErrorHandler((err: unknown, _req, reply: FastifyReply) => {
     if (err instanceof BadRequest) return reply.code(400).send({ error: err.message });
+    // a RangeError in Fastify, but not a wrong value
+    if ((err as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(413).send({ error: "the file is too large", issues: [{ code: "file_too_large", message: "the file is too large" }] });
     if (err instanceof RangeError) return reply.code(400).send({ error: err.message });
+    if (err instanceof DocumentError) return reply.code(422).send({ error: err.message, issues: [err.issue] });
+    if (err instanceof BankFileError) return reply.code(422).send({ error: err.message, issues: [err.issue] });
     if (err instanceof LedgerError) {
       const notFound = /not (found|accessible)/.test(err.message);
       return reply.code(notFound ? 404 : 422).send({ error: err.message, issues: err.issues });
@@ -216,6 +221,14 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
   app.delete("/api/companies/:companyId/drafts/:id", async (req, reply) => {
     await ledger(req).deleteDraft(company(req), (req.params as { id: string }).id);
     return reply.code(204).send();
+  });
+
+  /** Post saved drafts together; all or none. */
+  app.post("/api/companies/:companyId/drafts/post", async (req, reply) => {
+    const { ids } = (req.body ?? {}) as { ids?: unknown };
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5000 || !ids.every((i) => typeof i === "string" && UUID_V7_PATTERN.test(i))) throw new RangeError("ids missing or invalid");
+    const entries = await ledger(req).postDrafts(company(req), ids as string[]);
+    return reply.code(201).send({ posted: entries.length });
   });
 
   /** Post a draft (new or saved before): the core checks it, the service numbers and chains it. */
@@ -437,6 +450,16 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
     return (await ledger(req).config(company(req))).categories;
   });
 
+  /** How the app looks for this company (colours, light/dark, lists, language); applies at once. */
+  app.put("/api/companies/:companyId/appearance", async (req, reply) => {
+    const b = req.body;
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new BadRequest("appearance must be a mapping");
+    const r = await ledger(req).setAppearance(company(req), b as Record<string, unknown>);
+    if (!r.ok) return reply.code(422).send({ error: "invalid appearance", configIssues: r.issues });
+    const c = await ledger(req).config(company(req));
+    return { ...c.appearance, locale: c.locale };
+  });
+
   /** Set category values of one booking (draft or posted). An empty value removes it. */
   app.put("/api/companies/:companyId/entries/:id/categories", async (req) => {
     const values = categoryValues((req.body as { values?: unknown } | undefined)?.values);
@@ -511,7 +534,8 @@ export function registerLedgerRoutes(app: FastifyInstance, opts: LedgerRouteOpti
       const par = new Map(parties.map((x) => [x.id, [x.name, x.debitorNo, x.kreditorNo].filter(Boolean).join(" ")]));
       names = { account: (n) => acc.get(n), party: (id) => par.get(id) };
     }
-    const shown = entries.filter((e) => matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want));
+    // a deleted booking (GoBD relaxed) shows only as the missing number
+    const shown = entries.filter((e) => e.status === "posted" && matchEntry(e, q, { ...names, categories: Object.values(cats.get(e.id) ?? {}) }) && matchCategories(cats.get(e.id), want));
     const editable = await svc.editableIds(company(req), shown);
     return shown.map((e) => ({ ...withCategories(e, cats), ...(editable.has(e.id) ? { editable: true } : {}) }));
   });

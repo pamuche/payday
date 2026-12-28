@@ -6,3 +6,6 @@
 *.sqlite
 playwright-report
 test-results
+.data
+import
+files

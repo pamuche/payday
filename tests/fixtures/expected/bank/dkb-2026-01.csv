@@ -1,0 +1,4 @@
+booking_date;value_date;amount;name;iban;purpose
+2026-01-02;2026-01-02;3,21;DKB AG;;Zinsen 4. Quartal
+2026-01-15;2026-01-15;1.000,00;Kunde Nord AG;DE88100900001234567892;Anzahlung Auftrag 9
+2026-01-28;2026-01-28;-238,00;Lieferant Süd e.K.;DE27100777770209299700;Rechnung 2026/21

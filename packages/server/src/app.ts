@@ -4,6 +4,12 @@ import { TenantRepo, type Db } from "@payday/db";
 import { UUID_V7_PATTERN } from "@payday/core";
 import type { DataBundle } from "@payday/data";
 import { redactSecrets } from "./redact.js";
+import { FileDocumentStore } from "./document-store.js";
+import { registerDocumentRoutes } from "./document-routes.js";
+import { registerFolderRoutes, sourcesIn, watchFolders } from "./folder-routes.js";
+import { registerBankRoutes } from "./bank-routes.js";
+import { registerConfigRoutes } from "./config-routes.js";
+import { registerInboxRoutes } from "./inbox-routes.js";
 import { registerLedgerRoutes } from "./ledger-routes.js";
 import { checkLogo, LOGO_MAX_BYTES } from "./logo.js";
 
@@ -18,8 +24,16 @@ export interface AppOptions {
    * Placeholder until logins (M6); in multi-tenant mode it is not set.
    */
   localTenantId?: string;
+  /** Folder of the document archive (Belege); without it documents are refused. */
+  documentsDir?: string;
+  /** The folder whose files may be linked and watched (read only); without it both are refused. */
+  filesDir?: string;
+  /** Check linked files and watched folders every … seconds; without it only on request. */
+  watchSeconds?: number;
   /** Directory with the built UI; served at / when set (production). */
   uiDir?: string;
+  /** How long /health waits for the database (default 2 s). */
+  healthTimeoutMs?: number;
   /** Where logs go (tests pass a stream to capture them). */
   logStream?: NodeJS.WritableStream;
   logLevel?: string;
@@ -41,7 +55,25 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     },
   });
 
-  app.get("/health", async () => ({ status: "ok" }));
+  // Healthy only when the database answers. A check that hangs is waited for, not started again.
+  let checking: Promise<unknown> | undefined;
+  app.get("/health", async (req, reply) => {
+    if (!opts.db) return { status: "ok" };
+    checking ??= opts.db.all("SELECT 1").finally(() => (checking = undefined));
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("the database doesn't answer")), opts.healthTimeoutMs ?? 2000);
+    });
+    try {
+      await Promise.race([checking, late]);
+      return { status: "ok" };
+    } catch (err) {
+      req.log.error({ reason: err instanceof Error ? err.message : String(err) }, "health check: database down");
+      return reply.code(503).send({ status: "unavailable", database: "down" });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
   app.get("/api/version", async () => ({ name: "PayDay", version: opts.version }));
 
   // Tenant context. Placeholder until real logins arrive (M7): the tenant
@@ -68,7 +100,10 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       companyIds: "*",
       deviceId: opts.deviceId ?? "server",
     });
-    return (await repo.listCompanies()).map((c) => ({ id: c.id, name: c.name, hasLogo: c.has_logo, version: c.version }));
+    return (await repo.listCompanies()).map((c) => {
+      const { appearance, locale } = c.config as { appearance?: object; locale?: string };
+      return { id: c.id, name: c.name, hasLogo: c.has_logo, version: c.version, appearance: { ...appearance, ...(locale ? { locale } : {}) } };
+    });
   });
 
   // Company logo (PLAN A3c). JSON with base64, so the UI can send it with the tenant header.
@@ -111,8 +146,24 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     return reply.code(204).send();
   });
 
-  if (opts.db && opts.data)
-    registerLedgerRoutes(app, { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" });
+  if (opts.db && opts.data) {
+    const routes = { db: opts.db, data: opts.data, deviceId: opts.deviceId ?? "server" };
+    registerLedgerRoutes(app, routes); // also sets the error handler
+    registerBankRoutes(app, routes);
+    registerInboxRoutes(app, routes);
+    const files = {
+      ...routes,
+      documents: opts.documentsDir ? new FileDocumentStore(opts.documentsDir) : undefined,
+      sourceOf: sourcesIn(opts.filesDir, opts.localTenantId),
+    };
+    registerDocumentRoutes(app, files);
+    registerFolderRoutes(app, files);
+    registerConfigRoutes(app, { ...routes, version: opts.version, sourceOf: files.sourceOf });
+    if (opts.watchSeconds && opts.filesDir && opts.documentsDir) {
+      const stop = watchFolders(files, opts.watchSeconds, (e) => app.log.error(e));
+      app.addHook("onClose", stop);
+    }
+  }
 
   if (opts.uiDir) {
     await app.register(fastifyStatic, { root: opts.uiDir, wildcard: false });

@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openSettings } from "./helpers.js";
 
 // Chart of accounts (B2, A11): add an account, book on it, then only renaming is possible;
 // an account with a system role can't be deactivated.
 test("chart: add an account, use it in a booking, rename it; role accounts stay active", async ({ page }) => {
   await createCompany(page, "Konten GmbH");
-  await page.goto("/settings");
-  await page.getByTestId("open-chart").click();
+  await openSettings(page, "chart");
   await expect(page.getByTestId("chart-row-100")).toBeVisible();
 
   await page.getByTestId("chart-add").click();

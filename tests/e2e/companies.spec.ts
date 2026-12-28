@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { createCompany } from "./helpers.js";
+import { createCompany, openSettings } from "./helpers.js";
 
-// Settings › Firmen (PLAN A3b, A3c): logo and the company in use, shown in the menu.
+// Settings › Firmen (PLAN A3b) and the logo under Settings › Firma (A3c), shown in the menu.
 const logo = (f: string) => fileURLToPath(new URL(`../fixtures/logos/${f}`, import.meta.url));
 
 test("a logo is uploaded, shown in the menu, and removed", async ({ page }) => {
-  const name = await createCompany(page, "Logo GmbH");
-  await page.goto("/settings");
-  const row = page.getByTestId(`company-row-${name}`);
+  await createCompany(page, "Logo GmbH");
+  await openSettings(page, "company");
+  const row = page.getByTestId("logo-panel");
   await row.getByTestId("logo-file").setInputFiles(logo("logo.png"));
   await expect(row.locator("img")).toBeVisible();
   await expect(page.locator("aside img")).toBeVisible(); // menu
@@ -17,11 +17,11 @@ test("a logo is uploaded, shown in the menu, and removed", async ({ page }) => {
 });
 
 test("an SVG logo is refused", async ({ page }) => {
-  const name = await createCompany(page, "Svg GmbH");
-  await page.goto("/settings");
-  const row = page.getByTestId(`company-row-${name}`);
+  await createCompany(page, "Svg GmbH");
+  await openSettings(page, "company");
+  const row = page.getByTestId("logo-panel");
   await row.getByTestId("logo-file").setInputFiles(logo("logo.svg"));
-  await expect(row.getByRole("alert")).toContainText("PNG");
+  await expect(page.locator("main").getByRole("alert")).toContainText("PNG");
   await expect(row.locator("img")).toHaveCount(0);
 });
 
@@ -46,7 +46,7 @@ test("company logo top left: a click opens the other ticked companies; choosing 
   await expect(page.getByTestId(`switch-${second}`)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId(`company-row-${first}`).getByTestId("show-in-menu")).toBeDisabled(); // in use
-  await page.getByTestId(`company-row-${third}`).getByTestId("use-company").click();
+  await page.getByTestId(`company-row-${third}`).getByTestId("configure").click();
   await expect(page.getByTestId("current-company")).toHaveText(third);
   await page.reload();
   await expect(page.getByTestId("current-company")).toHaveText(third); // remembered

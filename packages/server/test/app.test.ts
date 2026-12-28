@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AdminRepo, SqliteDb, TenantRepo, migrate } from "@payday/db";
+import { AdminRepo, SqliteDb, TenantRepo, migrate, type Db } from "@payday/db";
 import { buildApp } from "../src/app.js";
 import { REDACTED, redactSecrets } from "../src/redact.js";
 
@@ -40,6 +40,30 @@ describe("server", () => {
     const r = await app.inject("/health");
     expect(r.statusCode).toBe(200);
     expect(r.json()).toEqual({ status: "ok" });
+  });
+
+  it("GET /health → 503 while the database can't be reached or doesn't answer, 200 again afterwards", async () => {
+    const logs = captureLogs();
+    let answer: () => Promise<unknown[]> = () => Promise.reject(new Error("getaddrinfo ENOTFOUND secret-host"));
+    let asked = 0;
+    const broken = { dialect: "pg", all: () => (asked++, answer()) } as unknown as Db;
+    const a = await buildApp({ version: "t", db: broken, logStream: logs.stream, healthTimeoutMs: 20 });
+    const down = await a.inject("/health");
+    expect(down.statusCode).toBe(503);
+    expect(down.json()).toEqual({ status: "unavailable", database: "down" }); // no host names or errors to the outside
+    expect(logs.lines.join("\n")).toContain("ENOTFOUND");
+
+    let release = () => {};
+    answer = () => new Promise((resolve) => (release = () => resolve([])));
+    asked = 0;
+    expect((await a.inject("/health")).statusCode).toBe(503);
+    expect((await a.inject("/health")).statusCode).toBe(503);
+    expect(asked).toBe(1); // a hanging check isn't started again and again
+    release();
+    answer = () => Promise.resolve([]);
+    await new Promise((r) => setImmediate(r));
+    expect((await a.inject("/health")).statusCode).toBe(200);
+    await a.close();
   });
 
   it("GET /api/version → 200 without tenant", async () => {

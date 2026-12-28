@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openSettings } from "./helpers.js";
 
 // Tax codes (A11): after a posting, rates in force until then are locked; a new rate from a
 // later date is previewed, saved and used by the booking dialog.
@@ -14,8 +14,7 @@ test("tax codes: locked rates after posting, new rate from a later date is used"
   await page.getByTestId("book-post").click();
   await expect(page.getByTestId("book-done")).toContainText("2026/1");
 
-  await page.goto("/settings");
-  await page.getByTestId("open-tax-codes").click();
+  await openSettings(page, "taxCodes");
   await page.getByTestId("tax-edit-VSt19").click();
   await expect(page.getByTestId("rate-0-rate")).toBeDisabled();
   await page.getByTestId("rate-add").click();

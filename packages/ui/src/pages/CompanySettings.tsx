@@ -1,13 +1,16 @@
 import { DateInput } from "../components/DateInput";
 import { issueText } from "../issues";
 import { ChangeTable, ErrorNotice } from "../components/SaveFlow";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { COMPANY_SETTINGS, type SettingField } from "@payday/core";
 import { setupApi, settingsApi, type Catalog, type ConfigUpdateDto, type RawConfigDto } from "../api/client";
-import { Button, Notice, PageHeader, Panel } from "../components/ui";
+import { useCompany } from "../company";
+import { Button, Notice, Panel } from "../components/ui";
+import { useTabs } from "../tabs/context";
+import { BundleExport, BundleImport } from "../settings/ConfigBundle";
 import { SchemaFields, type CatalogOptions } from "../settings/SchemaFields";
 import { fromRaw, setPath, toRaw, type FormValues } from "../settings/schemaForm";
 import { catalogOptions, WIZARD_FIELDS } from "./Setup";
@@ -18,38 +21,73 @@ import { bankRows, banksToRaw, missingDependencies, moduleRows, modulesToRaw, ne
 // settings, each "valid from" a date. Saving always previews the changes first; the server checks
 // them again (parseCompanyConfig + checkConfigChange) and refuses stale versions.
 
+// The sections are shown one at a time (settings/SettingsLayout.tsx) but are one form: a check or a
+// save covers the changes of all of them.
+
 type Section = SettingField["section"];
-const SECTIONS: { id: string; sections: Section[] }[] = [
-  { id: "company", sections: ["company", "display"] },
-  { id: "books", sections: ["books"] },
-  { id: "fiscal_year", sections: ["fiscal_year"] },
-];
+const FORMS: Record<"company" | "books", { id: string; sections: Section[] }[]> = {
+  company: [{ id: "company", sections: ["company", "display"] }],
+  books: [
+    { id: "books", sections: ["books"] },
+    { id: "fiscal_year", sections: ["fiscal_year"] },
+  ],
+};
+const CONFIG_SECTIONS = ["company", "books", "vat", "banks", "modules", "transfer"] as const;
+export type ConfigSection = (typeof CONFIG_SECTIONS)[number];
+export const isConfigSection = (s: string): s is ConfigSection => (CONFIG_SECTIONS as readonly string[]).includes(s);
 const VAT_FIELD = COMPANY_SETTINGS.find((f) => f.key === "vat")!;
 const VAT_FIELDS = VAT_FIELD.type.kind === "group" ? VAT_FIELD.type.fields : [];
-const MAIN_FIELDS = WIZARD_FIELDS.filter((f) => f.key !== "vat");
+const MAIN_FIELDS = WIZARD_FIELDS.filter((f) => f.key !== "vat" && f.key !== "locale"); // the language is under "Darstellung"
 
-export function CompanySettingsPage() {
-  const { t } = useTranslation();
+/** The former address of these settings (bookmarks, stored tabs). */
+export function OldCompanySettingsPage() {
   const { id } = useSearch({ strict: false }) as { id?: string };
+  const { companies, current, loading } = useCompany();
+  const { openIn } = useTabs();
+  const navigate = useNavigate();
+  const other = id !== current?.id && companies.some((c) => c.id === id) ? id : undefined;
+  useEffect(() => {
+    if (loading) return;
+    void navigate({ to: "/settings", search: { section: "company" }, replace: true });
+    if (other) openIn(other, "/settings?section=company");
+  }, [loading]);
+  return null;
+}
+
+/** The part of the configuration this form edits; the rest (Darstellung, Kategorien) may change meanwhile. */
+function ownPart(config: Record<string, unknown>): string {
+  const elsewhere = ["appearance", "locale", "categories"];
+  return JSON.stringify(Object.entries(config).filter(([k]) => !elsewhere.includes(k)));
+}
+
+export function CompanySettings({ id, section, onDirty }: { id: string; section: ConfigSection | undefined; onDirty: (dirty: boolean) => void }) {
+  const { t } = useTranslation();
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: setupApi.catalog });
-  const raw = useQuery({ queryKey: ["config-raw", id], queryFn: () => settingsApi(id!).raw(), enabled: !!id });
+  const raw = useQuery({ queryKey: ["config-raw", id], queryFn: () => settingsApi(id).raw() });
   // Kept here: a save reloads the stored settings, which starts a fresh editor.
-  const [savedVersion, setSavedVersion] = useState<number>();
+  const [discarded, setDiscarded] = useState(0); // a new number starts the form afresh
+  const [saved, setSaved] = useState<{ version: number; section: ConfigSection | undefined }>();
   return (
     <>
-      <PageHeader title={t("companySettings.title")} subtitle={typeof raw.data?.config.name === "string" ? raw.data.config.name : undefined} />
-      <p className="mb-3 text-sm">
-        <Link to="/settings" className="text-accent hover:underline">{t("companySettings.back")}</Link>
-      </p>
-      {(!id || raw.isError) && <Notice tone="error">{t("companySettings.notFound")}</Notice>}
+      {raw.isError && <Notice tone="error">{t("companySettings.notFound")}</Notice>}
       {catalog.isError && <Notice tone="error">{String((catalog.error as Error).message)}</Notice>}
-      {savedVersion !== undefined && (
-        <div data-testid="settings-saved" className="mb-3">
-          <Notice>{t("companySettings.saved", { version: savedVersion })}</Notice>
+      {saved && saved.section === section && (
+        <div data-testid="settings-saved">
+          <Notice>{t("companySettings.saved", { version: saved.version })}</Notice>
         </div>
       )}
       {catalog.data && raw.data && (
-        <Editor key={raw.data.version} id={id!} catalog={catalog.data} stored={raw.data} onEdit={() => setSavedVersion(undefined)} onSaved={setSavedVersion} />
+        <Editor
+          key={`${discarded} ${ownPart(raw.data.config)}`}
+          onDirty={onDirty}
+          onDiscard={() => setDiscarded((n) => n + 1)}
+          id={id}
+          section={section}
+          catalog={catalog.data}
+          stored={raw.data}
+          onEdit={() => setSaved(undefined)}
+          onSaved={(version) => setSaved({ version, section })}
+        />
       )}
     </>
   );
@@ -62,16 +100,22 @@ function vatList(v: unknown): Record<string, unknown>[] {
 
 function Editor({
   id,
+  section,
   catalog,
   stored,
   onEdit,
   onSaved,
+  onDirty,
+  onDiscard,
 }: {
   id: string;
+  section: ConfigSection | undefined;
   catalog: Catalog;
   stored: RawConfigDto;
   onEdit: () => void;
   onSaved: (version: number) => void;
+  onDirty: (dirty: boolean) => void;
+  onDiscard: () => void;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -85,6 +129,13 @@ function Editor({
   const [imported, setImported] = useState<{ name: string; yaml: string }>();
   const [file, setFile] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
+  const entered = JSON.stringify([values, vat, modules, banks]);
+  const [untouched] = useState(entered);
+  const dirty = entered !== untouched;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
 
   const locks = new Map(stored.locks.map((l) => [l.path, issueText(t, { message: l.reason, ...(l.code ? { code: l.code } : {}), ...(l.params ? { params: l.params } : {}) })]));
   const storedVatCount = vatList(stored.config.vat).length;
@@ -125,9 +176,13 @@ function Editor({
   const show = (v: unknown) => (v === undefined || v === "" ? t("companySettings.empty") : typeof v === "object" ? JSON.stringify(v) : String(v));
   const pending = result && result.ok && !result.saved && result.changes.length > 0;
 
+  // The bar follows to every section while something is unsaved.
+  const bar = dirty || !!imported || !!result?.issues.length || (section !== undefined && section !== "transfer");
+  if (!section && !bar) return null;
+
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      {SECTIONS.map((sec) => {
+      {(section === "company" || section === "books") && FORMS[section].map((sec) => {
         const fields = MAIN_FIELDS.filter((f) => sec.sections.includes(f.section));
         const open = fields.filter((f) => !locks.has(f.key));
         const closed = fields.filter((f) => locks.has(f.key));
@@ -148,6 +203,7 @@ function Editor({
         );
       })}
 
+      {section === "vat" && (
       <Panel title={t("companySettings.section.vat")}>
         <div className="flex flex-col gap-3">
           {vat.map((v, i) => {
@@ -187,7 +243,9 @@ function Editor({
           </div>
         </div>
       </Panel>
+      )}
 
+      {section === "modules" && (
       <Panel title={t("companySettings.section.modules")}>
         <div data-testid="section-modules" className="flex flex-col gap-2">
           {modules.map((m, i) => (
@@ -228,7 +286,9 @@ function Editor({
           ))}
         </div>
       </Panel>
+      )}
 
+      {section === "banks" && (
       <Panel title={t("companySettings.section.banks")}>
         <div data-testid="section-banks" className="flex flex-col gap-3">
           {banks.length === 0 && <p className="text-sm text-muted">{t("companySettings.noBanks")}</p>}
@@ -280,48 +340,17 @@ function Editor({
           <p className="text-xs text-muted">{t("companySettings.bankHint")}</p>
         </div>
       </Panel>
-
-      <p className="text-xs text-muted">{t("companySettings.otherHint")}</p>
-
-      {result && (
-        <div data-testid="settings-result" className="flex flex-col gap-2">
-          {result.issues.length > 0 && (
-            <Notice tone="error">
-              {t("companySettings.issues")}: {result.issues.map((i) => issueText(t, i)).join(" · ")}
-            </Notice>
-          )}
-          {result.ok && result.changes.length === 0 && <Notice>{t("companySettings.noChanges")}</Notice>}
-          {result.changes.length > 0 && !result.saved && (
-            <Panel title={imported ? t("companySettings.importPreview", { name: imported.name }) : t("companySettings.changes")}>
-              <ChangeTable testId="settings-changes" changes={result.changes} format={show} />
-            </Panel>
-          )}
-        </div>
       )}
-      <ErrorNotice error={run.error} />
 
-      <div className="flex flex-wrap gap-2">
-        {!imported && (
-          <Button data-testid="settings-check" onClick={() => run.mutate({ preview: true })} disabled={run.isPending}>
-            {t("companySettings.check")}
-          </Button>
-        )}
-        {pending && (
-          <Button
-            variant="primary"
-            data-testid="settings-save"
-            disabled={run.isPending}
-            onClick={() => run.mutate(imported ? { preview: false, yaml: imported.yaml } : { preview: false })}
-          >
-            {imported ? t("companySettings.importApply") : t("companySettings.save")}
-          </Button>
-        )}
-        {(pending || imported) && (
-          <Button variant="ghost" onClick={() => { setImported(undefined); setResult(undefined); }}>
-            {t("companySettings.discard")}
-          </Button>
-        )}
-      </div>
+      {section === "transfer" && (
+        <>
+      <Panel title={t("bundle.title")}>
+        <p className="mb-2 text-xs text-muted">{t("bundle.hint")}</p>
+        <div className="flex flex-wrap gap-2">
+          <BundleExport companyId={id} />
+          <BundleImport companyId={id} onDone={() => onSaved(stored.version)} />
+        </div>
+      </Panel>
 
       <Panel title={t("companySettings.section.file")}>
         <p className="mb-2 text-xs text-muted">{t("companySettings.fileHint")}</p>
@@ -360,6 +389,51 @@ function Editor({
         </div>
         {file !== undefined && <pre data-testid="file-text" className="mt-3 max-h-96 overflow-auto rounded-sm border border-border bg-subtle p-2 text-xs">{file}</pre>}
       </Panel>
+        </>
+      )}
+
+      {result && (
+        <div data-testid="settings-result" className="flex flex-col gap-2">
+          {result.issues.length > 0 && (
+            <Notice tone="error">
+              {t("companySettings.issues")}: {result.issues.map((i) => issueText(t, i)).join(" · ")}
+            </Notice>
+          )}
+          {result.ok && result.changes.length === 0 && <Notice>{t("companySettings.noChanges")}</Notice>}
+          {result.changes.length > 0 && !result.saved && (
+            <Panel title={imported ? t("companySettings.importPreview", { name: imported.name }) : t("companySettings.changes")}>
+              <ChangeTable testId="settings-changes" changes={result.changes} format={show} />
+            </Panel>
+          )}
+        </div>
+      )}
+      <ErrorNotice error={run.error} />
+
+      {bar && (
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-bg py-3">
+        {!imported && (
+          <Button data-testid="settings-check" onClick={() => run.mutate({ preview: true })} disabled={run.isPending || !dirty}>
+            {t("companySettings.check")}
+          </Button>
+        )}
+        {pending && (
+          <Button
+            variant="primary"
+            data-testid="settings-save"
+            disabled={run.isPending}
+            onClick={() => run.mutate(imported ? { preview: false, yaml: imported.yaml } : { preview: false })}
+          >
+            {imported ? t("companySettings.importApply") : t("companySettings.save")}
+          </Button>
+        )}
+        {(pending || imported || dirty) && (
+          <Button variant="ghost" data-testid="settings-discard" onClick={onDiscard}>
+            {t("companySettings.discard")}
+          </Button>
+        )}
+        {dirty && !pending && <span data-testid="settings-dirty" className="text-sm text-muted">{t("companySettings.unsaved")}</span>}
+      </div>
+      )}
     </div>
   );
 }

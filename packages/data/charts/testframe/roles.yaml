@@ -1,6 +1,7 @@
 bank_default: "100"
 kasse: "105"
 geldtransit: "106"
+unzugeordnet: "107"
 forderungen_ll: "110"
 verbindlichkeiten_ll: "200"
 vorsteuer_19: "120"

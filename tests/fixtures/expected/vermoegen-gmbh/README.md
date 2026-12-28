@@ -6,6 +6,8 @@ For the bookings in `tests/fixtures/tenants/demo/companies/vermoegen-gmbh/bookin
 - `susa-<year>.csv`: trial balance of the fiscal year (2023 starts on 1 March).
 - `personenkonten-<year>.csv`: Saldenliste of the Debitoren (Sammelkonto Forderungen) and Kreditoren
   (Sammelkonto Lieferantenschulden). Each `total` equals that Sammelkonto in the SuSa (Abstimmung).
+- `documents-2024-q1-*.csv`: index of the document export for the first quarter of 2024, once by booking date and
+  once by document date. The insurance bill is dated March but booked in May; the receipt has no booking.
 
 The opening column is 0 because there is no year-end closing yet (M4). So that both one year and
 "Alle Jahre" show the right open items, every invoice of 2023–2025 is settled within its year. Open at the

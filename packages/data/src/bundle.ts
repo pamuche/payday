@@ -1,3 +1,4 @@
+import { parseBankProfile, type BankProfile } from "./banks.js";
 import { parseChart, type Chart, type ChartFiles } from "./chart.js";
 import { formatIssue, type Issue, type Result } from "./issues.js";
 import { parseLayout, type Layout } from "./layout.js";
@@ -19,6 +20,8 @@ export interface DataBundle {
   sizeClasses: Map<string, SizeClassSet>;
   legalForms: Map<string, LegalForm>;
   charts: Map<string, Chart>;
+  /** Bank profiles by id (e.g. "gls"): CSV layouts for the file import. */
+  banks: Map<string, BankProfile>;
 }
 
 function collect<T>(r: Result<T>, issues: Issue[], prefix = ""): T | undefined {
@@ -78,6 +81,18 @@ export function loadBundle(files: DataFiles): Result<DataBundle> {
           });
     }
   }
+  const banks = new Map<string, BankProfile>();
+  const presets = new Set<string>();
+  for (const p of under("banks")) {
+    const b = collect(parseBankProfile(files[p]!, p), issues);
+    if (!b) continue;
+    if (banks.has(b.id)) issues.push({ file: p, message: `duplicate bank id ${b.id}` });
+    banks.set(b.id, b);
+    for (const c of b.csv) {
+      if (presets.has(c.id)) issues.push({ file: p, message: `duplicate CSV layout id ${c.id}` });
+      presets.add(c.id);
+    }
+  }
   const charts = new Map<string, Chart>();
   const chartDirs = new Set(under("charts").map((p) => p.split("/")[1]!));
   for (const dir of [...chartDirs].sort()) {
@@ -105,7 +120,7 @@ export function loadBundle(files: DataFiles): Result<DataBundle> {
   if (issues.length) return { ok: false, issues };
   return {
     ok: true,
-    value: { taxSets, layouts, sizeClasses, legalForms, charts },
+    value: { taxSets, layouts, sizeClasses, legalForms, charts, banks },
   };
 }
 

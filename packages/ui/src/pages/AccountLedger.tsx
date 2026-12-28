@@ -5,6 +5,7 @@ import { accountSubRows } from "../entry/accountLines";
 import { SignedAmount } from "../components/Amount";
 import { useDisplay } from "../display";
 import { useInlineEdit } from "../entry/useInlineEdit";
+import { DocumentCount, documentsByEntry, useDocuments } from "../documents/shared";
 import { DRAWER_SPACE, EntryDrawer } from "../entry/EntryDrawer";
 import { markStyle } from "../theme/marks";
 import { PartnerCell, PartnerPicker, usePartners } from "../booking/PartnerPicker";
@@ -83,7 +84,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
     queryFn: () => api.ledger(account!, range!.from, range!.to, catFilter),
     enabled: !!account && !!range,
   });
-  const [display] = useDisplay();
+  const display = useDisplay();
   const signedAmounts = display.amounts === "signed";
   const multi = display.rows === "two";
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
@@ -103,6 +104,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const say = (text: string) => setBatchMsg(text);
   const inline = useInlineEdit(companyId, accounts.data ?? [], say);
   const partners = usePartners(companyId);
+  const documents = useDocuments(companyId);
+  const documentsOf = useMemo(() => documentsByEntry(documents.data ?? []), [documents.data]);
   const chartTable = useQuery({ queryKey: ["chart", companyId], queryFn: chartApi(companyId).table });
   const colorOf = useMemo(() => new Map((chartTable.data?.accounts ?? []).map((a) => [a.number, a.color])), [chartTable.data]);
   // Feature menu (⚡): book on this account (expert grid, account prefilled) or edit the account.
@@ -162,7 +165,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
   const columns: TableColumn<LedgerLineDto>[] = cols.map((c) => ({
     ...c,
     label: t(`ledger.col.${c.id}`),
-    ...(["debit", "credit", "amount", "balance"].includes(c.id) ? { align: "right" as const } : {}),
+    ...(["debit", "credit", "amount", "balance", "documents"].includes(c.id) ? { align: "right" as const } : {}),
     cell: (l: LedgerLineDto) => {
       // the account lines below show accounts and amounts; the booking row keeps no., date, text, balance
       if (shownBelow(l.entryId) && ["counter", "partner", "taxCode", "debit", "credit", "amount"].includes(c.id)) return "";
@@ -171,6 +174,8 @@ function AccountLedger({ companyId }: { companyId: string }) {
           return <span className="num">{`${l.fiscalYear}/${l.number}`}</span>;
         case "date":
           return l.date;
+        case "documents":
+          return <DocumentCount documents={documentsOf.get(l.entryId)} onOpen={() => setOpen(l.entryId)} />;
         case "text":
           return l.text;
         case "counter":
@@ -348,7 +353,7 @@ function AccountLedger({ companyId }: { companyId: string }) {
             columns={columns}
             rows={shownLines}
             rowKey={(l) => l.entryId}
-            sortValue={(l: LedgerLineDto, id: string) => ledgerSortValue(l, id, (pid) => partyById.get(pid)?.name)}
+            sortValue={(l: LedgerLineDto, id: string) => ledgerSortValue(l, id, (pid) => partyById.get(pid)?.name, documentsOf)}
             store={store}
             onStore={setStore}
             empty={t("ledger.empty")}

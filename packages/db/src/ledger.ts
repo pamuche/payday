@@ -234,24 +234,7 @@ export class LedgerService {
           ...this.meta(),
         ],
       );
-      for (const a of chart.accounts)
-        await db.run(
-          `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, created_at, updated_at, origin_device)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            newId(this.env),
-            t,
-            companyId,
-            a.number,
-            a.name,
-            a.type,
-            a.taxCode ?? null,
-            a.auto ? 1 : 0,
-            a.reportPosition ?? null,
-            a.active ? 1 : 0,
-            ...this.meta(),
-          ],
-        );
+      for (const a of chart.accounts) await this.insertChartAccount(db, companyId, a);
       for (const set of taxSets) {
         const codes = [...set.codes.values()].map((c) => ({
           ...c,
@@ -289,6 +272,45 @@ export class LedgerService {
         data: { chart: chart.manifest.id, taxCodes: taxSets.map((s) => s.id) },
       });
     });
+  }
+
+  private async insertChartAccount(db: Db, companyId: string, a: Chart["accounts"][number]): Promise<string> {
+    const id = newId(this.env);
+    await db.run(
+      `INSERT INTO account (id, tenant_id, company_id, number, name, type, tax_code, auto, report_position, active, created_at, updated_at, origin_device)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, this.ctx.tenantId, companyId, a.number, a.name, a.type, a.taxCode ?? null, a.auto ? 1 : 0, a.reportPosition ?? null, a.active ? 1 : 0, ...this.meta()],
+    );
+    return id;
+  }
+
+  /**
+   * `ctx` with an account for a role that came into the chart files after the company was set up
+   * (its chart is a copy). With `save` the role, and its account if missing, are added to the
+   * company's chart. Unchanged when the chart file doesn't know the role either.
+   */
+  async withRole(db: Db, companyId: string, ctx: PostingContext, role: string, charts: ReadonlyMap<string, Chart>, save: boolean): Promise<PostingContext> {
+    if (ctx.chart.roles[role]) return ctx;
+    const [row] = await db.all<Row>("SELECT chart_id FROM company_chart WHERE company_id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
+    const file = charts.get(String(row?.chart_id));
+    const account = file?.accounts.find((a) => a.number === file.roles[role]);
+    if (!account) return ctx;
+    const roles = { ...ctx.chart.roles, [role]: account.number };
+    const accounts = new Map(ctx.chart.accounts);
+    const missing = !accounts.has(account.number);
+    if (missing)
+      accounts.set(account.number, {
+        number: account.number, name: account.name, type: account.type, auto: account.auto, active: account.active, ...(account.taxCode ? { taxCode: account.taxCode } : {}),
+      });
+    if (save) {
+      if (missing) await this.repo.logChange(db, companyId, "account", await this.insertChartAccount(db, companyId, account), 1, "insert");
+      const [r] = await db.all<Row>("UPDATE company_chart SET roles = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE company_id = ? AND tenant_id = ? RETURNING version", [
+        JSON.stringify(roles), this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId,
+      ]);
+      await this.repo.logChange(db, companyId, "company_chart", companyId, Number(r!.version), "update");
+      await this.repo.appendAuditIn(db, { companyId, action: "add_chart_role", entity: "company_chart", entityId: companyId, data: { role, account: account.number, accountAdded: missing } });
+    }
+    return { ...ctx, chart: { accounts, roles } };
   }
 
   // ---------------------------------------------------------------- contacts (C18)
@@ -400,6 +422,8 @@ export class LedgerService {
       if (!row) throw new LedgerError("contact not found");
       const [u] = await db.all<Row>("SELECT count(*) AS n FROM journal_line WHERE party_id = ?", [id]);
       if (Number(u?.n ?? 0) > 0) throw new LedgerError("the contact has bookings and can't be deleted; deactivate it instead");
+      const [d] = await db.all<Row>("SELECT (SELECT count(*) FROM document WHERE party_id = ?) + (SELECT count(*) FROM document_party WHERE party_id = ?) AS n", [id, id]);
+      if (Number(d?.n ?? 0) > 0) throw new LedgerError("the contact has documents and can't be deleted; deactivate it instead");
       await db.run("DELETE FROM party WHERE id = ?", [id]);
       await this.repo.logChange(db, companyId, "party", id, 2, "delete");
       await this.repo.appendAuditIn(db, { companyId, action: "delete_party", entity: "party", entityId: id, data: { name: row.name } });
@@ -453,7 +477,7 @@ export class LedgerService {
 
   // ---------------------------------------------------------------- context
 
-  private async loadContext(
+  async loadContext(
     db: Db,
     companyId: string,
   ): Promise<PostingContext & { lockedUntil?: IsoDate }> {
@@ -623,6 +647,121 @@ export class LedgerService {
     });
   }
 
+  /** Saves or posts a new entry inside a transaction that holds the ledger lock. */
+  async createIn(db: Db, companyId: string, draft: EntryDraft, as: "draft" | "posted", ctx: PostingContext): Promise<void> {
+    if (as === "posted") return void (await this.postIn(db, companyId, draft, ctx));
+    await this.upsertDraftRow(db, companyId, draft);
+    await this.repo.logChange(db, companyId, "journal_entry", draft.id, 1, "insert");
+  }
+
+  /** Posts saved drafts, oldest first; all or none. A refusal names the draft. */
+  postDrafts(companyId: string, ids: readonly string[]): Promise<StoredEntry[]> {
+    return this.locked(companyId, async (db, ctx) => {
+      const wanted = [...new Set(ids)];
+      if (wanted.length === 0) throw new RangeError("no drafts selected");
+      const rows = await db.all<Row>(
+        `SELECT draft FROM journal_entry WHERE company_id = ? AND tenant_id = ? AND status = 'draft' AND id IN (${wanted.map(() => "?").join(", ")}) ORDER BY entry_date, id`,
+        [companyId, this.ctx.tenantId, ...wanted],
+      );
+      if (rows.length !== wanted.length) throw new LedgerError("draft not found");
+      const out: StoredEntry[] = [];
+      for (const r of rows) {
+        const d = draftFromJson(json(r.draft));
+        const prepared = prepareEntry(d, ctx);
+        if (!prepared.ok)
+          throw new LedgerError(`draft ${d.date} ${d.text} refused`, [
+            { code: "draft_refused", message: `nothing was posted; the draft of ${d.date} (${d.text}) is refused`, params: { date: d.date, text: d.text } },
+            ...prepared.issues,
+          ]);
+        out.push(await this.postIn(db, companyId, d, ctx));
+      }
+      return out;
+    });
+  }
+
+  /**
+   * Bookings the bank import made by itself that no one has touched since and that may still go
+   * (GobdPolicy): still a draft as created, or posted and changeable. By version, so any edit counts.
+   */
+  async untouchedImportsIn(db: Db, companyId: string, ctx: PostingContext): Promise<Map<string, "draft" | "posted">> {
+    const rows = await db.all<Row>(
+      `SELECT e.id, e.status, e.hash, e.entry_date, e.number, f.start_date, f.end_date, f.label
+         FROM bank_transaction t
+         JOIN journal_entry e ON e.id = t.entry_id
+         LEFT JOIN fiscal_year f ON f.company_id = e.company_id AND f.start_date = e.fiscal_year_start
+        WHERE t.company_id = ? AND t.tenant_id = ? AND t.auto_entry = t.entry_id
+          AND ((e.status = 'draft' AND e.version = 1) OR (e.status = 'posted' AND e.version = 2))
+          AND NOT EXISTS (SELECT 1 FROM entry_category c WHERE c.entry_id = e.id)
+          AND NOT EXISTS (SELECT 1 FROM document_link d WHERE d.entry_id = e.id AND d.removed_at IS NULL)`,
+      [companyId, this.ctx.tenantId],
+    );
+    const out = new Map<string, "draft" | "posted">();
+    for (const r of rows) {
+      if (r.status === "draft") out.set(String(r.id), "draft");
+      else if (
+        GobdPolicy.canChange(
+          {
+            date: String(r.entry_date), number: Number(r.number), fiscalYear: { start: String(r.start_date), end: String(r.end_date), label: String(r.label) },
+            ...(r.hash == null ? {} : { hash: String(r.hash) }),
+          },
+          policyOf(ctx),
+        ).allowed
+      )
+        out.set(String(r.id), "posted");
+    }
+    return out;
+  }
+
+  /** Runs `fn` while no one else can post for this company. */
+  locked<T>(companyId: string, fn: (db: Db, ctx: PostingContext) => Promise<T>): Promise<T> {
+    return this.tx(companyId, async (db) => {
+      await this.lockLedger(db, companyId);
+      return fn(db, await this.loadContext(db, companyId));
+    });
+  }
+
+  /** Bank transactions of a booking that is reversed, deleted (`to` null: open again) or replaced. */
+  private async moveBankLink(db: Db, companyId: string, from: string, to: string | null): Promise<void> {
+    const rows = await db.all<Row>(
+      "UPDATE bank_transaction SET entry_id = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE entry_id = ? AND company_id = ? AND tenant_id = ? RETURNING id, version",
+      [to, this.now(), this.ctx.deviceId, from, companyId, this.ctx.tenantId],
+    );
+    for (const r of rows) await this.repo.logChange(db, companyId, "bank_transaction", String(r.id), Number(r.version), "update");
+  }
+
+  /**
+   * Documents follow their booking: a deleted one loses them (`to` null, the record stays), a
+   * corrected one (Storno + new) hands them on and keeps them.
+   */
+  private async moveDocuments(db: Db, companyId: string, from: string, to: string | null): Promise<void> {
+    const p = [from, companyId, this.ctx.tenantId];
+    if (to === null) {
+      const gone = await db.all<Row>("UPDATE document_link SET removed_at = ?, updated_at = ?, version = version + 1, origin_device = ? WHERE entry_id = ? AND company_id = ? AND tenant_id = ? AND removed_at IS NULL RETURNING id, version", [this.now(), this.now(), this.ctx.deviceId, ...p]);
+      for (const r of gone) await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version), "update");
+      return;
+    }
+    for (const r of await db.all<Row>("SELECT document_id FROM document_link WHERE entry_id = ? AND company_id = ? AND tenant_id = ? AND removed_at IS NULL ORDER BY id", p)) {
+      const id = newId(this.env);
+      await db.run("INSERT INTO document_link (id, tenant_id, company_id, document_id, entry_id, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+        id, this.ctx.tenantId, companyId, String(r.document_id), to, ...this.meta(),
+      ]);
+      await this.repo.logChange(db, companyId, "document_link", id, 1, "insert");
+    }
+    await this.requireArchived(db, companyId, to);
+  }
+
+  /** A booking in the hash chain keeps its documents in the archive, never only as a link to a file outside (F2c). */
+  private async requireArchived(db: Db, companyId: string, entryId: string): Promise<void> {
+    const [d] = await db.all<Row>(
+      `SELECT d.name FROM document_link l JOIN document d ON d.id = l.document_id JOIN journal_entry e ON e.id = l.entry_id
+        WHERE l.entry_id = ? AND l.company_id = ? AND l.removed_at IS NULL AND d.archived = 0 AND e.hash IS NOT NULL LIMIT 1`,
+      [entryId, companyId],
+    );
+    if (!d) return;
+    const message = `the document ${String(d.name)} is only linked and has no copy in the archive yet`;
+    throw new LedgerError(message, [{ code: "doc_not_archived", message, params: { name: String(d.name) } }]);
+  }
+
   private async postIn(db: Db, companyId: string, draft: EntryDraft, ctx: PostingContext): Promise<StoredEntry> {
     const r = prepareEntry(draft, ctx);
     if (!r.ok)
@@ -643,7 +782,9 @@ export class LedgerService {
     return this.tx(companyId, async (db) => {
       await this.lockLedger(db, companyId);
       const ctx = await this.loadContext(db, companyId);
-      return this.reverseIn(db, companyId, entryId, opts, ctx);
+      const reversal = await this.reverseIn(db, companyId, entryId, opts, ctx);
+      await this.moveBankLink(db, companyId, entryId, null);
+      return reversal;
     });
   }
 
@@ -694,7 +835,7 @@ export class LedgerService {
   }
 
   /** Serialises postings per company (Postgres row lock; SQLite has one writer anyway). */
-  private async lockLedger(
+  async lockLedger(
     db: Db,
     companyId: string,
   ): Promise<{ head: string; seq: number }> {
@@ -790,6 +931,7 @@ export class LedgerService {
       data: { number, fiscalYear: fy.label, reverses: p.reverses ?? null },
     });
     await this.assignPersonalAccounts(db, companyId, p.lines, ctx.chart.roles);
+    await this.requireArchived(db, companyId, p.id);
     return { ...posted, status: "posted" };
   }
 
@@ -896,11 +1038,7 @@ export class LedgerService {
   editableIds(companyId: string, entries: readonly StoredEntry[]): Promise<Set<string>> {
     return this.tx(companyId, async (db) => {
       const ctx = await this.loadContext(db, companyId);
-      const policy = {
-        mode: ctx.config.gobdMode,
-        ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
-        ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
-      };
+      const policy = policyOf(ctx);
       const reversed = await this.reversedIn(db, companyId);
       return new Set(
         entries.filter((e) => e.status === "posted" && !e.reverses && !reversed.has(e.id) && GobdPolicy.canChange(e, policy).allowed).map((e) => e.id),
@@ -976,46 +1114,44 @@ export class LedgerService {
 
   /** GoBD relaxed: delete a posted entry. Its number is never reused (a visible gap). */
   deletePosted(companyId: string, entryId: string): Promise<void> {
-    return this.tx(companyId, async (db) => {
-      await this.lockLedger(db, companyId);
-      const ctx = await this.loadContext(db, companyId);
-      const old = await this.readEntry(db, companyId, entryId);
-      if (!old || old.status !== "posted")
-        throw new LedgerError("entry not found");
-      this.allowChange(old, ctx);
-      await db.run(
-        "UPDATE journal_entry SET status = 'deleted', updated_at = ?, version = version + 1 WHERE id = ?",
-        [this.now(), entryId],
-      );
-      await db.run("DELETE FROM journal_line WHERE entry_id = ?", [entryId]);
-      await this.repo.logChange(
-        db,
-        companyId,
-        "journal_entry",
-        entryId,
-        3,
-        "delete",
-      );
-      await this.repo.appendAuditIn(db, {
-        companyId,
-        action: "delete_posted",
-        entity: "journal_entry",
-        entityId: entryId,
-        data: {
-          number: old.number,
-          fiscalYear: old.fiscalYear.label,
-          entry: summary(old),
-        },
-      });
+    return this.locked(companyId, (db, ctx) => this.deletePostedIn(db, companyId, entryId, ctx));
+  }
+
+  async deletePostedIn(db: Db, companyId: string, entryId: string, ctx: PostingContext): Promise<void> {
+    const old = await this.readEntry(db, companyId, entryId);
+    if (!old || old.status !== "posted")
+      throw new LedgerError("entry not found");
+    this.allowChange(old, ctx);
+    await db.run(
+      "UPDATE journal_entry SET status = 'deleted', updated_at = ?, version = version + 1 WHERE id = ?",
+      [this.now(), entryId],
+    );
+    await db.run("DELETE FROM journal_line WHERE entry_id = ?", [entryId]);
+    await this.moveBankLink(db, companyId, entryId, null);
+    await this.moveDocuments(db, companyId, entryId, null);
+    await this.repo.logChange(
+      db,
+      companyId,
+      "journal_entry",
+      entryId,
+      3,
+      "delete",
+    );
+    await this.repo.appendAuditIn(db, {
+      companyId,
+      action: "delete_posted",
+      entity: "journal_entry",
+      entityId: entryId,
+      data: {
+        number: old.number,
+        fiscalYear: old.fiscalYear.label,
+        entry: summary(old),
+      },
     });
   }
 
   private allowChange(entry: PostedEntry, ctx: PostingContext): void {
-    const d = GobdPolicy.canChange(entry, {
-      mode: ctx.config.gobdMode,
-      ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
-      ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
-    });
+    const d = GobdPolicy.canChange(entry, policyOf(ctx));
     if (!d.allowed) throw new LedgerError(d.reason);
   }
 
@@ -1266,18 +1402,26 @@ export class LedgerService {
     });
   }
 
-  /** Discard a draft. Posted entries are never touched here. */
+  /** Discard a draft; its bank transaction is open again. Posted entries are never touched here. */
   deleteDraft(companyId: string, id: string): Promise<void> {
-    return this.tx(companyId, async (db) => {
-      const own = await db.all("SELECT id FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft'", [id, companyId]);
-      if (own.length === 1) await db.run("DELETE FROM entry_category WHERE entry_id = ? AND company_id = ?", [id, companyId]);
-      const rows = await db.all(
-        "DELETE FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft' RETURNING id",
-        [id, companyId],
-      );
-      if (rows.length !== 1) throw new LedgerError("draft not found");
-      await this.repo.logChange(db, companyId, "journal_entry", id, 2, "delete");
-    });
+    return this.locked(companyId, (db) => this.deleteDraftIn(db, companyId, id));
+  }
+
+  async deleteDraftIn(db: Db, companyId: string, id: string): Promise<void> {
+    const own = await db.all("SELECT id FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft'", [id, companyId]);
+    if (own.length === 1) {
+      await db.run("DELETE FROM entry_category WHERE entry_id = ? AND company_id = ?", [id, companyId]);
+      await this.moveBankLink(db, companyId, id, null);
+      // the draft row goes away, so its links do too; the documents stay
+      for (const r of await db.all<Row>("DELETE FROM document_link WHERE entry_id = ? AND company_id = ? RETURNING id, version", [id, companyId]))
+        await this.repo.logChange(db, companyId, "document_link", String(r.id), Number(r.version) + 1, "delete");
+    }
+    const rows = await db.all(
+      "DELETE FROM journal_entry WHERE id = ? AND company_id = ? AND status = 'draft' RETURNING id",
+      [id, companyId],
+    );
+    if (rows.length !== 1) throw new LedgerError("draft not found");
+    await this.repo.logChange(db, companyId, "journal_entry", id, 2, "delete");
   }
 
   // ---------------------------------------------------------------- company settings (A11, PLAN 3.13)
@@ -1303,7 +1447,9 @@ export class LedgerService {
     const [m] = await db.all<Row>("SELECT max(entry_date) AS d FROM journal_entry WHERE company_id = ? AND status = 'posted'", [companyId]);
     const today = this.now().slice(0, 10) as IsoDate;
     const fy = fiscalYearOf(ctx.config.fiscalYear, today);
+    const banks = await db.all<Row>("SELECT DISTINCT bank_id FROM bank_transaction WHERE company_id = ? AND tenant_id = ?", [companyId, this.ctx.tenantId]);
     return {
+      usedBanks: banks.map((b) => String(b.bank_id)),
       ...(m?.d ? { postedUntil: String(m.d) as IsoDate } : {}),
       currentYearClosed: ctx.closedYears?.has(fy.start) ?? false,
     };
@@ -1444,11 +1590,7 @@ export class LedgerService {
     if (specs.length === 0) throw new LedgerError("no bookings selected");
     await this.lockLedger(db, companyId);
     const ctx = await this.loadContext(db, companyId);
-    const policy = {
-      mode: ctx.config.gobdMode,
-      ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
-      ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
-    };
+    const policy = policyOf(ctx);
     const batchId = newId(this.env);
     await db.run(
       `INSERT INTO batch (id, tenant_id, company_id, change, undoes, created_at, updated_at, origin_device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1563,6 +1705,8 @@ export class LedgerService {
       const p = posted!;
       const reversal = await this.reverseIn(db, companyId, p.id, { date: p.date, text: `Storno zu Nr. ${label} (Stapeländerung): ${p.text}` }, ctx);
       const created = await this.postIn(db, companyId, { ...target, id: newId(this.env) }, ctx);
+      await this.moveBankLink(db, companyId, p.id, created.id);
+      await this.moveDocuments(db, companyId, p.id, created.id);
       result.reversal = { id: reversal.id, number: reversal.number };
       result.created = { id: created.id, number: created.number };
       result.after = { date: created.date, text: created.text, lines: created.lines };
@@ -1584,12 +1728,42 @@ export class LedgerService {
    * or value (they are hidden, and come back if the definition returns).
    */
   setCategoryDefinitions(companyId: string, categories: unknown): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
+    return this.patchConfig(companyId, "set_category_definitions", () => ({ categories }), (c) => ({ categories: c.categories }));
+  }
+
+  /** How the app looks for this company: `locale` and the `appearance` group. Nothing else changes; the same values write nothing. */
+  setAppearance(companyId: string, values: Record<string, unknown>): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
+    const { locale, ...appearance } = values;
+    const patch = { appearance, ...(locale === undefined ? {} : { locale }) };
+    return this.patchConfig(
+      companyId,
+      "set_appearance",
+      (old) => {
+        const before = (old.appearance ?? {}) as Record<string, unknown>;
+        const keys = new Set([...Object.keys(before), ...Object.keys(appearance)]);
+        const same = [...keys].every((k) => before[k] === appearance[k]) && (locale === undefined || locale === old.locale);
+        return same ? undefined : patch;
+      },
+      (c) => ({ appearance: c.appearance, locale: c.locale }),
+    );
+  }
+
+  /** Replaces some top-level settings, checked together with the whole config. */
+  private patchConfig(
+    companyId: string,
+    action: string,
+    patch: (old: Record<string, unknown>) => Record<string, unknown> | undefined,
+    audit: (c: CompanyConfig) => Record<string, unknown>,
+  ): Promise<{ ok: true } | { ok: false; issues: ConfigIssue[] }> {
     return this.tx(companyId, async (db) => {
       const [c] = await db.all<{ config: unknown; version: number }>(
         "SELECT config, version FROM company WHERE id = ? AND tenant_id = ?",
         [companyId, this.ctx.tenantId],
       );
-      const raw = { ...(json(c!.config) as Record<string, unknown>), categories };
+      const old = json(c!.config) as Record<string, unknown>;
+      const change = patch(old);
+      if (!change) return { ok: true as const };
+      const raw = { ...old, ...change };
       const parsed = parseCompanyConfig(raw, this.catalog);
       if (!parsed.ok) return { ok: false as const, issues: parsed.issues };
       const rows = await db.all<{ version: number }>(
@@ -1597,13 +1771,7 @@ export class LedgerService {
         [JSON.stringify(raw), this.now(), this.ctx.deviceId, companyId, this.ctx.tenantId],
       );
       await this.repo.logChange(db, companyId, "company", companyId, Number(rows[0]!.version), "update");
-      await this.repo.appendAuditIn(db, {
-        companyId,
-        action: "set_category_definitions",
-        entity: "company",
-        entityId: companyId,
-        data: { categories: parsed.value.categories },
-      });
+      await this.repo.appendAuditIn(db, { companyId, action, entity: "company", entityId: companyId, data: audit(parsed.value) });
       return { ok: true as const };
     });
   }
@@ -1786,6 +1954,12 @@ export class LedgerService {
 }
 
 /** A draft as stored (amounts as cent strings) back to an EntryDraft. */
+const policyOf = (ctx: PostingContext) => ({
+  mode: ctx.config.gobdMode,
+  ...(ctx.closedYears ? { closedYears: ctx.closedYears } : {}),
+  ...(ctx.lockedUntil ? { lockedUntil: ctx.lockedUntil } : {}),
+});
+
 function draftToJson(d: EntryDraft): unknown {
   return { ...d, lines: d.lines.map((l) => ({ ...l, amount: l.amount.cents.toString() })) };
 }

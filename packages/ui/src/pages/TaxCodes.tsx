@@ -7,7 +7,8 @@ import { useTranslation } from "react-i18next";
 import { taxCodesApi, type AccountSaveDto } from "../api/client";
 import { useCompany } from "../company";
 import { useHasVat } from "../vat";
-import { Button, Notice, PageHeader, Panel } from "../components/ui";
+import { Button, Notice, Panel } from "../components/ui";
+import { SettingsLayout } from "../settings/SettingsLayout";
 
 // Tax codes (PLAN 3.6, A11): each code's rate periods as a timeline, "neuer Satz ab …".
 // Rates in force on posted dates are locked (core checkRatePeriods, applied by the server).
@@ -20,8 +21,7 @@ export function TaxCodesPage() {
   const { current } = useCompany();
   const vat = useHasVat();
   return (
-    <>
-      <PageHeader title={t("taxCodes.title")} subtitle={current?.name} />
+    <SettingsLayout active="taxCodes">
       {!current ? (
         <Notice>{t("chart.noCompany")}</Notice>
       ) : vat ? (
@@ -29,7 +29,7 @@ export function TaxCodesPage() {
       ) : (
         <div data-testid="tax-codes-no-vat"><Notice>{t("taxCodes.noVat")}</Notice></div>
       )}
-    </>
+    </SettingsLayout>
   );
 }
 

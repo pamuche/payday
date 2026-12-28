@@ -6,7 +6,7 @@ RUN  := $(DC) run --rm dev
 E2E  := $(DC) --profile e2e
 
 .DEFAULT_GOAL := help
-.PHONY: help up up-full down logs install shell test test-file typecheck lint format check e2e e2e-reset e2e-test fixtures skr04 db-shell build prod-up clean-modules
+.PHONY: help up up-full down logs install shell test test-file typecheck lint format check e2e e2e-reset e2e-test fixtures fixtures-reset skr04 db-shell build prod-up clean-modules
 
 help: ## list the targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[1m%-14s\033[0m %s\n", $$1, $$2}'
@@ -28,6 +28,8 @@ skr04: ## install the SKR04 chart into kontenrahmen/ (git-ignored, DATEV names)
 	$(RUN) pnpm data:skr04
 fixtures: ## load fixture companies into the dev database; one only: make fixtures NAME=monat-gmbh; again as a copy: NEW=1
 	$(RUN) pnpm fixtures:load $(if $(NEW),--new) $(NAME)
+fixtures-reset: ## delete ALL data of the dev database and load all fixtures again (asks first; YES=1 doesn't)
+	$(RUN) pnpm fixtures:load --reset $(if $(YES),--yes)
 shell: ## a shell in the dev toolbox container
 	$(RUN) sh
 db-shell: ## psql on the dev database

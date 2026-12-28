@@ -1,25 +1,27 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { createCompany } from "./helpers.js";
+import { createCompany, openSettings } from "./helpers.js";
 
 // The UI checklist (docs/UI.md) on every screen: German texts only (no translation keys, no
 // "undefined"/"NaN"), a heading, keyboard focus reachable, no horizontal scrolling of the page in a
 // narrow window, and the same in dark mode.
 
 const de = JSON.parse(readFileSync(new URL("../../packages/ui/src/locales/de.json", import.meta.url), "utf8")) as Record<string, unknown>;
-const keyPattern = new RegExp(`\\b(${Object.keys(de).join("|")})\\.[a-zA-Z_]+\\b`);
+const keyPattern = new RegExp(`\\b(${Object.keys(de).join("|")})\\.(?!yaml)[a-zA-Z_]+\\b`);
 
 const SCREENS = [
   "/",
   "/book",
+  "/bank",
+  "/documents",
   "/journal",
   "/accounts?account=590",
   "/trial-balance",
   "/partners",
   "/chart",
   "/tax-codes",
-  "/company-settings",
   "/settings",
+  ...["company", "appearance", "books", "vat", "banks", "modules", "categories", "transfer"].map((s) => `/settings?section=${s}`),
   "/setup",
 ];
 
@@ -44,10 +46,9 @@ test("every screen passes the UI checklist, light and dark, in a narrow window",
   await page.setViewportSize({ width: 800, height: 700 });
   for (const path of SCREENS) await check(page, path);
 
-  await page.goto("/settings");
+  await openSettings(page, "appearance");
   await page.getByTestId("mode").selectOption("dark");
   await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.waitForLoadState("networkidle");
   for (const path of SCREENS) await check(page, path);
-  await page.goto("/settings");
-  await page.getByTestId("mode").selectOption("light");
 });

@@ -1,0 +1,9 @@
+booking_date;value_date;amount;name;iban;purpose
+2026-01-02;2026-01-02;-1.190,00;Vermieter Beispiel KG;DE75512108001245126199;Miete Januar 2026 Büro Musterstr. 1
+2026-01-05;2026-01-05;2.380,00;Kunde Nord AG;DE88100900001234567892;Rechnung RE-2026-001
+2026-01-08;2026-01-08;-59,50;Telefon Muster GmbH;DE12500105170648489890;Kundennr 4711 Rechnung 0815
+2026-01-12;2026-01-12;-25,00;Parkhaus Mitte;;Parken 12.01.
+2026-01-12;2026-01-12;-25,00;Parkhaus Mitte;;Parken 12.01.
+2026-01-15;2026-01-15;-12,90;;;Kontoführung Dezember 2025
+2026-01-22;2026-01-22;-500,00;Lieferant Süd e.K.;DE27100777770209299700;Rechnung 2026/17 & Skonto
+2026-01-30;2026-02-02;1.071,00;Kunde West GmbH;DE02300209000106531065;RE-2026-002 abzgl. Skonto

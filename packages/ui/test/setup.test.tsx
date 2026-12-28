@@ -7,7 +7,6 @@ import { COMPANY_SETTINGS, type SettingField } from "@payday/core";
 import i18n from "../src/i18n";
 import { CompanyProvider } from "../src/company";
 import { routeTree } from "../src/router";
-import { ThemeContext } from "../src/theme/theme";
 
 // Setup wizard (A1) against a mocked server: walks every step and checks what is sent.
 const TENANT = "01890000-0000-7000-8000-000000000001";
@@ -62,11 +61,9 @@ describe("setup wizard", () => {
     const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) });
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ThemeContext.Provider value={[{ palette: "warm", mode: "light" }, () => {}]}>
-          <CompanyProvider>
-            <RouterProvider router={router} />
-          </CompanyProvider>
-        </ThemeContext.Provider>
+        <CompanyProvider>
+          <RouterProvider router={router} />
+        </CompanyProvider>
       </QueryClientProvider>,
     );
     return router;
@@ -110,6 +107,7 @@ describe("setup wizard", () => {
         legal_form: "gmbh",
         chart: "testframe",
         gobd_mode: "strict",
+        locale: "en", // the language the wizard was shown in
         fiscal_year: { start: "01-01" },
         vat: { enabled: true, method: "soll", filing_period: "monthly", tax_codes: "de-ust" },
       },
